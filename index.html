@@ -103,25 +103,65 @@
         <p class="view-sub" data-i18n="gallery.subtitle">All applications used across our factories — click any card to open the system.</p>
       </div>
 
-      <div class="filter-bar" role="region" aria-label="Filters">
-        <div class="filter-group">
-          <span class="filter-label" data-i18n="gallery.category">Category</span>
-          <div class="chip-row" id="categoryChips" role="group" aria-label="Category filter"></div>
-        </div>
-        <div class="filter-group">
-          <span class="filter-label" data-i18n="gallery.tags">Tags</span>
-          <div class="chip-row" id="tagChips" role="group" aria-label="Tag filter"></div>
-        </div>
-        <div class="filter-actions">
-          <button type="button" id="clearFilters" class="btn btn-ghost" hidden>
-            <span data-i18n="gallery.clearFilters">Clear filters</span>
+      <!-- Compact Filter & Layout Toolbar -->
+      <div class="compact-toolbar" role="region" aria-label="Filters and layout">
+        <div class="toolbar-filters">
+          <div class="toolbar-item category-select-wrap">
+            <label for="categorySelect" class="toolbar-label" data-i18n="gallery.category">Category</label>
+            <select id="categorySelect" class="toolbar-select"></select>
+          </div>
+          <div class="toolbar-item tags-tabs-wrap">
+            <span class="toolbar-label" data-i18n="gallery.tags">Tags</span>
+            <div class="tags-tabs" id="tagChips" role="group" aria-label="Tag filter"></div>
+          </div>
+          <button type="button" id="clearFilters" class="btn btn-ghost btn-sm" hidden>
+            <span data-i18n="gallery.clearFilters">Clear</span>
           </button>
+        </div>
+
+        <div class="toolbar-controls">
+          <p class="result-count" id="resultCount" role="status" aria-live="polite"></p>
+
+          <!-- Density Controls (3, 4, 5 columns) -->
+          <div class="density-switch" id="densitySwitch" role="group" aria-label="Card grid columns">
+            <span class="density-label">Cols:</span>
+            <button type="button" class="density-btn" data-cols="3" title="3 Columns">3</button>
+            <button type="button" class="density-btn active" data-cols="4" title="4 Columns (Default)">4</button>
+            <button type="button" class="density-btn" data-cols="5" title="5 Columns">5</button>
+          </div>
+
+          <!-- View Mode Toggle (Grid vs List Table) -->
+          <div class="view-mode-switch" role="group" aria-label="View mode">
+            <button type="button" class="view-mode-btn active" id="btnViewGrid" title="Grid View" aria-pressed="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            </button>
+            <button type="button" class="view-mode-btn" id="btnViewList" title="Table / List View" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            </button>
+          </div>
         </div>
       </div>
 
-      <p class="result-count" id="resultCount" role="status" aria-live="polite"></p>
+      <!-- Card Grid Container -->
+      <div class="card-grid cols-4" id="cardGrid"></div>
 
-      <div class="card-grid" id="cardGrid"></div>
+      <!-- Table View Container (hidden by default) -->
+      <div class="table-view-wrap" id="tableViewWrap" hidden>
+        <table class="systems-table">
+          <thead>
+            <tr>
+              <th style="width: 56px;">Icon</th>
+              <th>System Name</th>
+              <th>Category</th>
+              <th>Description</th>
+              <th>Tags</th>
+              <th>Status</th>
+              <th style="text-align: right;">Action</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
 
       <div class="empty-state" id="emptyState" hidden>
         <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
@@ -313,26 +353,41 @@
         </article>
       </div>
     </section>
+
+    <!-- ============ ADMIN VIEW (STANDALONE FULL SCREEN) ============ -->
+    <section class="view" id="view-admin" data-view="admin" hidden>
+      <div class="admin-standalone-wrap" id="adminStandaloneWrap">
+        <!-- Rendered by js/admin.js -->
+      </div>
+    </section>
   </main>
 
   <!-- ============ FOOTER ============ -->
   <footer class="site-footer">
     <div class="footer-inner">
-      <div class="footer-brand-left">
-        <img src="assets/Logo.png" alt="Pouchen Myanmar Adidas" class="footer-logo">
+      <div class="footer-left">
+        <img src="assets/Logo.png" alt="Pouchen Myanmar" class="footer-logo">
+        <div class="footer-brand-title">
+          <span class="brand-huge">POUCHEN MYANMAR</span>
+          <span class="brand-sub">ADIDAS · MM-IT PCB TEAM</span>
+        </div>
       </div>
-      <div class="footer-col">
-        <strong data-i18n="app.org">Pouchen Myanmar Adidas · MM-IT PCB Team</strong>
-        <span data-i18n="footer.tagline">Enterprise Internal System Gallery</span>
-      </div>
-      <div class="footer-col footer-contact-col">
-        <span><span data-i18n="about.developer">Developed by</span> <a href="mailto:ting.hah@pouchen.com.mm">ting.hah@pouchen.com.mm</a></span>
-        <span><span data-i18n="about.extension">Extension</span> Ext. 8-117-2093</span>
-        <span><span data-i18n="about.groupEmail">Group email</span> <a href="mailto:mpc.erp@pouchen.com.mm">mpc.erp@pouchen.com.mm</a></span>
-      </div>
-      <div class="footer-col footer-meta">
-        <span id="footerVersion" style="cursor:pointer;" title="Admin Portal (Ctrl+Alt+L)">v1.1.0</span>
-        <span id="footerCount"></span>
+      <div class="footer-right">
+        <div class="footer-line-1">
+          <strong data-i18n="app.org">Pouchen Myanmar Adidas · MM-IT PCB Team</strong>
+          <span class="footer-sep">|</span>
+          <span data-i18n="footer.tagline">Enterprise Internal System Gallery</span>
+        </div>
+        <div class="footer-line-2">
+          <span>Developed by <a href="mailto:ting.hah@pouchen.com.mm">ting.hah@pouchen.com.mm</a></span>
+          <span class="footer-sep">|</span>
+          <span>Ext. 8-117-2093</span>
+          <span class="footer-sep">|</span>
+          <a href="mailto:mpc.erp@pouchen.com.mm">mpc.erp@pouchen.com.mm</a>
+          <span class="footer-sep">|</span>
+          <span id="footerVersion" style="cursor:pointer;" title="Admin Portal (Ctrl+Alt+L)">v1.1.0</span>
+          <span id="footerCount"></span>
+        </div>
       </div>
     </div>
   </footer>

@@ -1,7 +1,8 @@
 /**
  * Pouchen Myanmar Adidas — Internal System Gallery
- * Admin Panel & Dynamic Management Controller
+ * Admin Panel & Dynamic Management Controller (Standalone Fullscreen & Modal)
  * Shortcut: Ctrl + Alt + L
+ * Route: #/admin
  * Auth: admin / 1@admin
  */
 
@@ -9,10 +10,8 @@
   'use strict';
 
   var AUTH_KEY = 'pouchen.admin_auth';
-  var adminModal = null;
   var loginModal = null;
   var currentTab = 'systems';
-  var editingSystemId = null;
 
   function isAuthenticated() {
     try {
@@ -54,7 +53,7 @@
     overlay.setAttribute('aria-modal', 'true');
     overlay.hidden = true;
 
-    overlay.innerHTML = 
+    overlay.innerHTML =
       '<div class="admin-modal-card login-card">' +
       '  <div class="admin-modal-header">' +
       '    <h2>🔒 Admin Authentication</h2>' +
@@ -71,7 +70,7 @@
       '    </label>' +
       '    <div class="field-err" id="loginErr" style="display:none;"></div>' +
       '    <div class="form-footer" style="margin-top:16px;">' +
-      '      <button type="submit" class="btn btn-primary" style="width:100%;">Sign In</button>' +
+      '      <button type="submit" class="btn btn-primary" style="width:100%;">Sign In to Admin Hub</button>' +
       '    </div>' +
       '  </form>' +
       '</div>';
@@ -92,7 +91,8 @@
       if (u === 'admin' && p === '1@admin') {
         setAuthenticated(true);
         closeLoginModal();
-        openAdminPanel();
+        window.location.hash = '#/admin';
+        renderStandalone();
       } else {
         errEl.textContent = 'Invalid username or password.';
         errEl.style.display = 'block';
@@ -119,88 +119,71 @@
   }
 
   /* ==========================================================================
-     ADMIN PANEL MODAL
+     STANDALONE FULL SCREEN ADMIN VIEW
      ========================================================================== */
 
-  function createAdminPanel() {
-    if (document.getElementById('adminPanelModal')) return;
+  function renderStandalone() {
+    var wrap = document.getElementById('adminStandaloneWrap');
+    if (!wrap) return;
 
-    var overlay = document.createElement('div');
-    overlay.id = 'adminPanelModal';
-    overlay.className = 'admin-modal-overlay';
-    overlay.setAttribute('role', 'dialog');
-    overlay.setAttribute('aria-modal', 'true');
-    overlay.hidden = true;
+    if (!isAuthenticated()) {
+      wrap.innerHTML =
+        '<div class="admin-login-prompt panel" style="max-width:440px; margin: 40px auto; text-align:center;">' +
+        '  <h2>🔒 Admin Portal Required</h2>' +
+        '  <p style="color:var(--text-muted); margin: 12px 0 20px;">Please authenticate with your administrator credentials to access the full-screen portal.</p>' +
+        '  <button type="button" class="btn btn-primary" id="btnPromptLogin">Sign In (Ctrl+Alt+L)</button>' +
+        '</div>';
+      var promptBtn = wrap.querySelector('#btnPromptLogin');
+      if (promptBtn) promptBtn.addEventListener('click', openLoginModal);
+      return;
+    }
 
-    overlay.innerHTML =
-      '<div class="admin-modal-card admin-dashboard-card">' +
-      '  <div class="admin-modal-header">' +
+    var html =
+      '<div class="admin-fullscreen-shell">' +
+      '  <div class="admin-fullscreen-header">' +
       '    <div class="admin-header-title">' +
-      '      <h2>⚙️ System Administration Hub</h2>' +
-      '      <span class="admin-auth-badge">Logged in as admin</span>' +
+      '      <h2>⚙️ Full-Screen System Administration Portal</h2>' +
+      '      <span class="admin-auth-badge">Live Admin Session</span>' +
       '    </div>' +
       '    <div class="admin-header-actions">' +
-      '      <button type="button" class="btn btn-ghost" id="adminLogoutBtn">Logout</button>' +
-      '      <button type="button" class="admin-close-btn" id="closeAdminPanel" aria-label="Close">✕</button>' +
+      '      <a href="#/gallery" class="btn btn-ghost">← Back to Gallery</a>' +
+      '      <button type="button" class="btn btn-ghost" id="standaloneLogoutBtn">Logout</button>' +
       '    </div>' +
       '  </div>' +
 
       '  <div class="admin-tabs-bar">' +
-      '    <button type="button" class="admin-tab active" data-tab="systems">Systems (' + (window.POUCHEN_SYSTEMS ? window.POUCHEN_SYSTEMS.length : 0) + ')</button>' +
-      '    <button type="button" class="admin-tab" data-tab="categories">Categories</button>' +
-      '    <button type="button" class="admin-tab" data-tab="tags">Tags</button>' +
-      '    <button type="button" class="admin-tab" data-tab="webhook">Webhook &amp; Alerts</button>' +
-      '    <button type="button" class="admin-tab" data-tab="export">Sync &amp; Export JSON</button>' +
+      '    <button type="button" class="admin-tab ' + (currentTab === 'systems' ? 'active' : '') + '" data-tab="systems">Systems (' + (window.POUCHEN_SYSTEMS ? window.POUCHEN_SYSTEMS.length : 0) + ')</button>' +
+      '    <button type="button" class="admin-tab ' + (currentTab === 'categories' ? 'active' : '') + '" data-tab="categories">Categories</button>' +
+      '    <button type="button" class="admin-tab ' + (currentTab === 'tags' ? 'active' : '') + '" data-tab="tags">Tags</button>' +
+      '    <button type="button" class="admin-tab ' + (currentTab === 'webhook' ? 'active' : '') + '" data-tab="webhook">Webhook &amp; Alerts</button>' +
+      '    <button type="button" class="admin-tab ' + (currentTab === 'export' ? 'active' : '') + '" data-tab="export">Sync &amp; Export JSON</button>' +
       '  </div>' +
 
-      '  <div class="admin-tab-content" id="adminTabContent">' +
-      '    <!-- Dynamic Tab Content -->' +
+      '  <div class="admin-tab-content" id="standaloneTabContent">' +
       '  </div>' +
       '</div>';
 
-    document.body.appendChild(overlay);
+    wrap.innerHTML = html;
 
-    overlay.querySelector('#closeAdminPanel').addEventListener('click', closeAdminPanel);
-    overlay.querySelector('#adminLogoutBtn').addEventListener('click', function () {
+    wrap.querySelector('#standaloneLogoutBtn').addEventListener('click', function () {
       setAuthenticated(false);
-      closeAdminPanel();
+      renderStandalone();
     });
 
-    overlay.addEventListener('click', function (e) {
-      if (e.target === overlay) closeAdminPanel();
-    });
-
-    overlay.querySelectorAll('.admin-tab').forEach(function (btn) {
+    wrap.querySelectorAll('.admin-tab').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        overlay.querySelectorAll('.admin-tab').forEach(function (b) { b.classList.remove('active'); });
+        wrap.querySelectorAll('.admin-tab').forEach(function (b) { b.classList.remove('active'); });
         this.classList.add('active');
         currentTab = this.getAttribute('data-tab');
-        renderAdminTab(currentTab);
+        renderAdminTab(currentTab, document.getElementById('standaloneTabContent'));
       });
     });
 
-    adminModal = overlay;
+    renderAdminTab(currentTab, document.getElementById('standaloneTabContent'));
   }
 
-  function openAdminPanel() {
-    if (!isAuthenticated()) {
-      openLoginModal();
-      return;
-    }
-    createAdminPanel();
-    renderAdminTab(currentTab);
-    adminModal.hidden = false;
-  }
-
-  function closeAdminPanel() {
-    if (adminModal) adminModal.hidden = true;
-  }
-
-  /* Render Tab Content */
-  function renderAdminTab(tab) {
-    var container = document.getElementById('adminTabContent');
+  function renderAdminTab(tab, container) {
     if (!container) return;
-
     if (tab === 'systems') renderSystemsTab(container);
     else if (tab === 'categories') renderCategoriesTab(container);
     else if (tab === 'tags') renderTagsTab(container);
@@ -223,6 +206,7 @@
       '  <table class="admin-table">' +
       '    <thead>' +
       '      <tr>' +
+      '        <th style="width:50px;">Icon</th>' +
       '        <th>ID</th>' +
       '        <th>System Name (EN)</th>' +
       '        <th>Category</th>' +
@@ -235,7 +219,15 @@
 
     systems.forEach(function (sys) {
       var nameEn = (sys.name && sys.name.en) ? sys.name.en : sys.id;
+      var iconDisplay = '';
+      if (sys.icon && (sys.icon.indexOf('/') !== -1 || sys.icon.indexOf('.') !== -1)) {
+        iconDisplay = '<img src="' + escapeHtml(sys.icon) + '" style="width:28px; height:28px; border-radius:4px; object-fit:contain;" alt="icon">';
+      } else {
+        iconDisplay = '<span class="card-category">' + escapeHtml(sys.icon || 'icon') + '</span>';
+      }
+
       html += '<tr data-id="' + sys.id + '">' +
+        '  <td style="text-align:center;">' + iconDisplay + '</td>' +
         '  <td><code>' + escapeHtml(sys.id) + '</code></td>' +
         '  <td><strong>' + escapeHtml(nameEn) + '</strong><br><small style="opacity:0.7;">' + escapeHtml(sys.url) + '</small></td>' +
         '  <td><span class="card-category">' + escapeHtml(sys.category) + '</span></td>' +
@@ -295,7 +287,6 @@
 
     var categories = window.POUCHEN_CATEGORIES || [];
     var tags = window.POUCHEN_TAGS || [];
-
     var currentTags = sys ? (sys.tags || []) : [];
 
     var html =
@@ -340,19 +331,9 @@
 
       '    <div class="form-row">' +
       '      <label class="field">' +
-      '        <span class="field-label">Icon</span>' +
-      '        <select id="sysIcon">' +
-      '          <option value="erp" ' + (sys && sys.icon === 'erp' ? 'selected' : '') + '>ERP / Database</option>' +
-      '          <option value="mes" ' + (sys && sys.icon === 'mes' ? 'selected' : '') + '>MES / Factory</option>' +
-      '          <option value="quality" ' + (sys && sys.icon === 'quality' ? 'selected' : '') + '>Quality / Shield</option>' +
-      '          <option value="warehouse" ' + (sys && sys.icon === 'warehouse' ? 'selected' : '') + '>Warehouse / Box</option>' +
-      '          <option value="hr" ' + (sys && sys.icon === 'hr' ? 'selected' : '') + '>HR / People</option>' +
-      '          <option value="reporting" ' + (sys && sys.icon === 'reporting' ? 'selected' : '') + '>Reporting / Chart</option>' +
-      '          <option value="collaboration" ' + (sys && sys.icon === 'collaboration' ? 'selected' : '') + '>Collaboration / Chat</option>' +
-      '          <option value="infrastructure" ' + (sys && sys.icon === 'infrastructure' ? 'selected' : '') + '>Infrastructure / Server</option>' +
-      '          <option value="compliance" ' + (sys && sys.icon === 'compliance' ? 'selected' : '') + '>Compliance / Check</option>' +
-      '          <option value="gear" ' + (sys && sys.icon === 'gear' ? 'selected' : '') + '>Maintenance / Gear</option>' +
-      '        </select>' +
+      '        <span class="field-label">System Icon (1x1 PNG path or sprite keyword)</span>' +
+      '        <input type="text" id="sysIcon" value="' + (sys ? escapeHtml(sys.icon || '') : 'assets/icons/sap.png') + '" placeholder="assets/icons/sap.png or erp">' +
+      '        <span class="field-hint">e.g. assets/icons/sap.png, assets/icons/mes.png, or erp, quality, warehouse</span>' +
       '      </label>' +
       '      <label class="field">' +
       '        <span class="field-label">Tags (Select all that apply)</span>' +
@@ -402,7 +383,7 @@
       var url = document.getElementById('sysUrl').value.trim();
       var cat = document.getElementById('sysCat').value;
       var status = document.getElementById('sysStatus').value;
-      var icon = document.getElementById('sysIcon').value;
+      var icon = document.getElementById('sysIcon').value.trim();
 
       var chkTags = [];
       formModal.querySelectorAll('input[name="sysTagChk"]:checked').forEach(function (c) {
@@ -436,7 +417,8 @@
       }
 
       formModal.hidden = true;
-      renderSystemsTab(document.getElementById('adminTabContent'));
+      var target = document.getElementById('standaloneTabContent');
+      if (target) renderSystemsTab(target);
     });
   }
 
@@ -680,7 +662,8 @@
       if (e.ctrlKey && e.altKey && (e.key === 'l' || e.key === 'L')) {
         e.preventDefault();
         if (isAuthenticated()) {
-          openAdminPanel();
+          window.location.hash = '#/admin';
+          renderStandalone();
         } else {
           openLoginModal();
         }
@@ -692,30 +675,31 @@
     if (footerVer) {
       footerVer.addEventListener('click', function () {
         if (isAuthenticated()) {
-          openAdminPanel();
+          window.location.hash = '#/admin';
+          renderStandalone();
         } else {
           openLoginModal();
         }
       });
     }
 
-    // Also allow #/admin hash route
-    function checkHashRoute() {
-      if (window.location.hash === '#/admin') {
-        if (isAuthenticated()) {
-          openAdminPanel();
-        } else {
-          openLoginModal();
-        }
-      }
+    // Check if on #/admin hash
+    if (window.location.hash === '#/admin') {
+      renderStandalone();
     }
-    window.addEventListener('hashchange', checkHashRoute);
-    checkHashRoute();
   }
 
   window.POUCHEN_ADMIN = {
     init: init,
-    open: openAdminPanel
+    open: function () {
+      if (isAuthenticated()) {
+        window.location.hash = '#/admin';
+        renderStandalone();
+      } else {
+        openLoginModal();
+      }
+    },
+    renderStandalone: renderStandalone
   };
 
   if (document.readyState === 'loading') {

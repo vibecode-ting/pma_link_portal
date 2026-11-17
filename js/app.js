@@ -9,19 +9,26 @@
   var activeCategory = 'all';
   var activeTags = new Set();
   var searchQuery = '';
+  var currentCols = 4; // Default: 4 cards per row
+  var currentViewMode = 'grid'; // 'grid' or 'list'
 
   var searchInput = document.getElementById('searchInput');
   var searchClear = document.getElementById('searchClear');
-  var categoryChipsEl = document.getElementById('categoryChips');
+  var categorySelectEl = document.getElementById('categorySelect');
   var tagChipsEl = document.getElementById('tagChips');
   var clearFiltersBtn = document.getElementById('clearFilters');
   var emptyClearBtn = document.getElementById('emptyClear');
   var cardGridEl = document.getElementById('cardGrid');
+  var tableViewWrapEl = document.getElementById('tableViewWrap');
+  var tableBodyEl = document.getElementById('tableBody');
   var emptyStateEl = document.getElementById('emptyState');
   var resultCountEl = document.getElementById('resultCount');
   var navToggleBtn = document.getElementById('navToggle');
   var mobileNavEl = document.getElementById('mobileNav');
   var footerCountEl = document.getElementById('footerCount');
+  var btnViewGrid = document.getElementById('btnViewGrid');
+  var btnViewList = document.getElementById('btnViewList');
+  var densityButtons = document.querySelectorAll('.density-btn');
 
   function t(key, vars) {
     return window.POUCHEN_I18N ? window.POUCHEN_I18N.t(key, vars) : key;
@@ -31,7 +38,7 @@
     return window.POUCHEN_I18N ? window.POUCHEN_I18N.getLocale() : 'en';
   }
 
-  // System Icon SVGs
+  // System SVG Fallback Sprites
   var ICONS = {
     erp: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/><rect x="2" y="3" width="20" height="18" rx="3"/></svg>',
     mes: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 20h20M5 20V8l5 4V8l5 4V4h4v16"/></svg>',
@@ -46,66 +53,72 @@
     default: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>'
   };
 
-  function getSystemIcon(iconKey) {
-    return ICONS[iconKey] || ICONS.default;
+  /**
+   * Render System Icon (Supports 1x1 PNG images and SVG sprites)
+   */
+  function renderSystemIcon(iconPath) {
+    if (!iconPath) iconPath = 'default';
+    var isImage = iconPath.indexOf('/') !== -1 ||
+      iconPath.indexOf('.') !== -1 ||
+      iconPath.indexOf('http') === 0;
+
+    if (isImage) {
+      return '<img src="' + escapeHtml(iconPath) + '" class="system-icon-png" alt="logo" loading="lazy" onerror="this.style.display=\'none\'; this.nextElementSibling.style.display=\'flex\';">' +
+        '<span style="display:none;" class="system-icon-svg-fallback">' + (ICONS.default) + '</span>';
+    }
+
+    return ICONS[iconPath] || ICONS.default;
   }
 
-  /* Render Category Filter Chips */
-  function renderCategoryChips() {
-    if (!categoryChipsEl) return;
+  /* Render Compact Category Dropdown */
+  function renderCategoryDropdown() {
+    if (!categorySelectEl) return;
     var categories = window.POUCHEN_CATEGORIES || [];
+    var lang = getLocale();
     var html = '';
 
     categories.forEach(function (cat) {
       var isSelected = activeCategory === cat.id;
       var label = t(cat.key);
       if (label === cat.key && cat.label) {
-        label = cat.label[getLocale()] || cat.label.en || cat.id;
+        label = cat.label[lang] || cat.label.en || cat.id;
+      }
+      if (cat.id === 'all') {
+        label = '📂 ' + label + ' (' + (window.POUCHEN_SYSTEMS ? window.POUCHEN_SYSTEMS.length : 0) + ')';
       }
 
-      html += '<button type="button" class="chip' + (isSelected ? ' active' : '') + '" ' +
-        'data-category="' + cat.id + '" ' +
-        'aria-pressed="' + (isSelected ? 'true' : 'false') + '">' +
-        label +
-        '</button>';
+      html += '<option value="' + cat.id + '" ' + (isSelected ? 'selected' : '') + '>' +
+        escapeHtml(label) +
+        '</option>';
     });
 
-    categoryChipsEl.innerHTML = html;
-
-    categoryChipsEl.querySelectorAll('.chip').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var catId = this.getAttribute('data-category');
-        activeCategory = catId;
-        renderCategoryChips();
-        updateGallery();
-        syncUrlState();
-      });
-    });
+    categorySelectEl.innerHTML = html;
   }
 
-  /* Render Tag Filter Chips */
-  function renderTagChips() {
+  /* Render Compact Tag Tab Filter */
+  function renderTagTabs() {
     if (!tagChipsEl) return;
     var tags = window.POUCHEN_TAGS || [];
+    var lang = getLocale();
     var html = '';
 
     tags.forEach(function (tag) {
       var isSelected = activeTags.has(tag.id);
       var label = t(tag.key);
       if (label === tag.key && tag.label) {
-        label = tag.label[getLocale()] || tag.label.en || tag.id;
+        label = tag.label[lang] || tag.label.en || tag.id;
       }
 
-      html += '<button type="button" class="chip tag-chip' + (isSelected ? ' active' : '') + '" ' +
+      html += '<button type="button" class="tag-tab' + (isSelected ? ' active' : '') + '" ' +
         'data-tag="' + tag.id + '" ' +
         'aria-pressed="' + (isSelected ? 'true' : 'false') + '">' +
-        label +
+        escapeHtml(label) +
         '</button>';
     });
 
     tagChipsEl.innerHTML = html;
 
-    tagChipsEl.querySelectorAll('.chip').forEach(function (btn) {
+    tagChipsEl.querySelectorAll('.tag-tab').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var tagId = this.getAttribute('data-tag');
         if (activeTags.has(tagId)) {
@@ -113,11 +126,54 @@
         } else {
           activeTags.add(tagId);
         }
-        renderTagChips();
+        renderTagTabs();
         updateGallery();
         syncUrlState();
       });
     });
+  }
+
+  /* Density & View Mode Setup */
+  function applyDensity(cols) {
+    currentCols = parseInt(cols, 10) || 4;
+    try {
+      localStorage.setItem('pouchen.grid_cols', currentCols);
+    } catch (e) {}
+
+    if (cardGridEl) {
+      cardGridEl.classList.remove('cols-3', 'cols-4', 'cols-5');
+      cardGridEl.classList.add('cols-' + currentCols);
+    }
+
+    densityButtons.forEach(function (btn) {
+      btn.classList.toggle('active', parseInt(btn.getAttribute('data-cols'), 10) === currentCols);
+    });
+  }
+
+  function applyViewMode(mode) {
+    currentViewMode = mode === 'list' ? 'list' : 'grid';
+    try {
+      localStorage.setItem('pouchen.view_mode', currentViewMode);
+    } catch (e) {}
+
+    if (btnViewGrid && btnViewList) {
+      btnViewGrid.classList.toggle('active', currentViewMode === 'grid');
+      btnViewGrid.setAttribute('aria-pressed', currentViewMode === 'grid' ? 'true' : 'false');
+      btnViewList.classList.toggle('active', currentViewMode === 'list');
+      btnViewList.setAttribute('aria-pressed', currentViewMode === 'list' ? 'true' : 'false');
+    }
+
+    var densityGroup = document.getElementById('densitySwitch');
+    if (densityGroup) {
+      densityGroup.style.display = currentViewMode === 'grid' ? 'inline-flex' : 'none';
+    }
+
+    if (cardGridEl && tableViewWrapEl) {
+      cardGridEl.hidden = currentViewMode === 'list';
+      tableViewWrapEl.hidden = currentViewMode !== 'list';
+    }
+
+    updateGallery();
   }
 
   /* Filter Catalog */
@@ -167,7 +223,7 @@
     });
   }
 
-  /* Render System Cards */
+  /* Render Gallery (Grid and Table Views) */
   function updateGallery() {
     var filtered = getFilteredSystems();
     var lang = getLocale();
@@ -187,72 +243,105 @@
     }
 
     // Toggle Empty State
-    if (emptyStateEl && cardGridEl) {
+    if (emptyStateEl) {
       if (filtered.length === 0) {
-        cardGridEl.innerHTML = '';
+        if (cardGridEl) cardGridEl.innerHTML = '';
+        if (tableBodyEl) tableBodyEl.innerHTML = '';
         emptyStateEl.hidden = false;
+        if (tableViewWrapEl) tableViewWrapEl.hidden = true;
         return;
       } else {
         emptyStateEl.hidden = true;
+        if (tableViewWrapEl) tableViewWrapEl.hidden = currentViewMode !== 'list';
       }
     }
 
-    var html = '';
-    filtered.forEach(function (sys) {
-      var name = (sys.name && (sys.name[lang] || sys.name.en)) || sys.id;
-      var desc = (sys.description && (sys.description[lang] || sys.description.en)) || '';
-      var statusKey = 'status.' + (sys.status || 'active');
-      var statusClass = 'badge-' + (sys.status || 'active');
-      var catKey = 'category.' + sys.category;
-      var catLabel = t(catKey);
-      if (catLabel === catKey) catLabel = sys.category.toUpperCase();
+    // 1. Render Grid Cards
+    if (cardGridEl && currentViewMode === 'grid') {
+      var gridHtml = '';
+      filtered.forEach(function (sys) {
+        var name = (sys.name && (sys.name[lang] || sys.name.en)) || sys.id;
+        var desc = (sys.description && (sys.description[lang] || sys.description.en)) || '';
+        var statusKey = 'status.' + (sys.status || 'active');
+        var statusClass = 'badge-' + (sys.status || 'active');
+        var catKey = 'category.' + sys.category;
+        var catLabel = t(catKey);
+        if (catLabel === catKey) catLabel = sys.category.toUpperCase();
 
-      html += '<article class="system-card" data-id="' + sys.id + '">';
-      html += '  <div class="card-header">';
-      html += '    <span class="card-category">' + escapeHtml(catLabel) + '</span>';
-      html += '    <span class="badge ' + statusClass + '">' + t(statusKey) + '</span>';
-      html += '  </div>';
+        gridHtml += '<article class="system-card" data-id="' + sys.id + '">';
+        gridHtml += '  <div class="card-header">';
+        gridHtml += '    <span class="card-category">' + escapeHtml(catLabel) + '</span>';
+        gridHtml += '    <span class="badge ' + statusClass + '">' + t(statusKey) + '</span>';
+        gridHtml += '  </div>';
 
-      html += '  <div class="card-body">';
-      html += '    <div class="card-icon-wrap" aria-hidden="true">' + getSystemIcon(sys.icon) + '</div>';
-      html += '    <h2 class="card-title">';
-      html += '      <a href="' + sys.url + '" target="_blank" rel="noopener noreferrer" class="card-link">';
-      html +=          escapeHtml(name);
-      html += '        <svg class="external-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"/></svg>';
-      html += '      </a>';
-      html += '    </h2>';
-      html += '    <p class="card-desc">' + escapeHtml(desc) + '</p>';
-      html += '  </div>';
+        gridHtml += '  <div class="card-body">';
+        gridHtml += '    <div class="card-icon-wrap" aria-hidden="true">' + renderSystemIcon(sys.icon) + '</div>';
+        gridHtml += '    <h2 class="card-title">';
+        gridHtml += '      <a href="' + sys.url + '" target="_blank" rel="noopener noreferrer" class="card-link">';
+        gridHtml +=          escapeHtml(name);
+        gridHtml += '        <svg class="external-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"/></svg>';
+        gridHtml += '      </a>';
+        gridHtml += '    </h2>';
+        gridHtml += '    <p class="card-desc">' + escapeHtml(desc) + '</p>';
+        gridHtml += '  </div>';
 
-      html += '  <div class="card-footer">';
-      html += '    <div class="card-tags">';
-      (sys.tags || []).forEach(function (tagId) {
-        var tagLabel = t('tag.' + tagId);
-        if (tagLabel === 'tag.' + tagId) tagLabel = tagId;
-        html += '<button type="button" class="card-tag-btn" data-tag="' + tagId + '" title="Filter by ' + escapeHtml(tagLabel) + '">' +
-          escapeHtml(tagLabel) + '</button>';
+        gridHtml += '  <div class="card-footer">';
+        gridHtml += '    <div class="card-tags">';
+        (sys.tags || []).forEach(function (tagId) {
+          var tagLabel = t('tag.' + tagId);
+          if (tagLabel === 'tag.' + tagId) tagLabel = tagId;
+          gridHtml += '<button type="button" class="card-tag-btn" data-tag="' + tagId + '" title="Filter by ' + escapeHtml(tagLabel) + '">' +
+            escapeHtml(tagLabel) + '</button>';
+        });
+        gridHtml += '    </div>';
+        gridHtml += '  </div>';
+        gridHtml += '</article>';
       });
-      html += '    </div>';
-      html += '  </div>';
-      html += '</article>';
-    });
 
-    if (cardGridEl) {
-      cardGridEl.innerHTML = html;
+      cardGridEl.innerHTML = gridHtml;
 
-      // Card tag click event (progressive enhancement: adds tag to filter)
       cardGridEl.querySelectorAll('.card-tag-btn').forEach(function (btn) {
         btn.addEventListener('click', function (e) {
           e.preventDefault();
           var tagId = this.getAttribute('data-tag');
           if (tagId) {
             activeTags.add(tagId);
-            renderTagChips();
+            renderTagTabs();
             updateGallery();
             syncUrlState();
           }
         });
       });
+    }
+
+    // 2. Render Table / List View
+    if (tableBodyEl && currentViewMode === 'list') {
+      var tableHtml = '';
+      filtered.forEach(function (sys) {
+        var name = (sys.name && (sys.name[lang] || sys.name.en)) || sys.id;
+        var desc = (sys.description && (sys.description[lang] || sys.description.en)) || '';
+        var statusKey = 'status.' + (sys.status || 'active');
+        var statusClass = 'badge-' + (sys.status || 'active');
+        var catKey = 'category.' + sys.category;
+        var catLabel = t(catKey);
+        if (catLabel === catKey) catLabel = sys.category.toUpperCase();
+
+        tableHtml += '<tr>';
+        tableHtml += '  <td><div class="table-icon-wrap">' + renderSystemIcon(sys.icon) + '</div></td>';
+        tableHtml += '  <td><a href="' + sys.url + '" target="_blank" rel="noopener noreferrer" class="table-sys-name">' + escapeHtml(name) + '</a><br><small class="table-sys-url">' + escapeHtml(sys.url) + '</small></td>';
+        tableHtml += '  <td><span class="card-category">' + escapeHtml(catLabel) + '</span></td>';
+        tableHtml += '  <td class="table-desc-cell">' + escapeHtml(desc) + '</td>';
+        tableHtml += '  <td>';
+        (sys.tags || []).forEach(function (tagId) {
+          tableHtml += '<span class="table-tag-pill">' + escapeHtml(tagId) + '</span> ';
+        });
+        tableHtml += '  </td>';
+        tableHtml += '  <td><span class="badge ' + statusClass + '">' + t(statusKey) + '</span></td>';
+        tableHtml += '  <td style="text-align: right;"><a href="' + sys.url + '" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">Open ↗</a></td>';
+        tableHtml += '</tr>';
+      });
+
+      tableBodyEl.innerHTML = tableHtml;
     }
 
     if (footerCountEl && window.POUCHEN_SYSTEMS) {
@@ -274,8 +363,8 @@
     searchQuery = '';
     if (searchInput) searchInput.value = '';
     if (searchClear) searchClear.hidden = true;
-    renderCategoryChips();
-    renderTagChips();
+    if (categorySelectEl) categorySelectEl.value = 'all';
+    renderTagTabs();
     updateGallery();
     syncUrlState();
   }
@@ -335,6 +424,7 @@
     var hash = window.location.hash || '#/gallery';
     if (hash.indexOf('#/feedback') === 0) return 'feedback';
     if (hash.indexOf('#/about') === 0) return 'about';
+    if (hash.indexOf('#/admin') === 0) return 'admin';
     return 'gallery';
   }
 
@@ -354,6 +444,10 @@
     if (mobileNavEl) {
       mobileNavEl.hidden = true;
       if (navToggleBtn) navToggleBtn.setAttribute('aria-expanded', 'false');
+    }
+
+    if (route === 'admin' && window.POUCHEN_ADMIN && window.POUCHEN_ADMIN.renderStandalone) {
+      window.POUCHEN_ADMIN.renderStandalone();
     }
 
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -399,6 +493,14 @@
 
   /* App Initialization */
   function init() {
+    // Read persisted density and view mode
+    try {
+      var savedCols = localStorage.getItem('pouchen.grid_cols');
+      if (savedCols) currentCols = parseInt(savedCols, 10);
+      var savedView = localStorage.getItem('pouchen.view_mode');
+      if (savedView) currentViewMode = savedView;
+    } catch (e) {}
+
     // 1. Ensure dynamic data is loaded
     var dataPromise = (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.loadData)
       ? window.POUCHEN_DATA_MANAGER.loadData()
@@ -406,8 +508,10 @@
 
     dataPromise.then(function () {
       readUrlState();
-      renderCategoryChips();
-      renderTagChips();
+      renderCategoryDropdown();
+      renderTagTabs();
+      applyDensity(currentCols);
+      applyViewMode(currentViewMode);
       updateGallery();
       populateFormSelects();
       handleRoute();
@@ -416,6 +520,35 @@
         footerCountEl.textContent = window.POUCHEN_SYSTEMS.length + ' systems';
       }
     });
+
+    // Category dropdown event
+    if (categorySelectEl) {
+      categorySelectEl.addEventListener('change', function () {
+        activeCategory = this.value;
+        updateGallery();
+        syncUrlState();
+      });
+    }
+
+    // Density toggle buttons
+    densityButtons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var cols = this.getAttribute('data-cols');
+        applyDensity(cols);
+      });
+    });
+
+    // View mode toggle buttons
+    if (btnViewGrid) {
+      btnViewGrid.addEventListener('click', function () {
+        applyViewMode('grid');
+      });
+    }
+    if (btnViewList) {
+      btnViewList.addEventListener('click', function () {
+        applyViewMode('list');
+      });
+    }
 
     // Search events
     if (searchInput) {
@@ -472,16 +605,16 @@
 
     // Locale change event
     window.addEventListener('pouchen:localechange', function () {
-      renderCategoryChips();
-      renderTagChips();
+      renderCategoryDropdown();
+      renderTagTabs();
       updateGallery();
       populateFormSelects();
     });
 
     // Dynamic data change event from Admin Hub
     window.addEventListener('pouchen:datachange', function () {
-      renderCategoryChips();
-      renderTagChips();
+      renderCategoryDropdown();
+      renderTagTabs();
       updateGallery();
       populateFormSelects();
     });

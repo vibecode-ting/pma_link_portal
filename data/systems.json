@@ -4,25 +4,161 @@
   "webhookUrl": "https://default9417e3e0b05943b8938901df136425.6e.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/11/workflows/619045db728b4571bd5f01843af356f7/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=SbOATT_cfAplMfuWaZbGBKJskFEzuXz56XQqIuX_5d8",
   "contactEmail": "mpc.erp@pouchen.com.mm",
   "categories": [
-    { "id": "all", "key": "category.all", "label": { "en": "All", "my": "အားလုံး", "zh-TW": "全部" } },
-    { "id": "erp", "key": "category.erp", "label": { "en": "ERP", "my": "ERP စနစ်", "zh-TW": "ERP 系統" } },
-    { "id": "mes", "key": "category.mes", "label": { "en": "MES", "my": "MES စနစ်", "zh-TW": "MES 製造" } },
-    { "id": "quality", "key": "category.quality", "label": { "en": "Quality", "my": "အရည်အသွေး (Quality)", "zh-TW": "品質管理" } },
-    { "id": "warehouse", "key": "category.warehouse", "label": { "en": "Warehouse", "my": "ဂိုဒေါင် (Warehouse)", "zh-TW": "倉儲物流" } },
-    { "id": "hr", "key": "category.hr", "label": { "en": "HR & Admin", "my": "လူ့စွမ်းအားအရင်းအမြစ် (HR)", "zh-TW": "人資行政" } },
-    { "id": "reporting", "key": "category.reporting", "label": { "en": "Reporting & BI", "my": "အစီရင်ခံစာနှင့် BI", "zh-TW": "報表與 BI" } },
-    { "id": "collaboration", "key": "category.collaboration", "label": { "en": "Collaboration", "my": "ပူးပေါင်းဆောင်ရွက်မှု", "zh-TW": "協同合作" } },
-    { "id": "infrastructure", "key": "category.infrastructure", "label": { "en": "Infrastructure & IT", "my": "အခြေခံအဆောက်အအုံနှင့် IT", "zh-TW": "基礎建設與 IT" } }
+    {
+      "id": "all",
+      "key": "category.all",
+      "label": {
+        "en": "All",
+        "my": "အားလုံး",
+        "zh-TW": "全部"
+      }
+    },
+    {
+      "id": "erp",
+      "key": "category.erp",
+      "label": {
+        "en": "ERP",
+        "my": "ERP စနစ်",
+        "zh-TW": "ERP 系統"
+      }
+    },
+    {
+      "id": "mes",
+      "key": "category.mes",
+      "label": {
+        "en": "MES",
+        "my": "MES စနစ်",
+        "zh-TW": "MES 製造"
+      }
+    },
+    {
+      "id": "quality",
+      "key": "category.quality",
+      "label": {
+        "en": "Quality",
+        "my": "အရည်အသွေး (Quality)",
+        "zh-TW": "品質管理"
+      }
+    },
+    {
+      "id": "warehouse",
+      "key": "category.warehouse",
+      "label": {
+        "en": "Warehouse",
+        "my": "ဂိုဒေါင် (Warehouse)",
+        "zh-TW": "倉儲物流"
+      }
+    },
+    {
+      "id": "hr",
+      "key": "category.hr",
+      "label": {
+        "en": "HR & Admin",
+        "my": "လူ့စွမ်းအားအရင်းအမြစ် (HR)",
+        "zh-TW": "人資行政"
+      }
+    },
+    {
+      "id": "reporting",
+      "key": "category.reporting",
+      "label": {
+        "en": "Reporting & BI",
+        "my": "အစီရင်ခံစာနှင့် BI",
+        "zh-TW": "報表與 BI"
+      }
+    },
+    {
+      "id": "collaboration",
+      "key": "category.collaboration",
+      "label": {
+        "en": "Collaboration",
+        "my": "ပူးပေါင်းဆောင်ရွက်မှု",
+        "zh-TW": "協同合作"
+      }
+    },
+    {
+      "id": "infrastructure",
+      "key": "category.infrastructure",
+      "label": {
+        "en": "Infrastructure & IT",
+        "my": "အခြေခံအဆောက်အအုံနှင့် IT",
+        "zh-TW": "基礎建設與 IT"
+      }
+    }
   ],
   "tags": [
-    { "id": "all-factories", "key": "tag.all-factories", "label": { "en": "All Factories", "my": "စက်ရုံအားလုံး", "zh-TW": "全廠區通用" } },
-    { "id": "b150", "key": "tag.b150", "label": { "en": "Factory B150", "my": "စက်ရုံ B150", "zh-TW": "B150 廠" } },
-    { "id": "b160", "key": "tag.b160", "label": { "en": "Factory B160", "my": "စက်ရုံ B160", "zh-TW": "B160 廠" } },
-    { "id": "prd", "key": "tag.prd", "label": { "en": "PRD (Production)", "my": "PRD (ထုတ်လုပ်မှု)", "zh-TW": "正式環境 (PRD)" } },
-    { "id": "qas", "key": "tag.qas", "label": { "en": "QAS (Testing)", "my": "QAS (စမ်းသပ်မှု)", "zh-TW": "測試環境 (QAS)" } },
-    { "id": "dev", "key": "tag.dev", "label": { "en": "DEV (Development)", "my": "DEV (ဖွံ့ဖြိုးရေး)", "zh-TW": "開發環境 (DEV)" } },
-    { "id": "mobile", "key": "tag.mobile", "label": { "en": "Mobile Friendly", "my": "မိုဘိုင်းလ်", "zh-TW": "支援行動裝置" } },
-    { "id": "restricted", "key": "tag.restricted", "label": { "en": "Restricted Access", "my": "ကန့်သတ်ဝင်ရောက်ခွင့်", "zh-TW": "權限控管" } }
+    {
+      "id": "all-factories",
+      "key": "tag.all-factories",
+      "label": {
+        "en": "All Factories",
+        "my": "စက်ရုံအားလုံး",
+        "zh-TW": "全廠區通用"
+      }
+    },
+    {
+      "id": "b150",
+      "key": "tag.b150",
+      "label": {
+        "en": "Factory B150",
+        "my": "စက်ရုံ B150",
+        "zh-TW": "B150 廠"
+      }
+    },
+    {
+      "id": "b160",
+      "key": "tag.b160",
+      "label": {
+        "en": "Factory B160",
+        "my": "စက်ရုံ B160",
+        "zh-TW": "B160 廠"
+      }
+    },
+    {
+      "id": "prd",
+      "key": "tag.prd",
+      "label": {
+        "en": "PRD (Production)",
+        "my": "PRD (ထုတ်လုပ်မှု)",
+        "zh-TW": "正式環境 (PRD)"
+      }
+    },
+    {
+      "id": "qas",
+      "key": "tag.qas",
+      "label": {
+        "en": "QAS (Testing)",
+        "my": "QAS (စမ်းသပ်မှု)",
+        "zh-TW": "測試環境 (QAS)"
+      }
+    },
+    {
+      "id": "dev",
+      "key": "tag.dev",
+      "label": {
+        "en": "DEV (Development)",
+        "my": "DEV (ဖွံ့ဖြိုးရေး)",
+        "zh-TW": "開發環境 (DEV)"
+      }
+    },
+    {
+      "id": "mobile",
+      "key": "tag.mobile",
+      "label": {
+        "en": "Mobile Friendly",
+        "my": "မိုဘိုင်းလ်",
+        "zh-TW": "支援行動裝置"
+      }
+    },
+    {
+      "id": "restricted",
+      "key": "tag.restricted",
+      "label": {
+        "en": "Restricted Access",
+        "my": "ကန့်သတ်ဝင်ရောက်ခွင့်",
+        "zh-TW": "權限控管"
+      }
+    }
   ],
   "systems": [
     {
@@ -39,9 +175,12 @@
       },
       "url": "https://erp.pouchen.internal:8443/sap/bc/gui/sap/its/webgui",
       "category": "erp",
-      "tags": ["prd", "all-factories"],
+      "tags": [
+        "prd",
+        "all-factories"
+      ],
       "status": "active",
-      "icon": "erp",
+      "icon": "assets/icons/sap.png",
       "addedAt": "2026-01-10"
     },
     {
@@ -58,9 +197,12 @@
       },
       "url": "https://erpqas.pouchen.internal:8443/sap/bc/gui/sap/its/webgui",
       "category": "erp",
-      "tags": ["qas", "all-factories"],
+      "tags": [
+        "qas",
+        "all-factories"
+      ],
       "status": "active",
-      "icon": "erp",
+      "icon": "assets/icons/sap.png",
       "addedAt": "2026-01-10"
     },
     {
@@ -77,9 +219,13 @@
       },
       "url": "https://mes.pouchen.internal/shoeworks",
       "category": "mes",
-      "tags": ["prd", "b150", "b160"],
+      "tags": [
+        "prd",
+        "b150",
+        "b160"
+      ],
       "status": "active",
-      "icon": "mes",
+      "icon": "assets/icons/mes.png",
       "addedAt": "2026-01-12"
     },
     {
@@ -96,9 +242,14 @@
       },
       "url": "https://spc.pouchen.internal/dashboard",
       "category": "quality",
-      "tags": ["prd", "b150", "b160", "mobile"],
+      "tags": [
+        "prd",
+        "b150",
+        "b160",
+        "mobile"
+      ],
       "status": "active",
-      "icon": "quality",
+      "icon": "assets/icons/spc.png",
       "addedAt": "2026-01-15"
     },
     {
@@ -115,9 +266,13 @@
       },
       "url": "https://wms.pouchen.internal/raw-materials",
       "category": "warehouse",
-      "tags": ["prd", "b150", "b160"],
+      "tags": [
+        "prd",
+        "b150",
+        "b160"
+      ],
       "status": "active",
-      "icon": "warehouse",
+      "icon": "assets/icons/wms.png",
       "addedAt": "2026-01-18"
     },
     {
@@ -134,9 +289,12 @@
       },
       "url": "https://wms.pouchen.internal/fg-dispatch",
       "category": "warehouse",
-      "tags": ["prd", "all-factories"],
+      "tags": [
+        "prd",
+        "all-factories"
+      ],
       "status": "active",
-      "icon": "warehouse",
+      "icon": "assets/icons/wms.png",
       "addedAt": "2026-01-20"
     },
     {
@@ -153,9 +311,13 @@
       },
       "url": "https://hr.pouchen.internal/portal",
       "category": "hr",
-      "tags": ["prd", "all-factories", "mobile"],
+      "tags": [
+        "prd",
+        "all-factories",
+        "mobile"
+      ],
       "status": "active",
-      "icon": "hr",
+      "icon": "assets/icons/hr.png",
       "addedAt": "2026-01-25"
     },
     {
@@ -172,9 +334,12 @@
       },
       "url": "https://bi.pouchen.internal/reports",
       "category": "reporting",
-      "tags": ["prd", "all-factories"],
+      "tags": [
+        "prd",
+        "all-factories"
+      ],
       "status": "active",
-      "icon": "reporting",
+      "icon": "assets/icons/bi.png",
       "addedAt": "2026-02-01"
     },
     {
@@ -191,7 +356,11 @@
       },
       "url": "https://bpm.pouchen.internal/flow",
       "category": "collaboration",
-      "tags": ["prd", "all-factories", "mobile"],
+      "tags": [
+        "prd",
+        "all-factories",
+        "mobile"
+      ],
       "status": "active",
       "icon": "collaboration",
       "addedAt": "2026-02-05"
@@ -210,9 +379,12 @@
       },
       "url": "https://itdesk.pouchen.internal/tickets",
       "category": "infrastructure",
-      "tags": ["prd", "all-factories"],
+      "tags": [
+        "prd",
+        "all-factories"
+      ],
       "status": "active",
-      "icon": "infrastructure",
+      "icon": "assets/icons/it.png",
       "addedAt": "2026-02-10"
     },
     {
@@ -229,7 +401,11 @@
       },
       "url": "https://ffc.pouchen.internal/compliance",
       "category": "quality",
-      "tags": ["prd", "all-factories", "restricted"],
+      "tags": [
+        "prd",
+        "all-factories",
+        "restricted"
+      ],
       "status": "active",
       "icon": "compliance",
       "addedAt": "2026-02-12"
@@ -248,9 +424,13 @@
       },
       "url": "https://tpm.pouchen.internal/maintenance",
       "category": "mes",
-      "tags": ["prd", "b150", "b160"],
+      "tags": [
+        "prd",
+        "b150",
+        "b160"
+      ],
       "status": "active",
-      "icon": "gear",
+      "icon": "assets/icons/tpm.png",
       "addedAt": "2026-02-15"
     },
     {
@@ -267,7 +447,10 @@
       },
       "url": "https://monitor.pouchen.internal/zabbix",
       "category": "infrastructure",
-      "tags": ["prd", "restricted"],
+      "tags": [
+        "prd",
+        "restricted"
+      ],
       "status": "active",
       "icon": "infrastructure",
       "addedAt": "2026-02-18"
@@ -286,9 +469,14 @@
       },
       "url": "https://mesqas.pouchen.internal/shoeworks",
       "category": "mes",
-      "tags": ["qas", "dev", "b150", "b160"],
+      "tags": [
+        "qas",
+        "dev",
+        "b150",
+        "b160"
+      ],
       "status": "beta",
-      "icon": "mes",
+      "icon": "assets/icons/mes.png",
       "addedAt": "2026-02-20"
     }
   ]
