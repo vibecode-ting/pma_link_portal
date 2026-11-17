@@ -18,7 +18,7 @@
       },
       "languages": ["EN", "MM"],
       "color": "#0b6bcb",
-      "avatar": "assets/icons/avatar-ting.svg",
+      "avatar": "assets/icons/ting.png",
       "mainSystems": [
         "SHOE MES SYSTEM",
         "SHOE MPS SYSTEM",
@@ -53,7 +53,7 @@
       },
       "languages": ["TW", "EN", "MM"],
       "color": "#16a34a",
-      "avatar": "assets/icons/avatar-henry.svg",
+      "avatar": "assets/icons/henry.png",
       "mainSystems": [
         "SOLE MES SYSTEM",
         "SOLE MPS SYSTEM",
@@ -89,7 +89,7 @@
       },
       "languages": ["TW", "EN", "MM"],
       "color": "#7c3aed",
-      "avatar": "assets/icons/avatar-dd.svg",
+      "avatar": "assets/icons/dd.png",
       "mainSystems": [
         "WMS",
         "QMgt",

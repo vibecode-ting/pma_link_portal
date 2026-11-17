@@ -8,6 +8,9 @@ config.js
 Thumbs.db
 desktop.ini
 *:Zone.Identifier
+*Zone.Identifier*
+*.TMP
+*.tmp
 
 # Editor directories
 .vscode/
