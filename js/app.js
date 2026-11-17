@@ -11,6 +11,11 @@
   var searchQuery = '';
   var currentCols = 4; // Default: 4 cards per row
   var currentViewMode = 'grid'; // 'grid' or 'list'
+  var currentTeamClickMode = 'open'; // 'open' (default direct launch) or 'gallery' (filter in gallery)
+  try {
+    var savedMode = localStorage.getItem('pouchen.team_click_mode');
+    if (savedMode) currentTeamClickMode = savedMode;
+  } catch (e) {}
 
   var searchInput = document.getElementById('searchInput');
   var searchClear = document.getElementById('searchClear');
@@ -537,28 +542,72 @@
     return '<span class="ocp-flag-badge">' + escapeHtml(code) + '</span>';
   }
 
-  /* Render IT Team Page (OCP Structure Matching Image) */
+  function adjustColorBrightness(hex, percent) {
+    hex = (hex || '#0b6bcb').replace(/^#/, '');
+    if (hex.length === 3) hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];
+    var num = parseInt(hex, 16);
+    if (isNaN(num)) return '#0369a1';
+    var r = (num >> 16) + Math.round(255 * (percent / 100));
+    var g = ((num >> 8) & 0x00FF) + Math.round(255 * (percent / 100));
+    var b = (num & 0x0000FF) + Math.round(255 * (percent / 100));
+    r = Math.min(255, Math.max(0, r));
+    g = Math.min(255, Math.max(0, g));
+    b = Math.min(255, Math.max(0, b));
+    return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+  }
+
+  function setupTeamClickModeToggle() {
+    var btnOpen = document.getElementById('btnModeOpen');
+    var btnGallery = document.getElementById('btnModeGallery');
+    if (!btnOpen || !btnGallery) return;
+
+    btnOpen.classList.toggle('active', currentTeamClickMode === 'open');
+    btnGallery.classList.toggle('active', currentTeamClickMode === 'gallery');
+
+    btnOpen.onclick = function () {
+      currentTeamClickMode = 'open';
+      try { localStorage.setItem('pouchen.team_click_mode', 'open'); } catch (e) {}
+      btnOpen.classList.add('active');
+      btnGallery.classList.remove('active');
+      renderTeamView();
+    };
+
+    btnGallery.onclick = function () {
+      currentTeamClickMode = 'gallery';
+      try { localStorage.setItem('pouchen.team_click_mode', 'gallery'); } catch (e) {}
+      btnGallery.classList.add('active');
+      btnOpen.classList.remove('active');
+      renderTeamView();
+    };
+  }
+
+  /* Render IT Team Page (Fully dynamic theme colors & immediate response to Admin edits) */
   function renderTeamView() {
     var teamGridEl = document.getElementById('teamGrid');
     if (!teamGridEl) return;
 
+    setupTeamClickModeToggle();
+
     var team = window.POUCHEN_TEAM || [];
+    var allSystems = window.POUCHEN_SYSTEMS || [];
     var lang = getLocale();
     var html = '';
 
     team.forEach(function (member) {
       var nickname = member.nickname || (member.name ? member.name.split(' ')[0] : 'Member');
+      var color = member.color || '#0b6bcb';
+      var darkColor = adjustColorBrightness(color, -22);
       var avatarSrc = member.avatar || 'assets/icons/avatar-ting.svg';
       var flagsHtml = (member.languages || ['EN', 'MM']).map(getLanguageBadge).join(' ');
 
       var mainSys = member.mainSystems || [];
       var backupSys = member.backupSystems || [];
 
-      html += '<article class="ocp-card" data-member="' + escapeHtml(member.id) + '">';
+      html += '<article class="ocp-card" style="--member-theme:' + color + '; border-color:' + color + '; box-shadow: 0 4px 16px ' + color + '26;">';
       
-      // Header
-      html += '  <div class="ocp-card-header">';
-      html += '    <div class="ocp-avatar-box">';
+      // Dynamic Header with member's exact theme color
+      html += '  <div class="ocp-card-header" style="background: linear-gradient(135deg, ' + color + ' 0%, ' + darkColor + ' 100%);">';
+      html += '    <div class="ocp-avatar-box" style="border:2px solid #ffffff; box-shadow:0 4px 12px rgba(0,0,0,0.22);">';
       html += '      <img src="' + escapeHtml(avatarSrc) + '" alt="' + escapeHtml(nickname) + '" onerror="this.src=\'assets/icons/it.png\'">';
       html += '    </div>';
       html += '    <div class="ocp-header-main">';
@@ -581,20 +630,54 @@
       // Split Systems Content
       html += '  <div class="ocp-systems-split">';
 
+      // Helper function to build a system item based on current click mode
+      function buildSysItemHtml(sysName) {
+        var foundSys = allSystems.find(function (s) {
+          var nEn = (s.name && s.name.en) ? s.name.en.toLowerCase() : '';
+          var nLoc = (s.name && s.name[lang]) ? s.name[lang].toLowerCase() : '';
+          var sId = (s.id || '').toLowerCase();
+          var target = sysName.toLowerCase();
+          return sId === target || nEn === target || nLoc === target || target.indexOf(nEn) !== -1 || (nEn && nEn.indexOf(target) !== -1);
+        });
+
+        var href = '#/gallery?q=' + encodeURIComponent(sysName);
+        var targetAttr = '';
+        var relAttr = '';
+        var badgeIcon = '🔍';
+        var actionTitle = 'Filter in Gallery: ' + sysName;
+
+        if (currentTeamClickMode === 'open') {
+          if (foundSys && foundSys.url) {
+            href = foundSys.url;
+            targetAttr = ' target="_blank"';
+            relAttr = ' rel="noopener noreferrer"';
+            badgeIcon = '↗';
+            actionTitle = 'Direct Open: ' + sysName + ' (opens in new tab)';
+          } else {
+            // Fallback to gallery if URL not directly mapped
+            href = '#/gallery?q=' + encodeURIComponent(sysName);
+            actionTitle = 'View in Gallery: ' + sysName;
+          }
+        }
+
+        return '<li>' +
+          '<a href="' + href + '"' + targetAttr + relAttr + ' class="ocp-sys-item" title="' + escapeHtml(actionTitle) + '">' +
+          '  <span class="ocp-sys-icon">' + getSystemIconEmoji(sysName) + '</span>' +
+          '  <span style="flex:1;">' + escapeHtml(sysName) + '</span>' +
+          '  <small style="opacity:0.6; font-size:0.75rem;">' + badgeIcon + '</small>' +
+          '</a>' +
+          '</li>';
+      }
+
       // Left Column: Main Systems
       html += '    <div class="ocp-sys-col">';
-      html += '      <div class="ocp-col-title main">👑 ' + t('team.mainSystems') + '</div>';
+      html += '      <div class="ocp-col-title main" style="border-left-color:' + color + '; color:' + color + ';">👑 ' + t('team.mainSystems') + '</div>';
       html += '      <ul class="ocp-sys-list">';
       if (mainSys.length === 0) {
         html += '        <li style="font-size:0.75rem; color:var(--text-muted); padding:4px 8px;">— None assigned —</li>';
       } else {
         mainSys.forEach(function (sysName) {
-          html += '      <li>';
-          html += '        <a href="#/gallery?q=' + encodeURIComponent(sysName) + '" class="ocp-sys-item" title="View ' + escapeHtml(sysName) + ' in Gallery">';
-          html += '          <span class="ocp-sys-icon">' + getSystemIconEmoji(sysName) + '</span>';
-          html += '          <span>' + escapeHtml(sysName) + '</span>';
-          html += '        </a>';
-          html += '      </li>';
+          html += buildSysItemHtml(sysName);
         });
       }
       html += '      </ul>';
@@ -608,12 +691,7 @@
         html += '        <li style="font-size:0.75rem; color:var(--text-muted); padding:4px 8px;">— None assigned —</li>';
       } else {
         backupSys.forEach(function (sysName) {
-          html += '      <li>';
-          html += '        <a href="#/gallery?q=' + encodeURIComponent(sysName) + '" class="ocp-sys-item" title="View ' + escapeHtml(sysName) + ' in Gallery">';
-          html += '          <span class="ocp-sys-icon">' + getSystemIconEmoji(sysName) + '</span>';
-          html += '          <span>' + escapeHtml(sysName) + '</span>';
-          html += '        </a>';
-          html += '      </li>';
+          html += buildSysItemHtml(sysName);
         });
       }
       html += '      </ul>';

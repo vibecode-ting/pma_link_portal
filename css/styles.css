@@ -486,30 +486,70 @@ button, input, select, textarea {
 }
 
 /* ==========================================================================
-   5. COMPACT FILTER TOOLBAR & LAYOUT CONTROLS
+   5. FIXED CONTROL ROW & DEDICATED TAGS ROW TOOLBAR
    ========================================================================== */
 
-.compact-toolbar {
+.gallery-toolbar-container {
   width: 100%;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 8px 16px;
   margin-bottom: var(--space-4);
   box-shadow: var(--shadow-1);
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  flex-wrap: wrap;
+  flex-direction: column;
+  overflow: hidden;
 }
 
-.toolbar-filters {
+.gallery-control-row {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border);
   gap: var(--space-4);
-  flex-wrap: wrap;
-  flex: 1;
+}
+
+.control-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.control-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-shrink: 0;
+}
+
+.gallery-tags-row {
+  display: flex;
+  align-items: center;
+  padding: 6px 14px;
+  background: var(--surface-alt);
+  gap: 10px;
+  overflow-x: auto;
+  white-space: nowrap;
+  scrollbar-width: thin;
+}
+
+.gallery-tags-row::-webkit-scrollbar {
+  height: 4px;
+}
+.gallery-tags-row::-webkit-scrollbar-thumb {
+  background: var(--border-hover);
+  border-radius: 4px;
+}
+
+.tags-row-label {
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  flex-shrink: 0;
 }
 
 .toolbar-item {
@@ -548,7 +588,7 @@ button, input, select, textarea {
   display: flex;
   align-items: center;
   gap: 6px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 
 .tag-tab {
@@ -1804,6 +1844,74 @@ button, input, select, textarea {
   filter: drop-shadow(0 2px 8px rgba(0,0,0,0.2));
 }
 
+/* Team Action Bar: Toggle Direct Launch vs View in Gallery */
+.team-action-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 10px 18px;
+  margin-bottom: var(--space-4);
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  box-shadow: var(--shadow-1);
+}
+
+.team-action-desc {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.team-action-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.team-toggle-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.team-click-toggle {
+  display: inline-flex;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 2px;
+}
+
+.team-mode-btn {
+  background: none;
+  border: none;
+  padding: 5px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: all var(--transition-fast);
+}
+
+.team-mode-btn:hover {
+  color: var(--text);
+}
+
+.team-mode-btn.active {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
 .ocp-team-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1823,9 +1931,11 @@ button, input, select, textarea {
   }
 }
 
+/* Dynamic Member Card Styling - Responds immediately to Admin theme color & avatar */
 .ocp-card {
+  --member-theme: #0b6bcb;
   background: var(--surface);
-  border: 2px solid var(--border);
+  border: 2px solid var(--member-theme);
   border-radius: 16px;
   overflow: hidden;
   box-shadow: var(--shadow-2);
@@ -1836,7 +1946,7 @@ button, input, select, textarea {
 
 .ocp-card:hover {
   transform: translateY(-3px);
-  box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.14);
 }
 
 .ocp-card-header {
@@ -1846,27 +1956,7 @@ button, input, select, textarea {
   align-items: center;
   gap: 16px;
   position: relative;
-}
-
-.ocp-card[data-member="tinghah"] {
-  border-color: #0284c7;
-}
-.ocp-card[data-member="tinghah"] .ocp-card-header {
-  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
-}
-
-.ocp-card[data-member="harrylihhz"] {
-  border-color: #16a34a;
-}
-.ocp-card[data-member="harrylihhz"] .ocp-card-header {
-  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
-}
-
-.ocp-card[data-member="sawdayechan"] {
-  border-color: #7c3aed;
-}
-.ocp-card[data-member="sawdayechan"] .ocp-card-header {
-  background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
+  background: linear-gradient(135deg, var(--member-theme) 0%, #0369a1 100%);
 }
 
 .ocp-avatar-box {
