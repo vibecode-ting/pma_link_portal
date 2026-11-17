@@ -1,0 +1,18 @@
+pages:
+  stage: deploy
+  image: alpine:3.19
+  script:
+    - mkdir -p public
+    - cp -r index.html css js locales assets config.example.js public/
+    - |
+      if [ -n "$SYSTEM_GALLERY_WEBHOOK_URL" ]; then
+        printf 'window.POUCHEN_CONFIG={teamsWebhookUrl:"%s",contactEmail:"mpc.erp@pouchen.com.mm"};\n' \
+          "$SYSTEM_GALLERY_WEBHOOK_URL" > public/config.js
+      else
+        printf 'window.POUCHEN_CONFIG=window.POUCHEN_CONFIG||{contactEmail:"mpc.erp@pouchen.com.mm"};\n' > public/config.js
+      fi
+  artifacts:
+    paths:
+      - public
+  only:
+    - main

@@ -1,0 +1,21 @@
+# Webhook credentials & local configuration
+config.js
+.env
+*.local
+
+# OS generated files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor directories
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Temporary & build artifacts
+public/
+dist/
+node_modules/

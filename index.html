@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Pouchen Myanmar Adidas — MM-IT PCB Team Internal System Gallery">
+  <meta name="author" content="MM-IT PCB Team · ting.hah@pouchen.com.mm">
+  <title>Internal System Gallery · Pouchen Myanmar Adidas</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/styles.css">
+  <script>
+    /* Theme + language applied before first paint to avoid FOUC */
+    (function () {
+      try {
+        var t = localStorage.getItem('pouchen.theme');
+        if (!t) t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', t);
+        var l = localStorage.getItem('pouchen.lang');
+        if (l) document.documentElement.setAttribute('lang', l);
+      } catch (e) { /* private mode */ }
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main" data-i18n="a11y.skipToContent">Skip to content</a>
+
+  <!-- ============ HEADER ============ -->
+  <header class="site-header" id="siteHeader">
+    <div class="header-inner">
+      <a class="brand" href="#/gallery" aria-label="Pouchen Myanmar Adidas — Internal System Gallery">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="32" height="32" fill="none">
+            <rect x="2" y="2" width="28" height="28" rx="8" fill="currentColor" opacity=".14"/>
+            <path d="M9 21.5 16 8l7 13.5h-4.3L16 15.8l-2.7 5.7H9Z" fill="currentColor"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong data-i18n="app.title">Internal System Gallery</strong>
+          <small data-i18n="app.org">Pouchen Myanmar Adidas · MM-IT PCB Team</small>
+        </span>
+      </a>
+
+      <nav class="main-nav" aria-label="Primary">
+        <a href="#/gallery" class="nav-link" data-nav="gallery" data-i18n="nav.gallery">Gallery</a>
+        <a href="#/feedback" class="nav-link" data-nav="feedback" data-i18n="nav.feedback">Feedback</a>
+        <a href="#/about" class="nav-link" data-nav="about" data-i18n="nav.about">About</a>
+      </nav>
+
+      <div class="header-tools">
+        <div class="search-box">
+          <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none"
+               stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+          </svg>
+          <input type="search" id="searchInput" class="search-input" autocomplete="off"
+                 data-i18n-attr="placeholder:search.placeholder" placeholder="Search systems…"
+                 aria-label="Search systems" aria-describedby="searchHint">
+          <button type="button" id="searchClear" class="search-clear" hidden aria-label="Clear search">✕</button>
+          <span id="searchHint" class="visually-hidden" data-i18n="search.hint">Search by name, description or tag</span>
+        </div>
+
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn" data-lang="my" lang="my" title="မြန်မာ">မြန်မာ</button>
+          <button type="button" class="lang-btn" data-lang="en" lang="en" title="English">EN</button>
+          <button type="button" class="lang-btn" data-lang="zh-TW" lang="zh-TW" title="繁體中文">繁中</button>
+        </div>
+
+        <button type="button" id="themeToggle" class="icon-btn" data-i18n-attr="aria-label:theme.toggle"
+                aria-label="Toggle dark mode">
+          <svg class="icon-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4m11.4-11.4 1.4-1.4"/>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>
+          </svg>
+        </button>
+
+        <button type="button" id="navToggle" class="icon-btn nav-toggle" aria-expanded="false"
+                aria-controls="mobileNav" data-i18n-attr="aria-label:nav.menu" aria-label="Menu">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div class="mobile-nav" id="mobileNav" hidden>
+      <a href="#/gallery" class="nav-link" data-nav="gallery" data-i18n="nav.gallery">Gallery</a>
+      <a href="#/feedback" class="nav-link" data-nav="feedback" data-i18n="nav.feedback">Feedback</a>
+      <a href="#/about" class="nav-link" data-nav="about" data-i18n="nav.about">About</a>
+    </div>
+  </header>
+
+  <main id="main" class="site-main" tabindex="-1">
+
+    <!-- ============ GALLERY VIEW ============ -->
+    <section class="view" id="view-gallery" data-view="gallery">
+      <div class="view-head">
+        <h1 data-i18n="gallery.title">Internal Systems</h1>
+        <p class="view-sub" data-i18n="gallery.subtitle">All applications used across our factories — click any card to open the system.</p>
+      </div>
+
+      <div class="filter-bar" role="region" aria-label="Filters">
+        <div class="filter-group">
+          <span class="filter-label" data-i18n="gallery.category">Category</span>
+          <div class="chip-row" id="categoryChips" role="group" aria-label="Category filter"></div>
+        </div>
+        <div class="filter-group">
+          <span class="filter-label" data-i18n="gallery.tags">Tags</span>
+          <div class="chip-row" id="tagChips" role="group" aria-label="Tag filter"></div>
+        </div>
+        <div class="filter-actions">
+          <button type="button" id="clearFilters" class="btn btn-ghost" hidden>
+            <span data-i18n="gallery.clearFilters">Clear filters</span>
+          </button>
+        </div>
+      </div>
+
+      <p class="result-count" id="resultCount" role="status" aria-live="polite"></p>
+
+      <div class="card-grid" id="cardGrid"></div>
+
+      <div class="empty-state" id="emptyState" hidden>
+        <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M8.5 11h5"/>
+        </svg>
+        <h2 data-i18n="gallery.noResults.title">No systems found</h2>
+        <p data-i18n="gallery.noResults.desc">Try a different search term or clear the active filters.</p>
+        <button type="button" class="btn btn-primary" id="emptyClear" data-i18n="gallery.clearFilters">Clear filters</button>
+      </div>
+    </section>
+
+    <!-- ============ FEEDBACK VIEW ============ -->
+    <section class="view" id="view-feedback" data-view="feedback" hidden>
+      <div class="view-head">
+        <h1 data-i18n="feedback.title">Feedback &amp; submissions</h1>
+        <p class="view-sub" data-i18n="feedback.subtitle">Report a problem, suggest an improvement, or propose a system we should add to the gallery.</p>
+      </div>
+
+      <div class="feedback-layout">
+        <div class="tab-bar" role="tablist" aria-label="Submission type">
+          <button type="button" class="tab-btn" id="tabFeedback" role="tab" aria-selected="true"
+                  aria-controls="panelFeedback" data-i18n="feedback.tab.feedback">Send feedback</button>
+          <button type="button" class="tab-btn" id="tabSubmit" role="tab" aria-selected="false"
+                  aria-controls="panelSubmit" data-i18n="feedback.tab.submit">Propose a system</button>
+        </div>
+
+        <!-- Panel: feedback -->
+        <div class="panel" id="panelFeedback" role="tabpanel" aria-labelledby="tabFeedback">
+          <form id="feedbackForm" class="form" novalidate>
+            <div class="form-row">
+              <label class="field">
+                <span class="field-label"><span data-i18n="feedback.type">Type</span> <abbr title="required">*</abbr></span>
+                <select name="type" id="fbType" required aria-required="true">
+                  <option value="bug" data-i18n="feedback.type.bug">🐞 Bug report</option>
+                  <option value="idea" data-i18n="feedback.type.idea">💡 Idea / improvement</option>
+                  <option value="general" data-i18n="feedback.type.general">💬 General feedback</option>
+                </select>
+              </label>
+              <label class="field">
+                <span class="field-label" data-i18n="feedback.system">Related system (optional)</span>
+                <select name="system" id="fbSystem">
+                  <option value="" data-i18n="feedback.system.none">— None / general —</option>
+                </select>
+              </label>
+            </div>
+
+            <label class="field">
+              <span class="field-label"><span data-i18n="feedback.message">Message</span> <abbr title="required">*</abbr></span>
+              <textarea name="message" id="fbMessage" rows="5" required aria-required="true" minlength="10"
+                        data-i18n-attr="placeholder:feedback.message.placeholder"
+                        placeholder="Describe the issue or suggestion…"
+                        aria-describedby="fbMessageErr"></textarea>
+              <span class="field-err" id="fbMessageErr" role="alert"></span>
+            </label>
+
+            <label class="field">
+              <span class="field-label" data-i18n="feedback.contact">Your contact (optional)</span>
+              <input type="text" name="contact" id="fbContact" autocomplete="email"
+                     data-i18n-attr="placeholder:feedback.contact.placeholder"
+                     placeholder="Email or extension, e.g. aung@pouchen.com.mm · Ext. 8-117-2093">
+            </label>
+
+            <!-- Honeypot: hidden from humans, filled by bots -->
+            <div class="hp" aria-hidden="true">
+              <label>Company website<input type="text" name="company_url" tabindex="-1" autocomplete="off"></label>
+            </div>
+
+            <div class="form-footer">
+              <button type="submit" class="btn btn-primary" id="fbSubmit">
+                <span class="btn-text" data-i18n="feedback.submit">Submit feedback</span>
+              </button>
+              <p class="form-note" data-i18n="feedback.disclaimer">
+                Submissions are sent to the MM-IT PCB team channel. Do not include passwords or customer data.
+              </p>
+            </div>
+          </form>
+        </div>
+
+        <!-- Panel: propose system -->
+        <div class="panel" id="panelSubmit" role="tabpanel" aria-labelledby="tabSubmit" hidden>
+          <form id="submitForm" class="form" novalidate>
+            <div class="form-row">
+              <label class="field">
+                <span class="field-label"><span data-i18n="submit.name">System name</span> <abbr title="required">*</abbr></span>
+                <input type="text" name="name" id="subName" required aria-required="true" maxlength="80"
+                       data-i18n-attr="placeholder:submit.name.placeholder" placeholder="e.g. SPC Dashboard"
+                       aria-describedby="subNameErr">
+                <span class="field-err" id="subNameErr" role="alert"></span>
+              </label>
+              <label class="field">
+                <span class="field-label"><span data-i18n="submit.url">System URL</span> <abbr title="required">*</abbr></span>
+                <input type="url" name="url" id="subUrl" required aria-required="true" inputmode="url"
+                       data-i18n-attr="placeholder:submit.url.placeholder" placeholder="https://…"
+                       aria-describedby="subUrlErr">
+                <span class="field-err" id="subUrlErr" role="alert"></span>
+              </label>
+            </div>
+
+            <div class="form-row">
+              <label class="field">
+                <span class="field-label"><span data-i18n="submit.category">Category</span> <abbr title="required">*</abbr></span>
+                <select name="category" id="subCategory" required aria-required="true"></select>
+              </label>
+              <label class="field">
+                <span class="field-label" data-i18n="submit.tags">Tags</span>
+                <select name="tags" id="subTags" multiple size="4" aria-describedby="subTagsHint"></select>
+                <span class="field-hint" id="subTagsHint" data-i18n="submit.tagsHint">Hold Ctrl/Cmd to select several</span>
+              </label>
+            </div>
+
+            <label class="field">
+              <span class="field-label" data-i18n="submit.description">Description (optional)</span>
+              <textarea name="description" id="subDesc" rows="3" maxlength="500"
+                        data-i18n-attr="placeholder:submit.description.placeholder"
+                        placeholder="What does this system do, and who uses it?"></textarea>
+            </label>
+
+            <label class="field">
+              <span class="field-label" data-i18n="submit.contact">Your contact</span>
+              <input type="text" name="contact" id="subContact" autocomplete="email"
+                     data-i18n-attr="placeholder:submit.contact.placeholder"
+                     placeholder="Email or extension">
+            </label>
+
+            <div class="hp" aria-hidden="true">
+              <label>Company website<input type="text" name="company_url" tabindex="-1" autocomplete="off"></label>
+            </div>
+
+            <div class="form-footer">
+              <button type="submit" class="btn btn-primary" id="subSubmitBtn">
+                <span class="btn-text" data-i18n="submit.submit">Send proposal</span>
+              </button>
+              <p class="form-note" data-i18n="submit.disclaimer">
+                The team reviews every proposal before it appears in the gallery.
+              </p>
+            </div>
+          </form>
+        </div>
+
+        <!-- Status / success region -->
+        <div class="status-box" id="statusBox" role="status" aria-live="polite" hidden></div>
+      </div>
+    </section>
+
+    <!-- ============ ABOUT VIEW ============ -->
+    <section class="view" id="view-about" data-view="about" hidden>
+      <div class="view-head">
+        <h1 data-i18n="about.title">About this gallery</h1>
+        <p class="view-sub" data-i18n="about.subtitle">A single, searchable directory of the internal systems used by our team and factories.</p>
+      </div>
+
+      <div class="about-grid">
+        <article class="about-card">
+          <h2 data-i18n="about.organization">Organization</h2>
+          <p class="about-org"><strong data-i18n="app.org">Pouchen Myanmar Adidas · MM-IT PCB Team</strong></p>
+          <p data-i18n="about.orgDesc">Internal systems catalog maintained by the MM-IT PCB Team for all Pouchen Myanmar Adidas factory users.</p>
+        </article>
+
+        <article class="about-card">
+          <h2 data-i18n="about.contact">Contacts</h2>
+          <ul class="contact-list">
+            <li>
+              <span data-i18n="about.developer">Developed by</span>
+              <a href="mailto:ting.hah@pouchen.com.mm">ting.hah@pouchen.com.mm</a>
+            </li>
+            <li>
+              <span data-i18n="about.extension">Extension</span>
+              <a href="tel:8-117-2093">Ext. 8-117-2093</a>
+            </li>
+            <li>
+              <span data-i18n="about.groupEmail">Group email</span>
+              <a href="mailto:mpc.erp@pouchen.com.mm">mpc.erp@pouchen.com.mm</a>
+            </li>
+          </ul>
+        </article>
+
+        <article class="about-card">
+          <h2 data-i18n="about.howTo">How it works</h2>
+          <ol class="about-steps">
+            <li data-i18n="about.step1">Search or filter systems by category and tags (Factory B150 / B160, PRD, QAS …).</li>
+            <li data-i18n="about.step2">Click a card to open the system in a new tab.</li>
+            <li data-i18n="about.step3">Use the Feedback tab to report issues or propose new systems.</li>
+          </ol>
+        </article>
+
+        <article class="about-card">
+          <h2 data-i18n="about.technical">Technical notes</h2>
+          <p data-i18n="about.techDesc">Static site hosted on internal GitLab Pages — no login, no cookies, no external requests. Preferences (language &amp; theme) are stored only in your browser.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ FOOTER ============ -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-col">
+        <strong data-i18n="app.org">Pouchen Myanmar Adidas · MM-IT PCB Team</strong>
+        <span data-i18n="footer.tagline">Enterprise Internal System Gallery</span>
+      </div>
+      <div class="footer-col">
+        <span><span data-i18n="about.developer">Developed by</span> <a href="mailto:ting.hah@pouchen.com.mm">ting.hah@pouchen.com.mm</a></span>
+        <span><span data-i18n="about.extension">Extension</span> Ext. 8-117-2093</span>
+        <span><span data-i18n="about.groupEmail">Group email</span> <a href="mailto:mpc.erp@pouchen.com.mm">mpc.erp@pouchen.com.mm</a></span>
+      </div>
+      <div class="footer-col footer-meta">
+        <span id="footerVersion">v1.0.0</span>
+        <span id="footerCount"></span>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="config.js" onerror="window.POUCHEN_CONFIG=window.POUCHEN_CONFIG||{}"></script>
+  <script src="js/data/systems.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/feedback.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

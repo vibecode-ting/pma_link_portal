@@ -1,0 +1,456 @@
+/**
+ * Pouchen Myanmar Adidas — Internal System Gallery
+ * Feedback & System Proposal Submissions (Backend-Free)
+ */
+
+(function () {
+  'use strict';
+
+  var RATE_LIMIT_COUNT = 3;
+  var RATE_LIMIT_WINDOW_MS = 30000; // 30 seconds
+  var RATE_KEY = 'pouchen.submissions_ts';
+
+  var tabFeedback = document.getElementById('tabFeedback');
+  var tabSubmit = document.getElementById('tabSubmit');
+  var panelFeedback = document.getElementById('panelFeedback');
+  var panelSubmit = document.getElementById('panelSubmit');
+  var feedbackForm = document.getElementById('feedbackForm');
+  var submitForm = document.getElementById('submitForm');
+  var statusBox = document.getElementById('statusBox');
+
+  function t(key, vars) {
+    return window.POUCHEN_I18N ? window.POUCHEN_I18N.t(key, vars) : key;
+  }
+
+  function checkRateLimit() {
+    try {
+      var now = Date.now();
+      var raw = localStorage.getItem(RATE_KEY);
+      var timestamps = raw ? JSON.parse(raw) : [];
+      timestamps = timestamps.filter(function (ts) {
+        return now - ts < RATE_LIMIT_WINDOW_MS;
+      });
+      if (timestamps.length >= RATE_LIMIT_COUNT) {
+        return false;
+      }
+      timestamps.push(now);
+      localStorage.setItem(RATE_KEY, JSON.stringify(timestamps));
+      return true;
+    } catch (e) {
+      return true;
+    }
+  }
+
+  function switchTab(target) {
+    var isFeedback = target === 'feedback';
+    if (tabFeedback && tabSubmit && panelFeedback && panelSubmit) {
+      tabFeedback.setAttribute('aria-selected', isFeedback ? 'true' : 'false');
+      tabSubmit.setAttribute('aria-selected', isFeedback ? 'false' : 'true');
+      tabFeedback.classList.toggle('active', isFeedback);
+      tabSubmit.classList.toggle('active', !isFeedback);
+      panelFeedback.hidden = !isFeedback;
+      panelSubmit.hidden = isFeedback;
+    }
+    if (statusBox) {
+      statusBox.hidden = true;
+      statusBox.innerHTML = '';
+    }
+  }
+
+  function sendWithTimeout(url, options, timeoutMs) {
+    return new Promise(function (resolve, reject) {
+      var controller = window.AbortController ? new AbortController() : null;
+      var timer = setTimeout(function () {
+        if (controller) controller.abort();
+        reject(new Error('Request timed out'));
+      }, timeoutMs || 10000);
+
+      if (controller) {
+        options.signal = controller.signal;
+      }
+
+      fetch(url, options)
+        .then(function (res) {
+          clearTimeout(timer);
+          resolve(res);
+        })
+        .catch(function (err) {
+          clearTimeout(timer);
+          reject(err);
+        });
+    });
+  }
+
+  function sendToTeams(webhookUrl, title, facts, bodyText) {
+    var payload = {
+      '@type': 'MessageCard',
+      '@context': 'https://schema.org/extensions',
+      summary: '[System Gallery] ' + title,
+      themeColor: '0B6BCB',
+      title: title,
+      sections: [
+        {
+          facts: facts,
+          text: bodyText
+        }
+      ]
+    };
+
+    return sendWithTimeout(webhookUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+  }
+
+  function sendToTelegram(botToken, chatId, title, facts, bodyText) {
+    var lines = [
+      '<b>[Pouchen System Gallery] ' + escapeHtml(title) + '</b>',
+      ''
+    ];
+    facts.forEach(function (f) {
+      lines.push('<b>' + escapeHtml(f.name) + ':</b> ' + escapeHtml(f.value));
+    });
+    lines.push('');
+    lines.push(escapeHtml(bodyText));
+
+    var payload = {
+      chat_id: chatId,
+      parse_mode: 'HTML',
+      text: lines.join('\n')
+    };
+
+    var endpoint = 'https://api.telegram.org/bot' + botToken + '/sendMessage';
+    return sendWithTimeout(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+  }
+
+  function escapeHtml(str) {
+    return (str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  function showStatus(options) {
+    if (!statusBox) return;
+    statusBox.hidden = false;
+    statusBox.className = 'status-box ' + (options.type || 'info');
+
+    var html = '<div class="status-content">';
+    if (options.icon) {
+      html += '<div class="status-icon">' + options.icon + '</div>';
+    }
+    html += '<div>';
+    if (options.title) {
+      html += '<h3 class="status-title">' + escapeHtml(options.title) + '</h3>';
+    }
+    if (options.message) {
+      html += '<p class="status-desc">' + options.message + '</p>';
+    }
+    if (options.actions) {
+      html += '<div class="status-actions">' + options.actions + '</div>';
+    }
+    html += '</div></div>';
+
+    statusBox.innerHTML = html;
+    statusBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+    var resetBtn = statusBox.querySelector('.btn-reset-form');
+    if (resetBtn) {
+      resetBtn.addEventListener('click', function () {
+        statusBox.hidden = true;
+        statusBox.innerHTML = '';
+        if (panelFeedback && !panelFeedback.hidden && feedbackForm) {
+          feedbackForm.reset();
+          feedbackForm.hidden = false;
+        }
+        if (panelSubmit && !panelSubmit.hidden && submitForm) {
+          submitForm.reset();
+          submitForm.hidden = false;
+        }
+      });
+    }
+  }
+
+  function renderFallbackMailto(subject, bodyText) {
+    var email = (window.POUCHEN_CONFIG && window.POUCHEN_CONFIG.contactEmail) || 'mpc.erp@pouchen.com.mm';
+    var mailtoUrl = 'mailto:' + encodeURIComponent(email) +
+      '?subject=' + encodeURIComponent(subject) +
+      '&body=' + encodeURIComponent(bodyText);
+
+    var actionsHtml = '<a href="' + mailtoUrl + '" class="btn btn-primary">' +
+      escapeHtml(t('status.sendMail')) + '</a> ' +
+      '<button type="button" class="btn btn-ghost btn-reset-form">' +
+      escapeHtml(t('status.submitAnother')) + '</button>';
+
+    showStatus({
+      type: 'warning',
+      title: t('status.fallbackTitle'),
+      message: t('status.fallbackDesc') + ' <strong>' + escapeHtml(email) + '</strong>',
+      actions: actionsHtml
+    });
+  }
+
+  function handleFeedbackSubmit(e) {
+    e.preventDefault();
+    var form = feedbackForm;
+    var typeEl = form.querySelector('#fbType');
+    var systemEl = form.querySelector('#fbSystem');
+    var messageEl = form.querySelector('#fbMessage');
+    var contactEl = form.querySelector('#fbContact');
+    var hpEl = form.querySelector('input[name="company_url"]');
+    var btn = form.querySelector('#fbSubmit');
+
+    // Honeypot check
+    if (hpEl && hpEl.value.trim() !== '') {
+      form.hidden = true;
+      showStatus({
+        type: 'success',
+        title: t('status.success.general'),
+        actions: '<button type="button" class="btn btn-primary btn-reset-form">' + t('status.submitAnother') + '</button>'
+      });
+      return;
+    }
+
+    var message = (messageEl ? messageEl.value : '').trim();
+    if (message.length < 10) {
+      alert(t('status.errorMessageLen'));
+      if (messageEl) messageEl.focus();
+      return;
+    }
+
+    if (!checkRateLimit()) {
+      alert(t('status.rateLimit'));
+      return;
+    }
+
+    var type = typeEl ? typeEl.value : 'general';
+    var system = systemEl ? systemEl.value : '';
+    var contact = contactEl ? contactEl.value.trim() : '';
+
+    var typeLabel = type === 'bug' ? '🐞 Bug Report' : (type === 'idea' ? '💡 Idea' : '💬 General Feedback');
+    var title = typeLabel + (system ? ' (' + system + ')' : '');
+
+    var facts = [
+      { name: 'Submission Type', value: typeLabel },
+      { name: 'Related System', value: system || 'None / General' },
+      { name: 'Contact', value: contact || 'Not provided' },
+      { name: 'Page URL', value: window.location.href }
+    ];
+
+    var config = window.POUCHEN_CONFIG || {};
+    var teamsUrl = config.teamsWebhookUrl;
+    var tg = config.telegram || {};
+    var hasTelegram = tg.botToken && tg.chatId;
+
+    var mailSubject = '[System Gallery Feedback] ' + title;
+    var mailBody = 'Type: ' + typeLabel + '\n' +
+      'System: ' + (system || 'General') + '\n' +
+      'Contact: ' + (contact || 'N/A') + '\n\n' +
+      'Message:\n' + message;
+
+    if (!teamsUrl && !hasTelegram) {
+      form.hidden = true;
+      renderFallbackMailto(mailSubject, mailBody);
+      return;
+    }
+
+    if (btn) {
+      btn.disabled = true;
+      var textSpan = btn.querySelector('.btn-text');
+      if (textSpan) textSpan.textContent = t('feedback.submitting');
+    }
+
+    var deliveries = [];
+    if (teamsUrl) {
+      deliveries.push(sendToTeams(teamsUrl, title, facts, message).then(function () { return 'teams'; }));
+    }
+    if (hasTelegram) {
+      deliveries.push(sendToTelegram(tg.botToken, tg.chatId, title, facts, message).then(function () { return 'telegram'; }));
+    }
+
+    Promise.allSettled(deliveries).then(function (results) {
+      if (btn) {
+        btn.disabled = false;
+        var textSpan = btn.querySelector('.btn-text');
+        if (textSpan) textSpan.textContent = t('feedback.submit');
+      }
+
+      var successes = results
+        .filter(function (r) { return r.status === 'fulfilled'; })
+        .map(function (r) { return r.value; });
+
+      if (successes.length > 0) {
+        form.hidden = true;
+        var msgKey = 'status.success.general';
+        if (successes.indexOf('teams') !== -1 && successes.indexOf('telegram') !== -1) {
+          msgKey = 'status.success.both';
+        } else if (successes.indexOf('teams') !== -1) {
+          msgKey = 'status.success.teams';
+        } else if (successes.indexOf('telegram') !== -1) {
+          msgKey = 'status.success.telegram';
+        }
+
+        showStatus({
+          type: 'success',
+          title: t('status.success.general'),
+          message: t(msgKey),
+          actions: '<button type="button" class="btn btn-primary btn-reset-form">' + t('status.submitAnother') + '</button>'
+        });
+      } else {
+        form.hidden = true;
+        renderFallbackMailto(mailSubject, mailBody);
+      }
+    });
+  }
+
+  function handleSubmitProposal(e) {
+    e.preventDefault();
+    var form = submitForm;
+    var nameEl = form.querySelector('#subName');
+    var urlEl = form.querySelector('#subUrl');
+    var catEl = form.querySelector('#subCategory');
+    var tagsEl = form.querySelector('#subTags');
+    var descEl = form.querySelector('#subDesc');
+    var contactEl = form.querySelector('#subContact');
+    var hpEl = form.querySelector('input[name="company_url"]');
+    var btn = form.querySelector('#subSubmitBtn');
+
+    if (hpEl && hpEl.value.trim() !== '') {
+      form.hidden = true;
+      showStatus({
+        type: 'success',
+        title: t('status.success.general'),
+        actions: '<button type="button" class="btn btn-primary btn-reset-form">' + t('status.submitAnother') + '</button>'
+      });
+      return;
+    }
+
+    var name = (nameEl ? nameEl.value : '').trim();
+    var url = (urlEl ? urlEl.value : '').trim();
+    var category = catEl ? catEl.value : '';
+
+    if (!name || !url || !category) {
+      alert(t('status.errorRequired'));
+      return;
+    }
+
+    if (!/^https?:\/\//i.test(url)) {
+      alert(t('status.errorUrl'));
+      if (urlEl) urlEl.focus();
+      return;
+    }
+
+    if (!checkRateLimit()) {
+      alert(t('status.rateLimit'));
+      return;
+    }
+
+    var selectedTags = [];
+    if (tagsEl) {
+      Array.from(tagsEl.selectedOptions).forEach(function (opt) {
+        selectedTags.push(opt.value);
+      });
+    }
+
+    var description = descEl ? descEl.value.trim() : '';
+    var contact = contactEl ? contactEl.value.trim() : '';
+    var title = '✨ New System Proposal: ' + name;
+
+    var facts = [
+      { name: 'System Name', value: name },
+      { name: 'URL', value: url },
+      { name: 'Category', value: category },
+      { name: 'Tags', value: selectedTags.join(', ') || 'None' },
+      { name: 'Contact', value: contact || 'Not provided' }
+    ];
+
+    var config = window.POUCHEN_CONFIG || {};
+    var teamsUrl = config.teamsWebhookUrl;
+    var tg = config.telegram || {};
+    var hasTelegram = tg.botToken && tg.chatId;
+
+    var mailSubject = '[New System Proposal] ' + name;
+    var mailBody = 'System Name: ' + name + '\n' +
+      'URL: ' + url + '\n' +
+      'Category: ' + category + '\n' +
+      'Tags: ' + selectedTags.join(', ') + '\n' +
+      'Contact: ' + (contact || 'N/A') + '\n\n' +
+      'Description:\n' + (description || 'N/A');
+
+    if (!teamsUrl && !hasTelegram) {
+      form.hidden = true;
+      renderFallbackMailto(mailSubject, mailBody);
+      return;
+    }
+
+    if (btn) {
+      btn.disabled = true;
+      var textSpan = btn.querySelector('.btn-text');
+      if (textSpan) textSpan.textContent = t('submit.submitting');
+    }
+
+    var deliveries = [];
+    if (teamsUrl) {
+      deliveries.push(sendToTeams(teamsUrl, title, facts, description || 'No description provided.').then(function () { return 'teams'; }));
+    }
+    if (hasTelegram) {
+      deliveries.push(sendToTelegram(tg.botToken, tg.chatId, title, facts, description || 'No description provided.').then(function () { return 'telegram'; }));
+    }
+
+    Promise.allSettled(deliveries).then(function (results) {
+      if (btn) {
+        btn.disabled = false;
+        var textSpan = btn.querySelector('.btn-text');
+        if (textSpan) textSpan.textContent = t('submit.submit');
+      }
+
+      var successes = results
+        .filter(function (r) { return r.status === 'fulfilled'; })
+        .map(function (r) { return r.value; });
+
+      if (successes.length > 0) {
+        form.hidden = true;
+        showStatus({
+          type: 'success',
+          title: t('status.success.general'),
+          message: t('submit.disclaimer'),
+          actions: '<button type="button" class="btn btn-primary btn-reset-form">' + t('status.submitAnother') + '</button>'
+        });
+      } else {
+        form.hidden = true;
+        renderFallbackMailto(mailSubject, mailBody);
+      }
+    });
+  }
+
+  function init() {
+    if (tabFeedback) {
+      tabFeedback.addEventListener('click', function () { switchTab('feedback'); });
+    }
+    if (tabSubmit) {
+      tabSubmit.addEventListener('click', function () { switchTab('submit'); });
+    }
+    if (feedbackForm) {
+      feedbackForm.addEventListener('submit', handleFeedbackSubmit);
+    }
+    if (submitForm) {
+      submitForm.addEventListener('submit', handleSubmitProposal);
+    }
+  }
+
+  window.POUCHEN_FEEDBACK = {
+    init: init,
+    switchTab: switchTab
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
