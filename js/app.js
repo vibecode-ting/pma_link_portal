@@ -58,10 +58,15 @@
 
     categories.forEach(function (cat) {
       var isSelected = activeCategory === cat.id;
+      var label = t(cat.key);
+      if (label === cat.key && cat.label) {
+        label = cat.label[getLocale()] || cat.label.en || cat.id;
+      }
+
       html += '<button type="button" class="chip' + (isSelected ? ' active' : '') + '" ' +
         'data-category="' + cat.id + '" ' +
         'aria-pressed="' + (isSelected ? 'true' : 'false') + '">' +
-        t(cat.key) +
+        label +
         '</button>';
     });
 
@@ -86,10 +91,15 @@
 
     tags.forEach(function (tag) {
       var isSelected = activeTags.has(tag.id);
+      var label = t(tag.key);
+      if (label === tag.key && tag.label) {
+        label = tag.label[getLocale()] || tag.label.en || tag.id;
+      }
+
       html += '<button type="button" class="chip tag-chip' + (isSelected ? ' active' : '') + '" ' +
         'data-tag="' + tag.id + '" ' +
         'aria-pressed="' + (isSelected ? 'true' : 'false') + '">' +
-        t(tag.key) +
+        label +
         '</button>';
     });
 
@@ -194,10 +204,12 @@
       var statusKey = 'status.' + (sys.status || 'active');
       var statusClass = 'badge-' + (sys.status || 'active');
       var catKey = 'category.' + sys.category;
+      var catLabel = t(catKey);
+      if (catLabel === catKey) catLabel = sys.category.toUpperCase();
 
       html += '<article class="system-card" data-id="' + sys.id + '">';
       html += '  <div class="card-header">';
-      html += '    <span class="card-category">' + t(catKey) + '</span>';
+      html += '    <span class="card-category">' + escapeHtml(catLabel) + '</span>';
       html += '    <span class="badge ' + statusClass + '">' + t(statusKey) + '</span>';
       html += '  </div>';
 
@@ -215,8 +227,10 @@
       html += '  <div class="card-footer">';
       html += '    <div class="card-tags">';
       (sys.tags || []).forEach(function (tagId) {
-        html += '<button type="button" class="card-tag-btn" data-tag="' + tagId + '" title="Filter by ' + t('tag.' + tagId) + '">' +
-          t('tag.' + tagId) + '</button>';
+        var tagLabel = t('tag.' + tagId);
+        if (tagLabel === 'tag.' + tagId) tagLabel = tagId;
+        html += '<button type="button" class="card-tag-btn" data-tag="' + tagId + '" title="Filter by ' + escapeHtml(tagLabel) + '">' +
+          escapeHtml(tagLabel) + '</button>';
       });
       html += '    </div>';
       html += '  </div>';
@@ -239,6 +253,10 @@
           }
         });
       });
+    }
+
+    if (footerCountEl && window.POUCHEN_SYSTEMS) {
+      footerCountEl.textContent = window.POUCHEN_SYSTEMS.length + ' systems';
     }
   }
 
@@ -361,7 +379,9 @@
       var catHtml = '<option value="">— Select Category —</option>';
       (window.POUCHEN_CATEGORIES || []).forEach(function (c) {
         if (c.id === 'all') return;
-        catHtml += '<option value="' + c.id + '">' + t(c.key) + '</option>';
+        var label = t(c.key);
+        if (label === c.key && c.label) label = c.label[lang] || c.label.en || c.id;
+        catHtml += '<option value="' + c.id + '">' + escapeHtml(label) + '</option>';
       });
       subCategory.innerHTML = catHtml;
     }
@@ -369,7 +389,9 @@
     if (subTags) {
       var tagHtml = '';
       (window.POUCHEN_TAGS || []).forEach(function (tg) {
-        tagHtml += '<option value="' + tg.id + '">' + t(tg.key) + '</option>';
+        var label = t(tg.key);
+        if (label === tg.key && tg.label) label = tg.label[lang] || tg.label.en || tg.id;
+        tagHtml += '<option value="' + tg.id + '">' + escapeHtml(label) + '</option>';
       });
       subTags.innerHTML = tagHtml;
     }
@@ -377,16 +399,23 @@
 
   /* App Initialization */
   function init() {
-    readUrlState();
-    renderCategoryChips();
-    renderTagChips();
-    updateGallery();
-    populateFormSelects();
-    handleRoute();
+    // 1. Ensure dynamic data is loaded
+    var dataPromise = (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.loadData)
+      ? window.POUCHEN_DATA_MANAGER.loadData()
+      : Promise.resolve();
 
-    if (footerCountEl && window.POUCHEN_SYSTEMS) {
-      footerCountEl.textContent = window.POUCHEN_SYSTEMS.length + ' systems';
-    }
+    dataPromise.then(function () {
+      readUrlState();
+      renderCategoryChips();
+      renderTagChips();
+      updateGallery();
+      populateFormSelects();
+      handleRoute();
+
+      if (footerCountEl && window.POUCHEN_SYSTEMS) {
+        footerCountEl.textContent = window.POUCHEN_SYSTEMS.length + ' systems';
+      }
+    });
 
     // Search events
     if (searchInput) {
@@ -443,6 +472,14 @@
 
     // Locale change event
     window.addEventListener('pouchen:localechange', function () {
+      renderCategoryChips();
+      renderTagChips();
+      updateGallery();
+      populateFormSelects();
+    });
+
+    // Dynamic data change event from Admin Hub
+    window.addEventListener('pouchen:datachange', function () {
       renderCategoryChips();
       renderTagChips();
       updateGallery();

@@ -22,6 +22,11 @@
     return window.POUCHEN_I18N ? window.POUCHEN_I18N.t(key, vars) : key;
   }
 
+  function getActiveWebhookUrl() {
+    return window.POUCHEN_WEBHOOK_URL ||
+      (window.POUCHEN_CONFIG ? window.POUCHEN_CONFIG.teamsWebhookUrl : '');
+  }
+
   function checkRateLimit() {
     try {
       var now = Date.now();
@@ -81,13 +86,22 @@
     });
   }
 
-  function sendToTeams(webhookUrl, title, facts, bodyText) {
+  function sendToWebhook(webhookUrl, title, facts, bodyText, meta) {
+    // Dual payload: Flat JSON for Power Automate triggers + MessageCard schema for Teams connectors
     var payload = {
+      title: title,
+      type: meta && meta.type ? meta.type : 'submission',
+      system: meta && meta.system ? meta.system : '',
+      contact: meta && meta.contact ? meta.contact : '',
+      message: bodyText,
+      pageUrl: window.location.href,
+      timestamp: new Date().toISOString(),
+      facts: facts,
+      // Teams MessageCard compatibility
       '@type': 'MessageCard',
       '@context': 'https://schema.org/extensions',
       summary: '[System Gallery] ' + title,
       themeColor: '0B6BCB',
-      title: title,
       sections: [
         {
           facts: facts,
@@ -243,7 +257,7 @@
     ];
 
     var config = window.POUCHEN_CONFIG || {};
-    var teamsUrl = config.teamsWebhookUrl;
+    var webhookUrl = getActiveWebhookUrl();
     var tg = config.telegram || {};
     var hasTelegram = tg.botToken && tg.chatId;
 
@@ -253,7 +267,7 @@
       'Contact: ' + (contact || 'N/A') + '\n\n' +
       'Message:\n' + message;
 
-    if (!teamsUrl && !hasTelegram) {
+    if (!webhookUrl && !hasTelegram) {
       form.hidden = true;
       renderFallbackMailto(mailSubject, mailBody);
       return;
@@ -266,8 +280,8 @@
     }
 
     var deliveries = [];
-    if (teamsUrl) {
-      deliveries.push(sendToTeams(teamsUrl, title, facts, message).then(function () { return 'teams'; }));
+    if (webhookUrl) {
+      deliveries.push(sendToWebhook(webhookUrl, title, facts, message, { type: type, system: system, contact: contact }).then(function () { return 'teams'; }));
     }
     if (hasTelegram) {
       deliveries.push(sendToTelegram(tg.botToken, tg.chatId, title, facts, message).then(function () { return 'telegram'; }));
@@ -370,7 +384,7 @@
     ];
 
     var config = window.POUCHEN_CONFIG || {};
-    var teamsUrl = config.teamsWebhookUrl;
+    var webhookUrl = getActiveWebhookUrl();
     var tg = config.telegram || {};
     var hasTelegram = tg.botToken && tg.chatId;
 
@@ -382,7 +396,7 @@
       'Contact: ' + (contact || 'N/A') + '\n\n' +
       'Description:\n' + (description || 'N/A');
 
-    if (!teamsUrl && !hasTelegram) {
+    if (!webhookUrl && !hasTelegram) {
       form.hidden = true;
       renderFallbackMailto(mailSubject, mailBody);
       return;
@@ -395,8 +409,12 @@
     }
 
     var deliveries = [];
-    if (teamsUrl) {
-      deliveries.push(sendToTeams(teamsUrl, title, facts, description || 'No description provided.').then(function () { return 'teams'; }));
+    if (webhookUrl) {
+      deliveries.push(sendToWebhook(webhookUrl, title, facts, description || 'No description provided.', {
+        type: 'proposal',
+        system: name,
+        contact: contact
+      }).then(function () { return 'teams'; }));
     }
     if (hasTelegram) {
       deliveries.push(sendToTelegram(tg.botToken, tg.chatId, title, facts, description || 'No description provided.').then(function () { return 'telegram'; }));

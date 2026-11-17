@@ -4,6 +4,12 @@
  */
 
 /* ==========================================================================
+   0. FONT IMPORTS (GOOGLE FONTS WITH INTRANET / LOCAL FALLBACKS)
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Myanmar:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&family=Padauk:wght@400;700&display=swap');
+
+/* ==========================================================================
    1. DESIGN TOKENS (LIGHT & DARK THEMES)
    ========================================================================== */
 
@@ -31,7 +37,10 @@
   --info: #0284c7;
   --info-bg: rgba(2, 132, 199, 0.1);
 
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Myanmar Text", "Padauk", "Noto Sans Myanmar", sans-serif;
+  /* Modern Smart Font Stacks */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-myanmar: 'Noto Sans Myanmar', 'Padauk', 'Pyidaungsu', 'Myanmar Text', sans-serif;
+  --font-chinese: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', '微軟正黑體', 'Source Han Sans TC', sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
 
   --space-1: 4px;
@@ -50,10 +59,10 @@
 
   --shadow-1: 0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.08);
   --shadow-2: 0 4px 14px rgba(0, 0, 0, 0.08);
-  --shadow-header: 0 2px 10px rgba(0, 0, 0, 0.04);
+  --shadow-header: 0 3px 14px rgba(0, 0, 0, 0.06);
 
   --transition-fast: 150ms ease-out;
-  --header-height: 64px;
+  --header-height: 84px; /* Taller Header */
 }
 
 [data-theme="dark"] {
@@ -82,7 +91,7 @@
 
   --shadow-1: none;
   --shadow-2: 0 4px 16px rgba(0, 0, 0, 0.45);
-  --shadow-header: 0 2px 12px rgba(0, 0, 0, 0.4);
+  --shadow-header: 0 3px 16px rgba(0, 0, 0, 0.45);
 }
 
 /* ==========================================================================
@@ -106,8 +115,17 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Smart Language Font Overrides */
 html[lang="my"] {
-  line-height: 1.8;
+  font-family: var(--font-myanmar);
+  line-height: 1.85;
+  font-size: 15.5px;
+}
+
+html[lang="zh-TW"] {
+  font-family: var(--font-chinese);
+  line-height: 1.6;
+  letter-spacing: 0.02em;
 }
 
 body {
@@ -170,7 +188,7 @@ button, input, select, textarea {
 }
 
 /* ==========================================================================
-   3. SITE HEADER & NAVIGATION
+   3. SITE HEADER (TALLER & MORE PROMINENT)
    ========================================================================== */
 
 .site-header {
@@ -180,18 +198,18 @@ button, input, select, textarea {
   background-color: var(--surface);
   border-bottom: 1px solid var(--border);
   box-shadow: var(--shadow-header);
-  backdrop-filter: blur(8px);
+  backdrop-filter: blur(10px);
 }
 
 .header-inner {
-  max-width: 1200px;
+  max-width: 1240px;
   margin: 0 auto;
-  padding: 0 var(--space-4);
+  padding: 0 var(--space-5);
   height: var(--header-height);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-4);
+  gap: var(--space-5);
 }
 
 .brand {
@@ -220,26 +238,29 @@ button, input, select, textarea {
 }
 
 .brand-text strong {
-  font-size: 1.05rem;
+  font-size: 1.25rem;
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
+  color: var(--text);
 }
 
 .brand-text small {
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   color: var(--text-muted);
+  font-weight: 500;
 }
 
 .main-nav {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
 
 .nav-link {
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
-  font-weight: 500;
+  font-weight: 600;
+  font-size: 0.95rem;
   color: var(--text-muted);
   text-decoration: none;
   transition: all var(--transition-fast);
@@ -254,7 +275,6 @@ button, input, select, textarea {
 .nav-link.active {
   color: var(--accent);
   background-color: var(--accent-tint);
-  font-weight: 600;
 }
 
 .header-tools {
@@ -268,25 +288,25 @@ button, input, select, textarea {
   position: relative;
   display: flex;
   align-items: center;
-  width: 220px;
+  width: 250px;
 }
 
 .search-icon {
   position: absolute;
-  left: 10px;
+  left: 12px;
   color: var(--text-muted);
   pointer-events: none;
 }
 
 .search-input {
   width: 100%;
-  height: 36px;
-  padding: 0 32px 0 34px;
+  height: 40px;
+  padding: 0 34px 0 38px;
   border: 1px solid var(--border);
   border-radius: var(--radius-full);
   background: var(--surface-alt);
   color: var(--text);
-  font-size: 0.875rem;
+  font-size: 0.9rem;
   outline: none;
   transition: all var(--transition-fast);
 }
@@ -299,13 +319,13 @@ button, input, select, textarea {
 
 .search-clear {
   position: absolute;
-  right: 8px;
+  right: 10px;
   background: none;
   border: none;
   color: var(--text-muted);
   cursor: pointer;
   padding: 2px 6px;
-  font-size: 0.85rem;
+  font-size: 0.9rem;
   border-radius: 50%;
 }
 
@@ -319,16 +339,16 @@ button, input, select, textarea {
   background: var(--surface-alt);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 2px;
+  padding: 3px;
 }
 
 .lang-btn {
   background: none;
   border: none;
-  padding: 4px 8px;
+  padding: 6px 10px;
   border-radius: var(--radius-sm);
-  font-size: 0.8rem;
-  font-weight: 500;
+  font-size: 0.85rem;
+  font-weight: 600;
   cursor: pointer;
   color: var(--text-muted);
   transition: all var(--transition-fast);
@@ -342,7 +362,7 @@ button, input, select, textarea {
   background: var(--surface);
   color: var(--accent);
   font-weight: 700;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
 /* Theme Toggle Button */
@@ -350,8 +370,8 @@ button, input, select, textarea {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--surface);
@@ -392,7 +412,7 @@ button, input, select, textarea {
 
 .site-main {
   flex: 1;
-  max-width: 1200px;
+  max-width: 1240px;
   width: 100%;
   margin: 0 auto;
   padding: var(--space-6) var(--space-4) var(--space-8);
@@ -403,7 +423,7 @@ button, input, select, textarea {
 }
 
 .view-head h1 {
-  font-size: 1.85rem;
+  font-size: 2rem;
   font-weight: 700;
   letter-spacing: -0.02em;
   margin-bottom: var(--space-1);
@@ -411,7 +431,7 @@ button, input, select, textarea {
 
 .view-sub {
   color: var(--text-muted);
-  font-size: 1rem;
+  font-size: 1.05rem;
 }
 
 /* Filter Bar */
@@ -419,7 +439,7 @@ button, input, select, textarea {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: var(--space-4);
+  padding: var(--space-4) var(--space-5);
   margin-bottom: var(--space-5);
   box-shadow: var(--shadow-1);
   display: flex;
@@ -436,9 +456,9 @@ button, input, select, textarea {
 
 .filter-label {
   font-size: 0.85rem;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--text-muted);
-  min-width: 70px;
+  min-width: 75px;
 }
 
 .chip-row {
@@ -481,9 +501,10 @@ button, input, select, textarea {
 }
 
 .result-count {
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   color: var(--text-muted);
   margin-bottom: var(--space-4);
+  font-weight: 500;
 }
 
 /* ==========================================================================
@@ -606,7 +627,7 @@ button, input, select, textarea {
 .card-desc {
   font-size: 0.9rem;
   color: var(--text-muted);
-  line-height: 1.5;
+  line-height: 1.55;
 }
 
 .card-footer {
@@ -738,6 +759,7 @@ button, input, select, textarea {
 }
 
 .field input[type="text"],
+.field input[type="password"],
 .field input[type="url"],
 .field select,
 .field textarea {
@@ -927,20 +949,20 @@ button, input, select, textarea {
 }
 
 /* ==========================================================================
-   8. SITE FOOTER
+   8. COMPACT SITE FOOTER (LESS HEIGHT + LOGO ON LEFT)
    ========================================================================== */
 
 .site-footer {
   background: var(--surface);
   border-top: 1px solid var(--border);
-  padding: var(--space-6) var(--space-4);
+  padding: var(--space-3) var(--space-4); /* Reduced height */
   font-size: 0.85rem;
   color: var(--text-muted);
   margin-top: auto;
 }
 
 .footer-inner {
-  max-width: 1200px;
+  max-width: 1240px;
   margin: 0 auto;
   display: flex;
   justify-content: space-between;
@@ -949,10 +971,27 @@ button, input, select, textarea {
   flex-wrap: wrap;
 }
 
+.footer-brand-left {
+  display: flex;
+  align-items: center;
+}
+
+.footer-logo {
+  height: 38px;
+  width: auto;
+  max-width: 190px;
+  object-fit: contain;
+  display: block;
+}
+
 .footer-col {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 2px;
+}
+
+.footer-contact-col {
+  font-size: 0.8rem;
 }
 
 .footer-col strong {
@@ -961,10 +1000,280 @@ button, input, select, textarea {
 
 .footer-meta {
   align-items: flex-end;
+  font-size: 0.8rem;
 }
 
 /* ==========================================================================
-   9. RESPONSIVE BREAKPOINTS
+   9. ADMIN MODAL & MANAGEMENT PANEL
+   ========================================================================== */
+
+.admin-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background-color: rgba(14, 17, 22, 0.65);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+}
+
+.admin-modal-overlay[hidden] {
+  display: none !important;
+}
+
+.admin-modal-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  max-height: 92vh;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 400px;
+  padding: var(--space-5);
+}
+
+.admin-dashboard-card {
+  width: 100%;
+  max-width: 980px;
+  min-height: 580px;
+}
+
+.admin-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-alt);
+}
+
+.admin-modal-header h2, .admin-modal-header h3 {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.admin-header-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.admin-auth-badge {
+  font-size: 0.75rem;
+  background: var(--success-bg);
+  color: var(--success);
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  font-weight: 600;
+}
+
+.admin-header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.admin-close-btn {
+  background: none;
+  border: none;
+  font-size: 1.25rem;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  transition: all var(--transition-fast);
+}
+
+.admin-close-btn:hover {
+  background: var(--border);
+  color: var(--text);
+}
+
+.admin-tabs-bar {
+  display: flex;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 var(--space-5);
+  gap: var(--space-2);
+  overflow-x: auto;
+}
+
+.admin-tab {
+  padding: var(--space-3) var(--space-4);
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all var(--transition-fast);
+}
+
+.admin-tab:hover {
+  color: var(--text);
+}
+
+.admin-tab.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.admin-tab-content {
+  flex: 1;
+  padding: var(--space-5);
+  overflow-y: auto;
+  background: var(--bg);
+}
+
+.admin-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--space-4);
+  gap: var(--space-4);
+}
+
+.admin-filter-input {
+  max-width: 280px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  outline: none;
+}
+
+.admin-table-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow-x: auto;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  text-align: left;
+}
+
+.admin-table th, .admin-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.admin-table th {
+  background: var(--surface-alt);
+  font-weight: 700;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+}
+
+.admin-actions-cell {
+  display: flex;
+  gap: 6px;
+}
+
+.btn-sm {
+  padding: 4px 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.btn-sm:hover {
+  background: var(--surface-alt);
+}
+
+.btn-danger {
+  color: var(--danger);
+  border-color: rgba(192, 57, 43, 0.3);
+}
+
+.btn-danger:hover {
+  background: var(--danger-bg);
+}
+
+.admin-submodal {
+  position: absolute;
+  inset: 0;
+  background: rgba(14, 17, 22, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  z-index: 100;
+}
+
+.admin-submodal[hidden] {
+  display: none !important;
+}
+
+.admin-submodal-content {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  max-width: 760px;
+  width: 100%;
+  max-height: 88vh;
+  overflow-y: auto;
+  box-shadow: var(--shadow-2);
+}
+
+.admin-fieldset {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  margin-top: var(--space-2);
+}
+
+.admin-fieldset legend {
+  font-weight: 700;
+  font-size: 0.85rem;
+  padding: 0 6px;
+  color: var(--accent);
+}
+
+.admin-tags-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: 6px;
+  background: var(--surface-alt);
+  border-radius: var(--radius-sm);
+  max-height: 90px;
+  overflow-y: auto;
+}
+
+.admin-chk-label {
+  font-size: 0.8rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--surface);
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+
+/* ==========================================================================
+   10. RESPONSIVE BREAKPOINTS
    ========================================================================== */
 
 @media (max-width: 899px) {
@@ -991,7 +1300,7 @@ button, input, select, textarea {
   }
 
   .search-box {
-    width: 130px;
+    width: 140px;
   }
 
   .card-grid {
@@ -1005,6 +1314,7 @@ button, input, select, textarea {
   .footer-inner {
     flex-direction: column;
     align-items: flex-start;
+    gap: var(--space-3);
   }
 
   .footer-meta {

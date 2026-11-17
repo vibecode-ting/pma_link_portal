@@ -1,12 +1,10 @@
 /**
  * Pouchen Myanmar Adidas — Internal System Gallery
  * Configuration template for webhook delivery and contacts.
- * Copy this file to `config.js` to configure local secrets.
- * Note: Never commit `config.js` to git.
  */
 window.POUCHEN_CONFIG = {
-  // Microsoft Teams Incoming Webhook URL (supports cross-origin POST)
-  teamsWebhookUrl: '',
+  // Microsoft Teams / Power Automate Incoming Webhook URL
+  teamsWebhookUrl: 'https://default9417e3e0b05943b8938901df136425.6e.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/11/workflows/619045db728b4571bd5f01843af356f7/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=SbOATT_cfAplMfuWaZbGBKJskFEzuXz56XQqIuX_5d8',
 
   // Optional: Telegram Bot API delivery
   telegram: {
