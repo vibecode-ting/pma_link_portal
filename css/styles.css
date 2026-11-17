@@ -1757,3 +1757,336 @@ button, input, select, textarea {
 .table-handler-pill:hover {
   text-decoration: underline;
 }
+
+/* ==========================================================================
+   10. OCP SYSTEMS RESPONSIBILITY & TEAM PRESENTATION (IMAGE MATCHING)
+   ========================================================================== */
+
+.ocp-team-banner {
+  background: linear-gradient(135deg, #0b3d91 0%, #0070f3 55%, #00c6ff 100%);
+  color: #ffffff;
+  border-radius: var(--radius-lg);
+  padding: 24px 32px;
+  margin-bottom: var(--space-5);
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgba(0, 112, 243, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+[data-theme="dark"] .ocp-team-banner {
+  background: linear-gradient(135deg, #0a192f 0%, #1e3a8a 60%, #0369a1 100%);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.ocp-banner-content h1 {
+  font-size: 1.85rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  margin-bottom: 4px;
+  color: #ffffff;
+}
+
+.ocp-banner-subtitle {
+  font-size: 1rem;
+  font-weight: 600;
+  opacity: 0.92;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ocp-banner-logo {
+  height: 52px;
+  width: auto;
+  filter: drop-shadow(0 2px 8px rgba(0,0,0,0.2));
+}
+
+.ocp-team-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-5);
+  width: 100%;
+}
+
+@media (max-width: 1200px) {
+  .ocp-team-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .ocp-team-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ocp-card {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: var(--shadow-2);
+  display: flex;
+  flex-direction: column;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.ocp-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+}
+
+.ocp-card-header {
+  padding: 16px 20px;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  position: relative;
+}
+
+.ocp-card[data-member="tinghah"] {
+  border-color: #0284c7;
+}
+.ocp-card[data-member="tinghah"] .ocp-card-header {
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+}
+
+.ocp-card[data-member="harrylihhz"] {
+  border-color: #16a34a;
+}
+.ocp-card[data-member="harrylihhz"] .ocp-card-header {
+  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+}
+
+.ocp-card[data-member="sawdayechan"] {
+  border-color: #7c3aed;
+}
+.ocp-card[data-member="sawdayechan"] .ocp-card-header {
+  background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
+}
+
+.ocp-avatar-box {
+  width: 70px;
+  height: 70px;
+  border-radius: var(--radius-full);
+  background: #ffffff;
+  padding: 3px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ocp-avatar-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: var(--radius-full);
+}
+
+.ocp-header-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.ocp-header-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 2px;
+}
+
+.ocp-nickname {
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
+.ocp-flags {
+  display: flex;
+  gap: 4px;
+}
+
+.ocp-flag-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.25);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #ffffff;
+  backdrop-filter: blur(4px);
+}
+
+.ocp-fullname {
+  font-size: 0.88rem;
+  font-weight: 600;
+  opacity: 0.95;
+  margin-bottom: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ocp-meta-row {
+  font-size: 0.78rem;
+  opacity: 0.9;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ocp-meta-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: rgba(255, 255, 255, 0.95);
+}
+
+.ocp-meta-item a {
+  color: #ffffff;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.ocp-meta-item a:hover {
+  text-decoration: underline;
+}
+
+/* Split systems container */
+.ocp-systems-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 16px;
+  flex: 1;
+  background: var(--surface);
+}
+
+.ocp-sys-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ocp-col-title {
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ocp-col-title.main {
+  background: var(--surface-alt);
+  color: var(--text);
+  border-left: 3px solid var(--accent);
+}
+
+.ocp-col-title.backup {
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  border-left: 3px solid #64748b;
+}
+
+.ocp-sys-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ocp-sys-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+  transition: all var(--transition-fast);
+}
+
+.ocp-sys-item:hover {
+  background: var(--accent-tint);
+  border-color: var(--accent);
+  color: var(--accent);
+  transform: translateX(2px);
+  text-decoration: none;
+}
+
+.ocp-sys-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+}
+
+/* ==========================================================================
+   11. ADMIN TEAM MANAGEMENT & GITLAB SYNC STYLES
+   ========================================================================== */
+
+.admin-sync-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow-1);
+}
+
+.sync-status-terminal {
+  background: #0d1117;
+  color: #58a6ff;
+  border-radius: var(--radius-md);
+  padding: 14px 18px;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid #30363d;
+  margin-top: 14px;
+  white-space: pre-wrap;
+}
+
+.admin-color-indicator {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-full);
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+.admin-member-tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: var(--radius-full);
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  font-size: 0.74rem;
+  margin: 2px;
+}

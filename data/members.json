@@ -1,0 +1,106 @@
+{
+  "version": "1.1.0",
+  "updatedAt": "2026-11-17",
+  "organization": "B150 ( PMA ) | PCB IT Team",
+  "members": [
+    {
+      "id": "tinghah",
+      "nickname": "Ting",
+      "name": "Htet Aung Hlaing (tinghah)",
+      "mobile": "+959 786579514",
+      "email": "ting.hah@pouchen.com.mm",
+      "extension": "Ext: 2093",
+      "plant": "B150 ( PMA ) | PCB IT Team",
+      "role": {
+        "en": "Lead Systems & MES Specialist",
+        "my": "ဦးဆောင် စနစ်များနှင့် MES အထူးပြု",
+        "zh-TW": "資深系統與 MES 專案工程師"
+      },
+      "languages": ["EN", "MM"],
+      "color": "#0b6bcb",
+      "avatar": "assets/icons/avatar-ting.svg",
+      "mainSystems": [
+        "SHOE MES SYSTEM",
+        "SHOE MPS SYSTEM",
+        "Shoe Legacy report",
+        "IIS / tire meeting (GME)",
+        "Dashboard SHOES",
+        "Grafana (Shoes)"
+      ],
+      "backupSystems": [
+        "SOLE MPS SYSTEM",
+        "WMS",
+        "Sole Legacy report",
+        "QMgt",
+        "Dashboard SOLE",
+        "Dashboard QM",
+        "Grafana (SOLE)",
+        "Icutting SYSTEM"
+      ]
+    },
+    {
+      "id": "harrylihhz",
+      "nickname": "Henry",
+      "name": "Hein Htet Zaw (harrylihhz)",
+      "mobile": "+959 762112723",
+      "email": "heinhtetzaw@pouchen.com.mm",
+      "extension": "Ext: 2056",
+      "plant": "B150 ( PMA ) | PCB IT Team",
+      "role": {
+        "en": "Sole MES & Integration Engineer",
+        "my": "Sole MES နှင့် စနစ်ချိတ်ဆက်မှု အင်ဂျင်နီယာ",
+        "zh-TW": "底部 MES 與系統整合工程師"
+      },
+      "languages": ["TW", "EN", "MM"],
+      "color": "#16a34a",
+      "avatar": "assets/icons/avatar-henry.svg",
+      "mainSystems": [
+        "SOLE MES SYSTEM",
+        "SOLE MPS SYSTEM",
+        "Sole Legacy report",
+        "SERP",
+        "SD Legacy (FOB, Order, Shipping Mark)",
+        "First Sale",
+        "B2B",
+        "Dashboard SOLE",
+        "Grafana (SOLE)"
+      ],
+      "backupSystems": [
+        "SHOE MES SYSTEM",
+        "SHOE MPS SYSTEM",
+        "WMS",
+        "Shoe Legacy report",
+        "Dashboard SHOES",
+        "Grafana (Shoes)"
+      ]
+    },
+    {
+      "id": "sawdayechan",
+      "nickname": "DD",
+      "name": "Saw D Aye Chan (sawdayechan)",
+      "mobile": "+959 789685963",
+      "email": "sawdayechan.sdac@pouchen.com.mm",
+      "extension": "Ext: 2007",
+      "plant": "B150 ( PMA ) | PCB IT Team",
+      "role": {
+        "en": "WMS & Quality Systems Specialist",
+        "my": "ဂိုဒေါင်နှင့် အရည်အသွေးထိန်းစနစ် အထူးပြု",
+        "zh-TW": "倉儲物流與品管系統工程師"
+      },
+      "languages": ["TW", "EN", "MM"],
+      "color": "#7c3aed",
+      "avatar": "assets/icons/avatar-dd.svg",
+      "mainSystems": [
+        "WMS",
+        "QMgt",
+        "Dashboard QM"
+      ],
+      "backupSystems": [
+        "SHOE MES SYSTEM",
+        "SOLE MES SYSTEM",
+        "SHOE MPS SYSTEM",
+        "SERP"
+      ]
+    }
+  ]
+}

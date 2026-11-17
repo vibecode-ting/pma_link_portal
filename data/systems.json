@@ -162,16 +162,242 @@
   ],
   "systems": [
     {
-      "id": "sap-erp-prd",
+      "id": "shoe-mes-system",
       "name": {
-        "en": "SAP ERP (PRD)",
-        "my": "SAP ERP (PRD စနစ်)",
-        "zh-TW": "SAP ERP（正式環境）"
+        "en": "SHOE MES SYSTEM",
+        "my": "SHOE MES စနစ် (ဖိနပ်ထုတ်လုပ်မှု)",
+        "zh-TW": "SHOE MES 製鞋製造執行系統"
       },
       "description": {
-        "en": "Core enterprise resource planning for finance, procurement, costing, and materials across all Myanmar plants.",
-        "my": "မြန်မာနိုင်ငံရှိ စက်ရုံအားလုံးအတွက် ဘဏ္ဍာရေး၊ ဝယ်ယူရေး၊ ကုန်ကျစရိတ်နှင့် ကုန်ကြမ်းစီမံခန့်ခွဲမှု အဓိက ERP စနစ်။",
-        "zh-TW": "全廠區核心企業資源規劃系統，涵蓋財務會計、採購、成本及物料管理。"
+        "en": "Shoeworks manufacturing execution system tracking cutting, stitching, assembly, and real-time output.",
+        "my": "ဖိနပ်ချုပ်လုပ်ငန်း၊ ဖြတ်တောက်ခြင်းနှင့် တပ်ဆင်ထုတ်လုပ်မှုလိုင်း အထွက်နှုန်း ခြေရာခံသော MES စနစ်။",
+        "zh-TW": "鞋部現場製造執行系統，追蹤裁斷、針車、成型組裝及產線即時產出。"
+      },
+      "url": "https://mes.pouchen.internal/shoeworks",
+      "category": "mes",
+      "tags": [
+        "prd",
+        "b150",
+        "all-factories"
+      ],
+      "status": "active",
+      "icon": "assets/icons/mes.png",
+      "handledBy": "tinghah",
+      "backupHandledBy": [
+        "harrylihhz",
+        "sawdayechan"
+      ]
+    },
+    {
+      "id": "shoe-mps-system",
+      "name": {
+        "en": "SHOE MPS SYSTEM",
+        "my": "SHOE MPS စနစ် (ထုတ်လုပ်မှုအစီအစဉ်)",
+        "zh-TW": "SHOE MPS 製鞋主生產排程系統"
+      },
+      "description": {
+        "en": "Master production scheduling for shoe assembly lines, capacity planning, and order loading.",
+        "my": "ဖိနပ်ထုတ်လုပ်မှုလိုင်းများအတွက် ထုတ်လုပ်မှုအစီအစဉ်နှင့် စွမ်းရည်စီမံခန့်ခွဲမှု စနစ်။",
+        "zh-TW": "成型產線主生產排程、產能負荷平衡與訂單投產規劃。"
+      },
+      "url": "https://mps.pouchen.internal/shoes",
+      "category": "mes",
+      "tags": [
+        "prd",
+        "b150"
+      ],
+      "status": "active",
+      "icon": "assets/icons/mes.png",
+      "handledBy": "tinghah",
+      "backupHandledBy": [
+        "harrylihhz",
+        "sawdayechan"
+      ]
+    },
+    {
+      "id": "shoe-legacy-report",
+      "name": {
+        "en": "Shoe Legacy report",
+        "my": "ဖိနပ် ထုတ်လုပ်မှု အစီရင်ခံစာဟောင်းများ",
+        "zh-TW": "鞋部歷史報表系統"
+      },
+      "description": {
+        "en": "Historical production summaries, daily outputs, and legacy reporting for shoe manufacturing.",
+        "my": "ဖိနပ်ထုတ်လုပ်မှု နေ့စဉ်အထွက်နှုန်းနှင့် သမိုင်းဝင်အစီရင်ခံစာများ စနစ်။",
+        "zh-TW": "製鞋生產歷史彙總、每日產量與各項統計歷程報表。"
+      },
+      "url": "https://reports.pouchen.internal/shoe-legacy",
+      "category": "reporting",
+      "tags": [
+        "prd",
+        "all-factories"
+      ],
+      "status": "active",
+      "icon": "assets/icons/sap.png",
+      "handledBy": "tinghah",
+      "backupHandledBy": [
+        "harrylihhz"
+      ]
+    },
+    {
+      "id": "iis-tire-meeting",
+      "name": {
+        "en": "IIS / tire meeting (GME)",
+        "my": "IIS / Tire Meeting ပူးပေါင်းဆောင်ရွက်မှု",
+        "zh-TW": "IIS / Tire 輪胎產銷協調會議系統"
+      },
+      "description": {
+        "en": "Internal Information System & GME operational review meeting data coordination.",
+        "my": "လုပ်ငန်းလည်ပတ်မှု စိစစ်သုံးသပ်ခြင်းနှင့် GME အစည်းအဝေး အချက်အလက် စနစ်။",
+        "zh-TW": "內部資訊平台與 GME 產銷檢討協調會議資料管理系統。"
+      },
+      "url": "https://gme.pouchen.internal/meeting",
+      "category": "collaboration",
+      "tags": [
+        "prd",
+        "b150"
+      ],
+      "status": "active",
+      "icon": "assets/icons/it.png",
+      "handledBy": "tinghah"
+    },
+    {
+      "id": "dashboard-shoes",
+      "name": {
+        "en": "Dashboard SHOES",
+        "my": "ဖိနပ်ထုတ်လုပ်မှု ဒက်ရှ်ဘုတ်",
+        "zh-TW": "鞋部生產綜合看板"
+      },
+      "description": {
+        "en": "Real-time shoe manufacturing KPI dashboard, target vs actual tracking, and hourly monitoring.",
+        "my": "ဖိနပ်ထုတ်လုပ်မှု KPI၊ ရည်မှန်းချက်နှင့် လက်ရှိထွက်ရှိမှု အချိန်နှင့်တပြေးညီ ဒက်ရှ်ဘုတ်။",
+        "zh-TW": "製鞋生產關鍵指標即時看板，涵蓋時段目標與達成率即時追蹤。"
+      },
+      "url": "https://bi.pouchen.internal/shoes",
+      "category": "reporting",
+      "tags": [
+        "prd",
+        "mobile",
+        "all-factories"
+      ],
+      "status": "active",
+      "icon": "assets/icons/spc.png",
+      "handledBy": "tinghah",
+      "backupHandledBy": [
+        "harrylihhz"
+      ]
+    },
+    {
+      "id": "grafana-shoes",
+      "name": {
+        "en": "Grafana (Shoes)",
+        "my": "Grafana စောင့်ကြည့်မှု (ဖိနပ်လိုင်း)",
+        "zh-TW": "Grafana 即時監控看板 (鞋部)"
+      },
+      "description": {
+        "en": "High-frequency telemetry and server metrics dashboard for shoe production systems.",
+        "my": "ဖိနပ်ထုတ်လုပ်မှုစနစ်များအတွက် ဆာဗာနှင့် ကွန်ရက်ဒေတာ စောင့်ကြည့်မှု Grafana။",
+        "zh-TW": "鞋部系統高頻遙測與伺服器運作效能即時監控看板。"
+      },
+      "url": "https://grafana.pouchen.internal/shoes",
+      "category": "infrastructure",
+      "tags": [
+        "prd",
+        "all-factories"
+      ],
+      "status": "active",
+      "icon": "assets/icons/it.png",
+      "handledBy": "tinghah",
+      "backupHandledBy": [
+        "harrylihhz"
+      ]
+    },
+    {
+      "id": "sole-mes-system",
+      "name": {
+        "en": "SOLE MES SYSTEM",
+        "my": "SOLE MES စနစ် (ဖိနပ်အောက်ခံ ပြုလုပ်မှု)",
+        "zh-TW": "SOLE MES 鞋底製造執行系統"
+      },
+      "description": {
+        "en": "Sole manufacturing execution system tracking injection, compression molding, and curing cycles.",
+        "my": "ဖိနပ်အောက်ခံ ဖိသွန်းခြင်း၊ ပုံသွင်းခြင်းနှင့် ကုသခြင်းအဆင့်ဆင့်ကို ခြေရာခံသော MES စနစ်။",
+        "zh-TW": "鞋底現場製造執行系統，追蹤射出、油壓成型及硫化加工作業進度。"
+      },
+      "url": "https://mes.pouchen.internal/sole",
+      "category": "mes",
+      "tags": [
+        "prd",
+        "b150"
+      ],
+      "status": "active",
+      "icon": "assets/icons/mes.png",
+      "handledBy": "harrylihhz",
+      "backupHandledBy": [
+        "sawdayechan"
+      ]
+    },
+    {
+      "id": "sole-mps-system",
+      "name": {
+        "en": "SOLE MPS SYSTEM",
+        "my": "SOLE MPS စနစ် (Sole ထုတ်လုပ်မှုအစီအစဉ်)",
+        "zh-TW": "SOLE MPS 鞋底主生產排程系統"
+      },
+      "description": {
+        "en": "Sole division master production scheduling, mold allocation, and rubber/EVA compound planning.",
+        "my": "Sole ဌာနအတွက် ပုံစံခွက်ခွဲဝေမှုနှင့် ကုန်ကြမ်းထုတ်လုပ်မှု အစီအစဉ်ရေးဆွဲရေး စနစ်။",
+        "zh-TW": "鞋底部門主排程系統，包含模具調配與橡膠／EVA 配料時程規劃。"
+      },
+      "url": "https://mps.pouchen.internal/sole",
+      "category": "mes",
+      "tags": [
+        "prd",
+        "b150"
+      ],
+      "status": "active",
+      "icon": "assets/icons/mes.png",
+      "handledBy": "harrylihhz",
+      "backupHandledBy": [
+        "tinghah"
+      ]
+    },
+    {
+      "id": "sole-legacy-report",
+      "name": {
+        "en": "Sole Legacy report",
+        "my": "Sole ထုတ်လုပ်မှု အစီရင်ခံစာဟောင်းများ",
+        "zh-TW": "鞋底歷史報表系統"
+      },
+      "description": {
+        "en": "Daily output logs, scrap records, and legacy operational reporting for the sole plant.",
+        "my": "Sole စက်ရုံအတွက် နေ့စဉ်အထွက်နှုန်းနှင့် သမိုင်းဝင်အစီရင်ခံစာများ စနစ်။",
+        "zh-TW": "鞋底廠每日產出紀錄、報廢統計與各項歷史作業報表。"
+      },
+      "url": "https://reports.pouchen.internal/sole-legacy",
+      "category": "reporting",
+      "tags": [
+        "prd",
+        "all-factories"
+      ],
+      "status": "active",
+      "icon": "assets/icons/sap.png",
+      "handledBy": "harrylihhz",
+      "backupHandledBy": [
+        "tinghah"
+      ]
+    },
+    {
+      "id": "serp",
+      "name": {
+        "en": "SERP",
+        "my": "SERP (SAP ERP ပင်မစနစ်)",
+        "zh-TW": "SERP 企業資源規劃系統"
+      },
+      "description": {
+        "en": "Core SAP Enterprise Resource Planning for production orders, procurement, finance, and logistics.",
+        "my": "ထုတ်လုပ်မှုအမိန့်၊ ဝယ်ယူရေး၊ ဘဏ္ဍာရေးနှင့် သယ်ယူပို့ဆောင်ရေး အဓိက SAP ERP စနစ်။",
+        "zh-TW": "核心 SAP 企業資源規劃系統，管理工單、採購、財務及物流作業。"
       },
       "url": "https://erp.pouchen.internal:8443/sap/bc/gui/sap/its/webgui",
       "category": "erp",
@@ -181,212 +407,116 @@
       ],
       "status": "active",
       "icon": "assets/icons/sap.png",
-      "addedAt": "2026-01-10",
-      "handledBy": "ting.hah"
+      "handledBy": "harrylihhz",
+      "backupHandledBy": [
+        "sawdayechan"
+      ]
     },
     {
-      "id": "sap-erp-qas",
+      "id": "sd-legacy",
       "name": {
-        "en": "SAP ERP (QAS)",
-        "my": "SAP ERP (QAS စမ်းသပ်မှု)",
-        "zh-TW": "SAP ERP（測試與培訓）"
+        "en": "SD Legacy (FOB, Order, Shipping Mark)",
+        "my": "SD Legacy (FOB, အော်ဒါ၊ သင်္ဘောတင် အမှတ်အသား)",
+        "zh-TW": "SD 營業與出運系統 (FOB/訂單/嘜頭)"
       },
       "description": {
-        "en": "Quality assurance, UAT, and user training environment for SAP ERP configurations and custom reports.",
-        "my": "SAP ERP ပြင်ဆင်ချက်များနှင့် အစီရင်ခံစာများအတွက် စမ်းသပ်ခြင်းနှင့် ဝန်ထမ်းသင်တန်းပေးသည့် စနစ်။",
-        "zh-TW": "SAP ERP 品質驗證、UAT 測試與同仁操作培訓專用環境。"
+        "en": "Sales & Distribution tracking: FOB pricing, customer PO loading, carton shipping marks, and manifests.",
+        "my": "အရောင်းနှင့် ဖြန့်ဖြူးရေး- FOB ဈေးနှုန်း၊ အော်ဒါနှင့် သင်္ဘောတင် အမှတ်အသား ခြေရာခံခြင်း။",
+        "zh-TW": "營業與出貨管理系統：FOB 報價、客戶 PO 載入、外箱嘜頭與出運文件。"
       },
-      "url": "https://erpqas.pouchen.internal:8443/sap/bc/gui/sap/its/webgui",
+      "url": "https://sd.pouchen.internal/legacy",
       "category": "erp",
       "tags": [
-        "qas",
+        "prd",
         "all-factories"
       ],
       "status": "active",
       "icon": "assets/icons/sap.png",
-      "addedAt": "2026-01-10",
-      "handledBy": "ting.hah"
+      "handledBy": "harrylihhz"
     },
     {
-      "id": "mes-shoeworks",
+      "id": "first-sale",
       "name": {
-        "en": "MES Shoeworks Production",
-        "my": "MES Shoeworks ထုတ်လုပ်မှုစနစ်",
-        "zh-TW": "MES Shoeworks 製造執行系統"
+        "en": "First Sale",
+        "my": "First Sale အကောက်ခွန် စည်းမျဉ်းလိုက်နာမှု",
+        "zh-TW": "First Sale 首次銷售關稅合規系統"
       },
       "description": {
-        "en": "Shop-floor manufacturing execution system tracking cutting, stitching, assembly, and real-time line output.",
-        "my": "ညှပ်ခြင်း၊ ချုပ်ခြင်း၊ တပ်ဆင်ခြင်းနှင့် ထုတ်လုပ်မှုလိုင်း အထွက်နှုန်းများကို အချိန်နှင့်တပြေးညီ ခြေရာခံသော MES စနစ်။",
-        "zh-TW": "現場製造執行系統，即時追蹤裁斷、針車、成型組裝及產線即時產出。"
+        "en": "Adidas customs first-sale rule validation, invoice reconciliation, and compliance reporting.",
+        "my": "Adidas အကောက်ခွန် ပထမရောင်းချမှု စည်းမျဉ်းလိုက်နာမှုနှင့် ငွေတောင်းခံလွှာ စိစစ်ရေးစနစ်။",
+        "zh-TW": "Adidas 海關首次銷售規則合規認證、發票對帳與清關資料申報。"
       },
-      "url": "https://mes.pouchen.internal/shoeworks",
-      "category": "mes",
-      "tags": [
-        "prd",
-        "b150",
-        "b160"
-      ],
-      "status": "active",
-      "icon": "assets/icons/mes.png",
-      "addedAt": "2026-01-12",
-      "handledBy": "kyaw.mes"
-    },
-    {
-      "id": "spc-quality",
-      "name": {
-        "en": "SPC Realtime Quality Dashboard",
-        "my": "SPC အရည်အသွေး စောင့်ကြည့်စနစ်",
-        "zh-TW": "SPC 即時品質統計看板"
-      },
-      "description": {
-        "en": "Statistical process control monitoring inline A-grade defect rates, audit findings, and laboratory test results.",
-        "my": "ထုတ်လုပ်မှုလိုင်း ချို့ယွင်းချက်နှုန်းထားများ၊ စစ်ဆေးမှုရလဒ်များနှင့် ဓာတ်ခွဲခန်းစစ်ဆေးချက်များကို စောင့်ကြည့်သော စနစ်။",
-        "zh-TW": "統計製程管制系統，即時監控現場 A 級不良率、巡檢缺失及物性實驗室檢測數據。"
-      },
-      "url": "https://spc.pouchen.internal/dashboard",
+      "url": "https://firstsale.pouchen.internal",
       "category": "quality",
       "tags": [
         "prd",
-        "b150",
-        "b160",
-        "mobile"
+        "all-factories"
       ],
       "status": "active",
       "icon": "assets/icons/spc.png",
-      "addedAt": "2026-01-15",
-      "handledBy": "su.qa"
+      "handledBy": "harrylihhz"
     },
     {
-      "id": "wms-raw",
+      "id": "b2b-portal",
       "name": {
-        "en": "WMS Raw Material Warehouse",
-        "my": "WMS ကုန်ကြမ်းဂိုဒေါင် စနစ်",
-        "zh-TW": "WMS 原物料倉儲管理系統"
+        "en": "B2B",
+        "my": "B2B စီးပွားရေး ပူးပေါင်းဆောင်ရွက်မှု",
+        "zh-TW": "B2B 企業供應鏈協同平台"
       },
       "description": {
-        "en": "Barcode scanning, bin location allocation, fabric lot inspection, and dispatch to cutting workshops.",
-        "my": "ဘားကုဒ်ဖတ်ခြင်း၊ နေရာချထားခြင်း၊ အထည်လိပ် စစ်ဆေးခြင်းနှင့် ညှပ်လုပ်ငန်းခွင်သို့ ထုတ်ပေးခြင်း စီမံခန့်ခွဲမှု။",
-        "zh-TW": "原物料條碼刷讀入庫、儲位分派、皮革布料批號檢驗及發料至裁斷車間。"
+        "en": "Business-to-Business portal connecting material suppliers, PO confirmations, and delivery notes.",
+        "my": "ကုန်ကြမ်းရောင်းချသူများနှင့် ပို့ဆောင်ရေး အတည်ပြုချက်များ ချိတ်ဆက်သော B2B ပလက်ဖောင်း။",
+        "zh-TW": "B2B 原物料供應商協同平台，處理採購確認、交期回覆與送貨單管理。"
       },
-      "url": "https://wms.pouchen.internal/raw-materials",
-      "category": "warehouse",
-      "tags": [
-        "prd",
-        "b150",
-        "b160"
-      ],
-      "status": "active",
-      "icon": "assets/icons/wms.png",
-      "addedAt": "2026-01-18",
-      "handledBy": "zaw.wms"
-    },
-    {
-      "id": "wms-fg",
-      "name": {
-        "en": "WMS Finished Goods & Shipping",
-        "my": "WMS ကုန်ချောဂိုဒေါင်နှင့် တင်ပို့မှုစနစ်",
-        "zh-TW": "WMS 成品鞋倉儲與出貨系統"
-      },
-      "description": {
-        "en": "Packing verification, carton scanning, warehouse pallet management, and Adidas shipping container loading.",
-        "my": "ထုပ်ပိုးမှုစစ်ဆေးခြင်း၊ ဖာခေါင်းဘားကုဒ်ဖတ်ခြင်းနှင့် ကွန်တိန်နာ တင်ပို့မှုဆိုင်ရာ ဂိုဒေါင်စီမံခန့်ခွဲမှု။",
-        "zh-TW": "成品鞋裝箱檢驗、外箱條碼刷讀、托盤管理及 Adidas 貨櫃裝船出貨核對。"
-      },
-      "url": "https://wms.pouchen.internal/fg-dispatch",
-      "category": "warehouse",
-      "tags": [
-        "prd",
-        "all-factories"
-      ],
-      "status": "active",
-      "icon": "assets/icons/wms.png",
-      "addedAt": "2026-01-20",
-      "handledBy": "zaw.wms"
-    },
-    {
-      "id": "hr-portal",
-      "name": {
-        "en": "Pouchen HR & Attendance Portal",
-        "my": "HR ဝန်ထမ်းရေးရာနှင့် အလုပ်တက်ရောက်မှု စနစ်",
-        "zh-TW": "寶成 HR 差勤與同仁服務入口"
-      },
-      "description": {
-        "en": "Biometric time clock management, shift scheduling, leave applications, and digital pay slip access.",
-        "my": "လက်ဗွေစနစ် အလုပ်တက်ရောက်မှု၊ အဆိုင်းခွဲဝေမှု၊ ခွင့်တိုင်ကြားခြင်းနှင့် လစာစာရွက် ကြည့်ရှုနိုင်သော စနစ်။",
-        "zh-TW": "指紋出勤打卡紀錄、產線排班調班、請假審批流程及電子薪資單查詢。"
-      },
-      "url": "https://hr.pouchen.internal/portal",
-      "category": "hr",
-      "tags": [
-        "prd",
-        "all-factories",
-        "mobile"
-      ],
-      "status": "active",
-      "icon": "assets/icons/hr.png",
-      "addedAt": "2026-01-25",
-      "handledBy": "ting.hah"
-    },
-    {
-      "id": "bi-dashboard",
-      "name": {
-        "en": "Adidas KPI & Operations BI",
-        "my": "ထုတ်လုပ်မှု စွမ်းဆောင်ရည် BI အစီရင်ခံစာ",
-        "zh-TW": "Adidas 營運 KPI 與產能商業智慧看板"
-      },
-      "description": {
-        "en": "Executive PowerBI & Grafana operational dashboards for daily output, line efficiency, and target tracking.",
-        "my": "နေ့စဉ် ထုတ်လုပ်မှုပန်းတိုင်များ၊ လိုင်းစွမ်းဆောင်ရည်နှင့် KPI များကို စောင့်ကြည့်နိုင်သော BI အစီရင်ခံစာစနစ်။",
-        "zh-TW": "高階管理營運視覺化看板，整合各廠每日產出、產線稼動率與 Adidas 月度交付指標。"
-      },
-      "url": "https://bi.pouchen.internal/reports",
-      "category": "reporting",
-      "tags": [
-        "prd",
-        "all-factories"
-      ],
-      "status": "active",
-      "icon": "assets/icons/bi.png",
-      "addedAt": "2026-02-01",
-      "handledBy": "ting.hah"
-    },
-    {
-      "id": "bpm-eform",
-      "name": {
-        "en": "Enterprise E-Form & Workflow",
-        "my": "အီလက်ထရွန်းနစ် ဖောင်နှင့် ခွင့်ပြုချက်စနစ်",
-        "zh-TW": "企業電子表單與簽核流程 (BPM)"
-      },
-      "description": {
-        "en": "Internal approval workflows for purchasing requisitions, IT asset requests, factory gate passes, and travel.",
-        "my": "ဝယ်ယူခွင့်ပြုချက်များ၊ IT ပစ္စည်းတောင်းခံမှုများ၊ ဂိတ်ထွက်ခွင့်နှင့် ခရီးသွားခွင့်ပြုချက်ဆိုင်ရာ အတည်ပြုစနစ်။",
-        "zh-TW": "企業無紙化電子表單系統，涵蓋請購單、IT 權限與設備申請、廠區出入放行證及簽呈。"
-      },
-      "url": "https://bpm.pouchen.internal/flow",
+      "url": "https://b2b.pouchen.internal",
       "category": "collaboration",
       "tags": [
         "prd",
-        "all-factories",
-        "mobile"
+        "all-factories"
       ],
       "status": "active",
-      "icon": "collaboration",
-      "addedAt": "2026-02-05",
-      "handledBy": "ting.hah"
+      "icon": "assets/icons/it.png",
+      "handledBy": "harrylihhz"
     },
     {
-      "id": "it-servicedesk",
+      "id": "dashboard-sole",
       "name": {
-        "en": "MM-IT PCB Helpdesk & Ticketing",
-        "my": "MM-IT PCB အကူအညီနှင့် လက်မှတ်တောင်းခံမှု စနစ်",
-        "zh-TW": "MM-IT PCB 資訊服務台與報修系統"
+        "en": "Dashboard SOLE",
+        "my": "Sole ထုတ်လုပ်မှု ဒက်ရှ်ဘုတ်",
+        "zh-TW": "鞋底生產綜合看板"
       },
       "description": {
-        "en": "Internal IT support ticket management for network, printer, ERP permissions, and workstation support.",
-        "my": "ကွန်ရက်၊ ပရင်တာ၊ ERP လုပ်ပိုင်ခွင့်နှင့် ကွန်ပျူတာ အကူအညီများအတွက် IT ပံ့ပိုးကူညီမှု လက်မှတ်စနစ်။",
-        "zh-TW": "工廠資訊服務報修單系統，提供網路異常、條碼印表機、SAP 帳號權限及電腦硬體叫修。"
+        "en": "Sole manufacturing operational dashboard showing real-time curing press output and scrap metrics.",
+        "my": "Sole ထုတ်လုပ်မှုလိုင်း အချိန်နှင့်တပြေးညီ အထွက်နှုန်းနှင့် အလေအလွင့် စောင့်ကြည့်ဒက်ရှ်ဘုတ်။",
+        "zh-TW": "鞋底廠運作監控看板，呈現即時油壓成型產量與不良報廢統計。"
       },
-      "url": "https://itdesk.pouchen.internal/tickets",
+      "url": "https://bi.pouchen.internal/sole",
+      "category": "reporting",
+      "tags": [
+        "prd",
+        "mobile",
+        "all-factories"
+      ],
+      "status": "active",
+      "icon": "assets/icons/spc.png",
+      "handledBy": "harrylihhz",
+      "backupHandledBy": [
+        "tinghah"
+      ]
+    },
+    {
+      "id": "grafana-sole",
+      "name": {
+        "en": "Grafana (SOLE)",
+        "my": "Grafana စောင့်ကြည့်မှု (Sole လိုင်း)",
+        "zh-TW": "Grafana 即時監控看板 (鞋底)"
+      },
+      "description": {
+        "en": "Sole plant machine telemetry, press temperature sensors, and network infrastructure metrics.",
+        "my": "Sole စက်ရုံ စက်ယန္တရားများ၏ အပူချိန်နှင့် ကွန်ရက်အချက်အလက် စောင့်ကြည့် Grafana။",
+        "zh-TW": "鞋底設備遙測、成型機台溫控感測與網路伺服器監控看板。"
+      },
+      "url": "https://grafana.pouchen.internal/sole",
       "category": "infrastructure",
       "tags": [
         "prd",
@@ -394,195 +524,221 @@
       ],
       "status": "active",
       "icon": "assets/icons/it.png",
-      "addedAt": "2026-02-10",
-      "handledBy": "thura.net"
+      "handledBy": "harrylihhz",
+      "backupHandledBy": [
+        "tinghah"
+      ]
     },
     {
-      "id": "ffc-compliance",
+      "id": "icutting-system",
       "name": {
-        "en": "Adidas FFC Compliance Tracker",
-        "my": "Adidas FFC စည်းမျဉ်းလိုက်နာမှု ခြေရာခံစနစ်",
-        "zh-TW": "Adidas FFC 勞動人權與合規管理"
+        "en": "Icutting SYSTEM",
+        "my": "Icutting အလိုအလျောက် ဖြတ်တောက်မှုစနစ်",
+        "zh-TW": "Icutting 智慧裁斷管理系統"
       },
       "description": {
-        "en": "Factory Footwear Compliance monitoring for labor standards, health, safety, and brand audit evidence.",
-        "my": "အလုပ်သမားစံနှုန်းများ၊ ကျန်းမာရေး၊ ဘေးကင်းလုံခြုံရေးနှင့် စာရင်းစစ်ဆေးမှုဆိုင်ရာ လိုက်နာမှု စောင့်ကြည့်စနစ်။",
-        "zh-TW": "鞋類代工廠人權與環境合規追蹤系統，管理 Adidas 勞動人權規範、工安環保及稽核稽查紀錄。"
+        "en": "Intelligent automated material cutting system, nesting optimization, and leather yield tracking.",
+        "my": "သားရေနှင့် အထည်များကို အလေအလွင့်နည်းစွာ အလိုအလျောက် ဖြတ်တောက်သည့် စနစ်။",
+        "zh-TW": "智慧自動化裁斷作業系統，最佳化排料版型與皮革用料得率追蹤。"
       },
-      "url": "https://ffc.pouchen.internal/compliance",
+      "url": "https://icutting.pouchen.internal",
+      "category": "mes",
+      "tags": [
+        "prd",
+        "b150"
+      ],
+      "status": "active",
+      "icon": "assets/icons/mes.png",
+      "handledBy": "tinghah"
+    },
+    {
+      "id": "wms-system",
+      "name": {
+        "en": "WMS",
+        "my": "WMS ကုန်လှောင်ရုံ စီမံခန့်ခွဲမှုစနစ်",
+        "zh-TW": "WMS 倉儲物流管理系統"
+      },
+      "description": {
+        "en": "Warehouse management system for raw materials, chemical storage, finished goods, and RFID tracking.",
+        "my": "ကုန်ကြမ်း၊ ဓာတုပစ္စည်းနှင့် ကုန်ချောများအတွက် RFID ဖြင့် ကုန်လှောင်ရုံ စီမံခန့်ခွဲမှုစနစ်။",
+        "zh-TW": "全方位倉儲管理系統，整合原物料、化工品、成品出入庫與 RFID 追蹤。"
+      },
+      "url": "https://wms.pouchen.internal",
+      "category": "warehouse",
+      "tags": [
+        "prd",
+        "all-factories"
+      ],
+      "status": "active",
+      "icon": "assets/icons/wms.png",
+      "handledBy": "sawdayechan",
+      "backupHandledBy": [
+        "tinghah",
+        "harrylihhz"
+      ]
+    },
+    {
+      "id": "qmgt-system",
+      "name": {
+        "en": "QMgt",
+        "my": "QMgt အရည်အသွေး စီမံခန့်ခွဲမှုစနစ်",
+        "zh-TW": "QMgt 品質管理與異常追蹤系統"
+      },
+      "description": {
+        "en": "Comprehensive quality management: defect classification, CAPA corrective actions, and QA audits.",
+        "my": "အရည်အသွေး စီမံခန့်ခွဲမှု- ချို့ယွင်းချက် ခွဲခြားခြင်း၊ CAPA ပြင်ဆင်ချက်နှင့် စစ်ဆေးမှု စနစ်။",
+        "zh-TW": "全面品質管制系統：不良原因分析、CAPA 異常對策追蹤與品牌 QA 檢核。"
+      },
+      "url": "https://qmgt.pouchen.internal",
       "category": "quality",
       "tags": [
         "prd",
-        "all-factories",
-        "restricted"
+        "all-factories"
       ],
       "status": "active",
-      "icon": "compliance",
-      "addedAt": "2026-02-12",
-      "handledBy": "su.qa"
+      "icon": "assets/icons/spc.png",
+      "handledBy": "sawdayechan",
+      "backupHandledBy": [
+        "tinghah"
+      ]
     },
     {
-      "id": "tpm-maintenance",
+      "id": "dashboard-qm",
       "name": {
-        "en": "TPM Machine Maintenance System",
-        "my": "TPM စက်ယန္တရား ထိန်းသိမ်းမှုစနစ်",
-        "zh-TW": "TPM 設備全面預防保養系統"
+        "en": "Dashboard QM",
+        "my": "Dashboard QM (အရည်အသွေး ဒက်ရှ်ဘုတ်)",
+        "zh-TW": "Dashboard QM 品質即時統計看板"
       },
       "description": {
-        "en": "Preventive maintenance scheduling, stitching machine breakdown repairs, spare parts inventory, and calibration.",
-        "my": "စက်ပစ္စည်းကြိုတင်ထိန်းသိမ်းမှု၊ ချုပ်စက်ပျက်စီးမှုပြင်ဆင်ခြင်းနှင့် အပိုပစ္စည်းစာရင်း စီမံခန့်ခွဲမှု။",
-        "zh-TW": "產線機台預防保養排程、針車故障報修履歷、備品零件庫存及量測儀器校正追蹤。"
+        "en": "Quality metrics dashboard displaying factory-wide pass rates, defect Pareto, and inspection alerts.",
+        "my": "စက်ရုံတစ်ခွင် အောင်မြင်မှုနှုန်းနှင့် ချို့ယွင်းချက် ခွဲခြမ်းစိတ်ဖြာမှု အရည်အသွေး ဒက်ရှ်ဘုတ်။",
+        "zh-TW": "廠區品質關鍵指標看板，即時展示良品率、不良柏拉圖分析與抽驗警示。"
       },
-      "url": "https://tpm.pouchen.internal/maintenance",
-      "category": "mes",
+      "url": "https://bi.pouchen.internal/qm",
+      "category": "reporting",
       "tags": [
         "prd",
-        "b150",
-        "b160"
+        "mobile",
+        "all-factories"
       ],
       "status": "active",
-      "icon": "assets/icons/tpm.png",
-      "addedAt": "2026-02-15",
-      "handledBy": "kyaw.mes"
-    },
-    {
-      "id": "zabbix-monitor",
-      "name": {
-        "en": "Network & Server Monitor (Zabbix)",
-        "my": "ကွန်ရက်နှင့် ဆာဗာ စောင့်ကြည့်စနစ် (Zabbix)",
-        "zh-TW": "網路與伺服器監控平台 (Zabbix)"
-      },
-      "description": {
-        "en": "Real-time telemetry for factory core switches, wireless APs, virtual machines, and fiber uplink status.",
-        "my": "စက်ရုံတွင်း ဆွစ်ချ်များ၊ ဝိုင်ဖိုင်စနစ်များ၊ ဆာဗာများနှင့် ဖိုင်ဘာလိုင်း အခြေအနေများကို အချိန်နှင့်တပြေးညီ စောင့်ကြည့်သည့် စနစ်။",
-        "zh-TW": "廠區核心交換機、無線 AP、虛擬機負載及光纖專線連線狀態即時監控告警。"
-      },
-      "url": "https://monitor.pouchen.internal/zabbix",
-      "category": "infrastructure",
-      "tags": [
-        "prd",
-        "restricted"
-      ],
-      "status": "active",
-      "icon": "infrastructure",
-      "addedAt": "2026-02-18",
-      "handledBy": "thura.net"
-    },
-    {
-      "id": "mes-qas",
-      "name": {
-        "en": "MES Shoeworks (QAS Sandbox)",
-        "my": "MES Shoeworks (QAS စမ်းသပ်လေ့ကျင့်မှု)",
-        "zh-TW": "MES Shoeworks 測試與教育訓練環境"
-      },
-      "description": {
-        "en": "Sandbox environment for testing new scanning workflows and training factory supervisor personnel.",
-        "my": "ဘားကုဒ်စကင်ဖတ်ခြင်း စနစ်အသစ်များကို စမ်းသပ်ခြင်းနှင့် စက်ရုံကြီးကြပ်သူများကို လေ့ကျင့်ပေးသည့် စနစ်။",
-        "zh-TW": "新刷讀流程上線前驗證，以及產線組長、幹部與新進人員之教育訓練環境。"
-      },
-      "url": "https://mesqas.pouchen.internal/shoeworks",
-      "category": "mes",
-      "tags": [
-        "qas",
-        "dev",
-        "b150",
-        "b160"
-      ],
-      "status": "beta",
-      "icon": "assets/icons/mes.png",
-      "addedAt": "2026-02-20",
-      "handledBy": "kyaw.mes"
+      "icon": "assets/icons/spc.png",
+      "handledBy": "sawdayechan",
+      "backupHandledBy": [
+        "tinghah"
+      ]
     }
   ],
   "gitlabRepo": "https://pcggit.pouchen.com/pmait/link_portal",
   "team": [
     {
-      "id": "ting.hah",
-      "name": "Htet Aung Hlaing (Ting)",
-      "role": {
-        "en": "ERP & Systems Development Specialist",
-        "my": "ERP နှင့် စနစ်များ ရေးဆွဲတီထွင်သူ အထူးပြု",
-        "zh-TW": "ERP 與系統開發資深工程師"
-      },
+      "id": "tinghah",
+      "nickname": "Ting",
+      "name": "Htet Aung Hlaing (tinghah)",
+      "mobile": "+959 786579514",
       "email": "ting.hah@pouchen.com.mm",
-      "extension": "Ext. 8-117-2093",
-      "plant": "Factory B150 / B160",
-      "avatar": "assets/icons/it.png",
-      "systems": [
-        "sap-erp-prd",
-        "sap-erp-qas",
-        "bpm-eform",
-        "bi-dashboard",
-        "hr-portal"
+      "extension": "Ext: 2093",
+      "plant": "B150 ( PMA ) | PCB IT Team",
+      "role": {
+        "en": "Lead Systems & MES Specialist",
+        "my": "ဦးဆောင် စနစ်များနှင့် MES အထူးပြု",
+        "zh-TW": "資深系統與 MES 專案工程師"
+      },
+      "languages": [
+        "EN",
+        "MM"
+      ],
+      "color": "#0b6bcb",
+      "avatar": "assets/icons/avatar-ting.svg",
+      "mainSystems": [
+        "SHOE MES SYSTEM",
+        "SHOE MPS SYSTEM",
+        "Shoe Legacy report",
+        "IIS / tire meeting (GME)",
+        "Dashboard SHOES",
+        "Grafana (Shoes)"
+      ],
+      "backupSystems": [
+        "SOLE MPS SYSTEM",
+        "WMS",
+        "Sole Legacy report",
+        "QMgt",
+        "Dashboard SOLE",
+        "Dashboard QM",
+        "Grafana (SOLE)",
+        "Icutting SYSTEM"
       ]
     },
     {
-      "id": "kyaw.mes",
-      "name": "Kyaw Zin Oo",
+      "id": "harrylihhz",
+      "nickname": "Henry",
+      "name": "Hein Htet Zaw (harrylihhz)",
+      "mobile": "+959 762112723",
+      "email": "heinhtetzaw@pouchen.com.mm",
+      "extension": "Ext: 2056",
+      "plant": "B150 ( PMA ) | PCB IT Team",
       "role": {
-        "en": "MES & Automation Engineer",
-        "my": "MES နှင့် ထုတ်လုပ်မှု အလိုအလျောက်စနစ် အင်ဂျင်နီယာ",
-        "zh-TW": "MES 製造執行與產線自動化工程師"
+        "en": "Sole MES & Integration Engineer",
+        "my": "Sole MES နှင့် စနစ်ချိတ်ဆက်မှု အင်ဂျင်နီယာ",
+        "zh-TW": "底部 MES 與系統整合工程師"
       },
-      "email": "kyaw.zo@pouchen.com.mm",
-      "extension": "Ext. 8-117-2094",
-      "plant": "Factory B150 / B160",
-      "avatar": "assets/icons/mes.png",
-      "systems": [
-        "mes-shoeworks",
-        "mes-qas",
-        "tpm-maintenance"
+      "languages": [
+        "TW",
+        "EN",
+        "MM"
+      ],
+      "color": "#16a34a",
+      "avatar": "assets/icons/avatar-henry.svg",
+      "mainSystems": [
+        "SOLE MES SYSTEM",
+        "SOLE MPS SYSTEM",
+        "Sole Legacy report",
+        "SERP",
+        "SD Legacy (FOB, Order, Shipping Mark)",
+        "First Sale",
+        "B2B",
+        "Dashboard SOLE",
+        "Grafana (SOLE)"
+      ],
+      "backupSystems": [
+        "SHOE MES SYSTEM",
+        "SHOE MPS SYSTEM",
+        "WMS",
+        "Shoe Legacy report",
+        "Dashboard SHOES",
+        "Grafana (Shoes)"
       ]
     },
     {
-      "id": "thura.net",
-      "name": "Thura Aung",
+      "id": "sawdayechan",
+      "nickname": "DD",
+      "name": "Saw D Aye Chan (sawdayechan)",
+      "mobile": "+959 789685963",
+      "email": "sawdayechan.sdac@pouchen.com.mm",
+      "extension": "Ext: 2007",
+      "plant": "B150 ( PMA ) | PCB IT Team",
       "role": {
-        "en": "Network & Infrastructure Engineer",
-        "my": "ကွန်ရက်နှင့် အခြေခံအဆောက်အအုံ အင်ဂျင်နီယာ",
-        "zh-TW": "網路與伺服器基礎架構工程師"
+        "en": "WMS & Quality Systems Specialist",
+        "my": "ဂိုဒေါင်နှင့် အရည်အသွေးထိန်းစနစ် အထူးပြု",
+        "zh-TW": "倉儲物流與品管系統工程師"
       },
-      "email": "thura.aung@pouchen.com.mm",
-      "extension": "Ext. 8-117-2095",
-      "plant": "All Factories",
-      "avatar": "assets/icons/it.png",
-      "systems": [
-        "zabbix-monitor",
-        "it-servicedesk"
-      ]
-    },
-    {
-      "id": "su.qa",
-      "name": "Su Myat Noe",
-      "role": {
-        "en": "Quality & Compliance Specialist",
-        "my": "အရည်အသွေးနှင့် စည်းမျဉ်းလိုက်နာမှုစနစ် အထူးပြု",
-        "zh-TW": "品質管制與品牌合規系統專員"
-      },
-      "email": "su.mn@pouchen.com.mm",
-      "extension": "Ext. 8-117-2096",
-      "plant": "Factory B150",
-      "avatar": "assets/icons/spc.png",
-      "systems": [
-        "spc-quality",
-        "ffc-compliance"
-      ]
-    },
-    {
-      "id": "zaw.wms",
-      "name": "Zaw Win Htut",
-      "role": {
-        "en": "Warehouse & Logistics Systems Engineer",
-        "my": "ဂိုဒေါင်နှင့် ထောက်ပံ့ပို့ဆောင်ရေးစနစ် အင်ဂျင်နီယာ",
-        "zh-TW": "倉儲與物流管理系統工程师"
-      },
-      "email": "zaw.wh@pouchen.com.mm",
-      "extension": "Ext. 8-117-2097",
-      "plant": "Factory B150 / B160",
-      "avatar": "assets/icons/wms.png",
-      "systems": [
-        "wms-raw",
-        "wms-fg"
+      "languages": [
+        "TW",
+        "EN",
+        "MM"
+      ],
+      "color": "#7c3aed",
+      "avatar": "assets/icons/avatar-dd.svg",
+      "mainSystems": [
+        "WMS",
+        "QMgt",
+        "Dashboard QM"
+      ],
+      "backupSystems": [
+        "SHOE MES SYSTEM",
+        "SOLE MES SYSTEM",
+        "SHOE MPS SYSTEM",
+        "SERP"
       ]
     }
   ]

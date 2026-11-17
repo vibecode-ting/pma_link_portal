@@ -138,6 +138,9 @@
       return;
     }
 
+    var teamCount = (window.POUCHEN_TEAM ? window.POUCHEN_TEAM.length : 0);
+    var sysCount = (window.POUCHEN_SYSTEMS ? window.POUCHEN_SYSTEMS.length : 0);
+
     var html =
       '<div class="admin-fullscreen-shell">' +
       '  <div class="admin-fullscreen-header">' +
@@ -146,13 +149,16 @@
       '      <span class="admin-auth-badge">Live Admin Session</span>' +
       '    </div>' +
       '    <div class="admin-header-actions">' +
+      '      <button type="button" class="btn btn-primary" id="btnQuickGitSync" style="background:#16a34a; border-color:#16a34a;">⚡ Push &amp; Sync to GitLab</button>' +
       '      <a href="#/gallery" class="btn btn-ghost">← Back to Gallery</a>' +
       '      <button type="button" class="btn btn-ghost" id="standaloneLogoutBtn">Logout</button>' +
       '    </div>' +
       '  </div>' +
 
       '  <div class="admin-tabs-bar">' +
-      '    <button type="button" class="admin-tab ' + (currentTab === 'systems' ? 'active' : '') + '" data-tab="systems">Systems (' + (window.POUCHEN_SYSTEMS ? window.POUCHEN_SYSTEMS.length : 0) + ')</button>' +
+      '    <button type="button" class="admin-tab ' + (currentTab === 'systems' ? 'active' : '') + '" data-tab="systems">Systems (' + sysCount + ')</button>' +
+      '    <button type="button" class="admin-tab ' + (currentTab === 'team' ? 'active' : '') + '" data-tab="team">👥 Team Members (' + teamCount + ')</button>' +
+      '    <button type="button" class="admin-tab ' + (currentTab === 'gitlab' ? 'active' : '') + '" data-tab="gitlab">🚀 Git Push &amp; Auto-Deploy</button>' +
       '    <button type="button" class="admin-tab ' + (currentTab === 'categories' ? 'active' : '') + '" data-tab="categories">Categories</button>' +
       '    <button type="button" class="admin-tab ' + (currentTab === 'tags' ? 'active' : '') + '" data-tab="tags">Tags</button>' +
       '    <button type="button" class="admin-tab ' + (currentTab === 'webhook' ? 'active' : '') + '" data-tab="webhook">Webhook &amp; Alerts</button>' +
@@ -164,6 +170,17 @@
       '</div>';
 
     wrap.innerHTML = html;
+
+    var quickSyncBtn = wrap.querySelector('#btnQuickGitSync');
+    if (quickSyncBtn) {
+      quickSyncBtn.addEventListener('click', function () {
+        currentTab = 'gitlab';
+        wrap.querySelectorAll('.admin-tab').forEach(function (b) {
+          b.classList.toggle('active', b.getAttribute('data-tab') === 'gitlab');
+        });
+        renderAdminTab('gitlab', document.getElementById('standaloneTabContent'));
+      });
+    }
 
     wrap.querySelector('#standaloneLogoutBtn').addEventListener('click', function () {
       setAuthenticated(false);
@@ -185,6 +202,8 @@
   function renderAdminTab(tab, container) {
     if (!container) return;
     if (tab === 'systems') renderSystemsTab(container);
+    else if (tab === 'team') renderTeamTab(container);
+    else if (tab === 'gitlab') renderGitLabTab(container);
     else if (tab === 'categories') renderCategoriesTab(container);
     else if (tab === 'tags') renderTagsTab(container);
     else if (tab === 'webhook') renderWebhookTab(container);
@@ -446,6 +465,292 @@
   }
 
   /* ==========================================================================
+     TAB: TEAM MEMBERS MANAGEMENT
+     ========================================================================== */
+
+  function renderTeamTab(container) {
+    var team = window.POUCHEN_TEAM || [];
+    var html =
+      '<div class="admin-toolbar">' +
+      '  <button type="button" class="btn btn-primary" id="btnAddNewMember">+ Add Team Member</button>' +
+      '  <input type="text" id="adminTeamFilter" class="admin-filter-input" placeholder="Search members…">' +
+      '</div>' +
+      '<div class="admin-table-wrap">' +
+      '  <table class="admin-table">' +
+      '    <thead>' +
+      '      <tr>' +
+      '        <th style="width:50px;">Avatar</th>' +
+      '        <th>Nickname</th>' +
+      '        <th>Full Name &amp; ID</th>' +
+      '        <th>Contacts</th>' +
+      '        <th>Languages</th>' +
+      '        <th>Main Systems</th>' +
+      '        <th>Backup Support</th>' +
+      '        <th>Actions</th>' +
+      '      </tr>' +
+      '    </thead>' +
+      '    <tbody id="adminTeamTbody">';
+
+    team.forEach(function (m) {
+      var color = m.color || '#0b6bcb';
+      var avatarImg = m.avatar
+        ? '<img src="' + escapeHtml(m.avatar) + '" style="width:32px; height:32px; border-radius:50%; border:2px solid ' + color + '; object-fit:contain;" alt="avatar">'
+        : '<span style="font-size:1.5rem;">👤</span>';
+
+      var flags = (m.languages || []).map(function (code) {
+        if (code === 'EN') return '🇬🇧 EN';
+        if (code === 'MM') return '🇲🇲 MM';
+        if (code === 'TW') return '🇹🇼 TW';
+        return code;
+      }).join(', ');
+
+      var mainSysNames = (m.mainSystems || []).join(', ');
+      var backupSysNames = (m.backupSystems || []).join(', ');
+
+      html += '<tr data-id="' + escapeHtml(m.id) + '">' +
+        '  <td style="text-align:center;">' + avatarImg + '</td>' +
+        '  <td><strong style="font-size:1.05rem; color:' + color + ';">' + escapeHtml(m.nickname || m.name) + '</strong></td>' +
+        '  <td><strong>' + escapeHtml(m.name) + '</strong><br><small><code>' + escapeHtml(m.id) + '</code></small></td>' +
+        '  <td>' +
+        '    <small>✉️ ' + escapeHtml(m.email || '—') + '</small><br>' +
+        '    <small>📞 ' + escapeHtml(m.mobile || '—') + ' ' + (m.extension ? '(' + escapeHtml(m.extension) + ')' : '') + '</small>' +
+        '  </td>' +
+        '  <td><small>' + escapeHtml(flags || '—') + '</small></td>' +
+        '  <td><span class="badge badge-active">' + (m.mainSystems ? m.mainSystems.length : 0) + '</span> <small style="display:block; max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="' + escapeHtml(mainSysNames) + '">' + escapeHtml(mainSysNames) + '</small></td>' +
+        '  <td><span class="badge badge-beta">' + (m.backupSystems ? m.backupSystems.length : 0) + '</span> <small style="display:block; max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="' + escapeHtml(backupSysNames) + '">' + escapeHtml(backupSysNames) + '</small></td>' +
+        '  <td class="admin-actions-cell">' +
+        '    <button type="button" class="btn-sm btn-edit-member" data-id="' + escapeHtml(m.id) + '">Edit</button>' +
+        '    <button type="button" class="btn-sm btn-danger btn-del-member" data-id="' + escapeHtml(m.id) + '">Delete</button>' +
+        '  </td>' +
+        '</tr>';
+    });
+
+    html += '    </tbody>' +
+      '  </table>' +
+      '</div>' +
+      '<div id="memberFormModal" class="admin-submodal" hidden></div>';
+
+    container.innerHTML = html;
+
+    container.querySelector('#btnAddNewMember').addEventListener('click', function () {
+      openMemberForm(null);
+    });
+
+    container.querySelectorAll('.btn-edit-member').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = this.getAttribute('data-id');
+        var member = (window.POUCHEN_TEAM || []).find(function (m) { return m.id === id; });
+        if (member) openMemberForm(member);
+      });
+    });
+
+    container.querySelectorAll('.btn-del-member').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = this.getAttribute('data-id');
+        if (confirm('Are you sure you want to remove team member "' + id + '"?')) {
+          window.POUCHEN_DATA_MANAGER.deleteTeamMember(id);
+          renderTeamTab(container);
+        }
+      });
+    });
+
+    var filterInput = container.querySelector('#adminTeamFilter');
+    if (filterInput) {
+      filterInput.addEventListener('input', function () {
+        var q = this.value.toLowerCase();
+        container.querySelectorAll('#adminTeamTbody tr').forEach(function (row) {
+          row.style.display = row.textContent.toLowerCase().indexOf(q) !== -1 ? '' : 'none';
+        });
+      });
+    }
+  }
+
+  function openMemberForm(member) {
+    var isEdit = !!member;
+    var formModal = document.getElementById('memberFormModal');
+    if (!formModal) return;
+
+    var allSystems = window.POUCHEN_SYSTEMS || [];
+    var currentMain = member ? (member.mainSystems || []) : [];
+    var currentBackup = member ? (member.backupSystems || []) : [];
+    var currentLangs = member ? (member.languages || ['EN', 'MM']) : ['EN', 'MM'];
+
+    var html =
+      '<div class="admin-submodal-content" style="max-width:760px;">' +
+      '  <div class="admin-modal-header">' +
+      '    <h3>' + (isEdit ? 'Edit Member: ' + escapeHtml(member.nickname || member.id) : 'Add New Team Member') + '</h3>' +
+      '    <button type="button" class="admin-close-btn" id="closeMemberForm">✕</button>' +
+      '  </div>' +
+      '  <form id="memberEditForm" class="form admin-form">' +
+      '    <div class="form-row">' +
+      '      <label class="field">' +
+      '        <span class="field-label">Nickname (Display Callout)</span>' +
+      '        <input type="text" id="memNickname" required value="' + (member ? escapeHtml(member.nickname || '') : '') + '" placeholder="e.g. Ting, Henry, DD">' +
+      '      </label>' +
+      '      <label class="field">' +
+      '        <span class="field-label">Member ID / Slug (unique)</span>' +
+      '        <input type="text" id="memId" required ' + (isEdit ? 'readonly' : '') + ' value="' + (member ? escapeHtml(member.id || '') : '') + '" placeholder="e.g. tinghah, harrylihhz, sawdayechan">' +
+      '      </label>' +
+      '    </div>' +
+
+      '    <div class="form-row">' +
+      '      <label class="field">' +
+      '        <span class="field-label">Full Name &amp; User Account</span>' +
+      '        <input type="text" id="memName" required value="' + (member ? escapeHtml(member.name || '') : '') + '" placeholder="e.g. Htet Aung Hlaing (tinghah)">' +
+      '      </label>' +
+      '      <label class="field">' +
+      '        <span class="field-label">Email Address</span>' +
+      '        <input type="email" id="memEmail" required value="' + (member ? escapeHtml(member.email || '') : '') + '" placeholder="e.g. ting.hah@pouchen.com.mm">' +
+      '      </label>' +
+      '    </div>' +
+
+      '    <div class="form-row">' +
+      '      <label class="field">' +
+      '        <span class="field-label">Mobile Number</span>' +
+      '        <input type="text" id="memMobile" value="' + (member ? escapeHtml(member.mobile || '') : '+959 ') + '" placeholder="e.g. +959 786579514">' +
+      '      </label>' +
+      '      <label class="field">' +
+      '        <span class="field-label">Extension / Desk Phone</span>' +
+      '        <input type="text" id="memExtension" value="' + (member ? escapeHtml(member.extension || '') : 'Ext: ') + '" placeholder="e.g. Ext: 2093">' +
+      '      </label>' +
+      '    </div>' +
+
+      '    <div class="form-row">' +
+      '      <label class="field">' +
+      '        <span class="field-label">Plant / Team Location</span>' +
+      '        <input type="text" id="memPlant" value="' + (member ? escapeHtml(member.plant || '') : 'B150 ( PMA ) | PCB IT Team') + '">' +
+      '      </label>' +
+      '      <label class="field">' +
+      '        <span class="field-label">Theme Color &amp; Avatar Path</span>' +
+      '        <div style="display:flex; gap:8px;">' +
+      '          <input type="color" id="memColor" style="width:48px; height:42px; padding:2px; border:1px solid var(--border); border-radius:6px;" value="' + (member ? escapeHtml(member.color || '#0b6bcb') : '#0b6bcb') + '">' +
+      '          <input type="text" id="memAvatar" style="flex:1;" value="' + (member ? escapeHtml(member.avatar || '') : 'assets/icons/avatar-ting.svg') + '" placeholder="e.g. assets/icons/avatar-ting.svg">' +
+      '        </div>' +
+      '      </label>' +
+      '    </div>' +
+
+      '    <div class="field">' +
+      '      <span class="field-label">Spoken &amp; Support Languages</span>' +
+      '      <div style="display:flex; gap:16px; margin-top:4px;">' +
+      '        <label class="admin-chk-label"><input type="checkbox" name="memLangChk" value="EN" ' + (currentLangs.indexOf('EN') !== -1 ? 'checked' : '') + '> 🇬🇧 English (EN)</label>' +
+      '        <label class="admin-chk-label"><input type="checkbox" name="memLangChk" value="MM" ' + (currentLangs.indexOf('MM') !== -1 ? 'checked' : '') + '> 🇲🇲 Burmese (MM)</label>' +
+      '        <label class="admin-chk-label"><input type="checkbox" name="memLangChk" value="TW" ' + (currentLangs.indexOf('TW') !== -1 ? 'checked' : '') + '> 🇹🇼 Traditional Chinese (TW)</label>' +
+      '      </div>' +
+      '    </div>' +
+
+      '    <fieldset class="admin-fieldset" style="margin-top:12px;">' +
+      '      <legend>👑 Main Systems Assigned (One per line or select from catalog)</legend>' +
+      '      <textarea id="memMainSystems" rows="4" style="min-height:90px; line-height:1.4;" placeholder="SHOE MES SYSTEM&#10;SHOE MPS SYSTEM&#10;Shoe Legacy report">' + escapeHtml(currentMain.join('\n')) + '</textarea>' +
+      '      <div style="margin-top:6px; display:flex; flex-wrap:wrap; gap:4px; max-height:80px; overflow-y:auto;">' +
+      '        <small style="opacity:0.7; width:100%;">Click to append system name:</small>';
+    allSystems.forEach(function (s) {
+      var sName = (s.name && s.name.en) ? s.name.en : s.id;
+      html += '<button type="button" class="btn-sm btn-ghost btn-append-main" data-val="' + escapeHtml(sName) + '">+ ' + escapeHtml(sName) + '</button> ';
+    });
+    html += '   </div>' +
+      '    </fieldset>' +
+
+      '    <fieldset class="admin-fieldset" style="margin-top:12px;">' +
+      '      <legend>👥 Backup Support Systems (One per line or select from catalog)</legend>' +
+      '      <textarea id="memBackupSystems" rows="4" style="min-height:90px; line-height:1.4;" placeholder="SOLE MPS SYSTEM&#10;WMS&#10;QMgt">' + escapeHtml(currentBackup.join('\n')) + '</textarea>' +
+      '      <div style="margin-top:6px; display:flex; flex-wrap:wrap; gap:4px; max-height:80px; overflow-y:auto;">' +
+      '        <small style="opacity:0.7; width:100%;">Click to append system name:</small>';
+    allSystems.forEach(function (s) {
+      var sName = (s.name && s.name.en) ? s.name.en : s.id;
+      html += '<button type="button" class="btn-sm btn-ghost btn-append-backup" data-val="' + escapeHtml(sName) + '">+ ' + escapeHtml(sName) + '</button> ';
+    });
+    html += '   </div>' +
+      '    </fieldset>' +
+
+      '    <div class="form-footer" style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">' +
+      '      <button type="button" class="btn btn-ghost" id="cancelMemberForm">Cancel</button>' +
+      '      <button type="submit" class="btn btn-primary">' + (isEdit ? 'Save Member' : 'Create Member') + '</button>' +
+      '    </div>' +
+      '  </form>' +
+      '</div>';
+
+    formModal.innerHTML = html;
+    formModal.hidden = false;
+
+    formModal.querySelector('#closeMemberForm').addEventListener('click', function () { formModal.hidden = true; });
+    formModal.querySelector('#cancelMemberForm').addEventListener('click', function () { formModal.hidden = true; });
+
+    // Quick append buttons
+    formModal.querySelectorAll('.btn-append-main').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var ta = formModal.querySelector('#memMainSystems');
+        var val = this.getAttribute('data-val');
+        var lines = ta.value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
+        if (lines.indexOf(val) === -1) {
+          lines.push(val);
+          ta.value = lines.join('\n');
+        }
+      });
+    });
+
+    formModal.querySelectorAll('.btn-append-backup').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var ta = formModal.querySelector('#memBackupSystems');
+        var val = this.getAttribute('data-val');
+        var lines = ta.value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
+        if (lines.indexOf(val) === -1) {
+          lines.push(val);
+          ta.value = lines.join('\n');
+        }
+      });
+    });
+
+    formModal.querySelector('#memberEditForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var id = document.getElementById('memId').value.trim();
+      var nickname = document.getElementById('memNickname').value.trim();
+      var name = document.getElementById('memName').value.trim();
+      var email = document.getElementById('memEmail').value.trim();
+      var mobile = document.getElementById('memMobile').value.trim();
+      var extension = document.getElementById('memExtension').value.trim();
+      var plant = document.getElementById('memPlant').value.trim();
+      var color = document.getElementById('memColor').value.trim();
+      var avatar = document.getElementById('memAvatar').value.trim();
+
+      var langs = [];
+      formModal.querySelectorAll('input[name="memLangChk"]:checked').forEach(function (c) {
+        langs.push(c.value);
+      });
+
+      var mainLines = document.getElementById('memMainSystems').value.split('\n')
+        .map(function (s) { return s.trim(); }).filter(Boolean);
+      var backupLines = document.getElementById('memBackupSystems').value.split('\n')
+        .map(function (s) { return s.trim(); }).filter(Boolean);
+
+      var newRecord = {
+        id: id,
+        nickname: nickname,
+        name: name,
+        email: email,
+        mobile: mobile,
+        extension: extension,
+        plant: plant,
+        color: color,
+        avatar: avatar,
+        languages: langs,
+        role: member && member.role ? member.role : { en: 'Systems & Support Specialist', my: 'စနစ်နှင့် ပံ့ပိုးကူညီမှု အထူးပြု', 'zh-TW': '系統與技術支援專員' },
+        mainSystems: mainLines,
+        backupSystems: backupLines
+      };
+
+      if (isEdit) {
+        window.POUCHEN_DATA_MANAGER.updateTeamMember(id, newRecord);
+      } else {
+        window.POUCHEN_DATA_MANAGER.addTeamMember(newRecord);
+      }
+
+      formModal.hidden = true;
+      var target = document.getElementById('standaloneTabContent');
+      if (target) renderTeamTab(target);
+    });
+  }
+
+  /* ==========================================================================
      TAB 2: CATEGORIES MANAGEMENT
      ========================================================================== */
 
@@ -537,6 +842,249 @@
           window.POUCHEN_DATA_MANAGER.deleteTag(id);
           renderTagsTab(container);
         }
+      });
+    });
+  }
+
+  /* ==========================================================================
+     TAB: GIT PUSH & GITLAB WORKFLOW AUTO-DEPLOYMENT
+     ========================================================================== */
+
+  function renderGitLabTab(container) {
+    var gitCfg = window.POUCHEN_DATA_MANAGER.getGitLabConfig();
+    var webhookUrl = window.POUCHEN_WEBHOOK_URL || (window.POUCHEN_CONFIG ? window.POUCHEN_CONFIG.teamsWebhookUrl : '');
+
+    var html =
+      '<div class="admin-sync-card">' +
+      '  <h3>🚀 Git Push &amp; GitLab Workflow Auto-Deployment</h3>' +
+      '  <p style="color:var(--text-muted); font-size:0.9rem; margin:8px 0 16px;">' +
+      '    Sync your live systems and team assignments directly into branch <code>main</code> on internal GitLab ' +
+      '    (<code>' + escapeHtml(gitCfg.url) + '/' + escapeHtml(gitCfg.projectId) + '</code>). ' +
+      '    Every push to <code>main</code> automatically triggers the GitLab CI/CD workflow (<code>.gitlab-ci.yml</code>) ' +
+      '    to build and redeploy the site to GitLab Pages.' +
+      '  </p>' +
+
+      '  <div class="form-row">' +
+      '    <label class="field">' +
+      '      <span class="field-label">GitLab Instance URL</span>' +
+      '      <input type="text" id="gitUrl" value="' + escapeHtml(gitCfg.url) + '" placeholder="https://pcggit.pouchen.com">' +
+      '    </label>' +
+      '    <label class="field">' +
+      '      <span class="field-label">GitLab Project ID / Path</span>' +
+      '      <input type="text" id="gitProjectId" value="' + escapeHtml(gitCfg.projectId) + '" placeholder="pmait/link_portal">' +
+      '    </label>' +
+      '  </div>' +
+
+      '  <div class="form-row" style="margin-top:12px;">' +
+      '    <label class="field">' +
+      '      <span class="field-label">GitLab Personal Access Token / Trigger Token</span>' +
+      '      <input type="password" id="gitToken" value="' + escapeHtml(gitCfg.token || '') + '" placeholder="glpat-xxxxxxxxxxxxxxxxxxxx">' +
+      '      <span class="field-hint">Token with <code>api</code> or <code>write_repository</code> scope. Stored locally in browser.</span>' +
+      '    </label>' +
+      '    <label class="field">' +
+      '      <span class="field-label">Target Git Branch</span>' +
+      '      <input type="text" id="gitBranch" value="' + escapeHtml(gitCfg.branch || 'main') + '">' +
+      '      <span class="field-hint">Pushes directly trigger GitLab Pages build stage</span>' +
+      '    </label>' +
+      '  </div>' +
+
+      '  <div style="display:flex; gap:10px; margin-top:20px; flex-wrap:wrap; align-items:center;">' +
+      '    <button type="button" class="btn btn-primary" id="btnPushToGitLab" style="background:#16a34a; border-color:#16a34a; font-weight:700;">' +
+      '      ⚡ Push &amp; Trigger Auto-Redeploy' +
+      '    </button>' +
+      '    <button type="button" class="btn btn-ghost" id="btnSaveGitSettings">💾 Save Git Settings</button>' +
+      '    <button type="button" class="btn btn-ghost" id="btnTriggerWebhookSync">📡 Sync to Teams Channel</button>' +
+      '    <button type="button" class="btn btn-ghost" id="btnDownloadAllJson">📦 Download JSON Files</button>' +
+      '    <button type="button" class="btn btn-ghost" id="btnCopyGitCli">📋 Copy Git CLI Command</button>' +
+      '  </div>' +
+
+      '  <div class="sync-status-terminal" id="gitlabSyncLog">' +
+      '--- GitLab CI/CD Auto-Deploy Console ready ---\n' +
+      'Target Repository : ' + escapeHtml(gitCfg.url) + '/' + escapeHtml(gitCfg.projectId) + '.git\n' +
+      'Target Branch     : ' + escapeHtml(gitCfg.branch || 'main') + '\n' +
+      'Click [⚡ Push & Trigger Auto-Redeploy] to commit data/systems.json & data/members.json and trigger redeployment.' +
+      '  </div>' +
+      '</div>';
+
+    container.innerHTML = html;
+
+    function appendLog(msg) {
+      var logEl = document.getElementById('gitlabSyncLog');
+      if (logEl) {
+        var time = new Date().toLocaleTimeString();
+        logEl.textContent += '\n[' + time + '] ' + msg;
+        logEl.scrollTop = logEl.scrollHeight;
+      }
+    }
+
+    container.querySelector('#btnSaveGitSettings').addEventListener('click', function () {
+      var cfg = {
+        url: document.getElementById('gitUrl').value.trim() || 'https://pcggit.pouchen.com',
+        projectId: document.getElementById('gitProjectId').value.trim() || 'pmait/link_portal',
+        token: document.getElementById('gitToken').value.trim(),
+        branch: document.getElementById('gitBranch').value.trim() || 'main'
+      };
+      window.POUCHEN_DATA_MANAGER.setGitLabConfig(cfg);
+      appendLog('✓ GitLab configuration saved successfully in browser storage.');
+    });
+
+    container.querySelector('#btnPushToGitLab').addEventListener('click', function () {
+      var cfg = {
+        url: document.getElementById('gitUrl').value.trim() || 'https://pcggit.pouchen.com',
+        projectId: document.getElementById('gitProjectId').value.trim() || 'pmait/link_portal',
+        token: document.getElementById('gitToken').value.trim(),
+        branch: document.getElementById('gitBranch').value.trim() || 'main'
+      };
+      window.POUCHEN_DATA_MANAGER.setGitLabConfig(cfg);
+
+      appendLog('Starting synchronization to GitLab...');
+      appendLog('1/3 Preparing data/systems.json (' + (window.POUCHEN_SYSTEMS ? window.POUCHEN_SYSTEMS.length : 0) + ' systems) and data/members.json (' + (window.POUCHEN_TEAM ? window.POUCHEN_TEAM.length : 0) + ' members)...');
+
+      var systemsJson = window.POUCHEN_DATA_MANAGER.exportJson();
+      var membersJson = window.POUCHEN_DATA_MANAGER.exportMembersJson();
+
+      // Trigger Webhook alert as well
+      if (webhookUrl) {
+        appendLog('2/3 Notifying Power Automate & Teams channel...');
+        fetch(webhookUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: '🚀 System Catalog & IT Team Auto-Sync',
+            type: 'git_sync',
+            system: 'Internal System Gallery',
+            contact: 'Admin Portal',
+            message: 'Updated system catalog and OCP IT team assignments exported and deployed to GitLab Pages.',
+            timestamp: new Date().toISOString(),
+            facts: [
+              { name: 'Target Branch', value: cfg.branch },
+              { name: 'Systems Count', value: String(window.POUCHEN_SYSTEMS ? window.POUCHEN_SYSTEMS.length : 0) },
+              { name: 'Team Members Count', value: String(window.POUCHEN_TEAM ? window.POUCHEN_TEAM.length : 0) },
+              { name: 'GitLab Repo', value: cfg.url + '/' + cfg.projectId }
+            ]
+          })
+        }).then(function () {
+          appendLog('✓ Webhook notification successfully delivered to Teams channel.');
+        }).catch(function (e) {
+          appendLog('⚠ Webhook notice warning: ' + e.message);
+        });
+      }
+
+      if (!cfg.token) {
+        appendLog('⚠ Notice: GitLab Access Token not provided in settings.');
+        appendLog('ℹ To push directly via browser, enter your Personal Access Token above.');
+        appendLog('ℹ Alternatively, run the following command in terminal:');
+        appendLog('  git add data/systems.json data/members.json && git commit -m "chore: sync catalog & team" && git push origin ' + cfg.branch);
+        return;
+      }
+
+      appendLog('3/3 Committing files to GitLab API: ' + cfg.url + '/api/v4/projects/' + encodeURIComponent(cfg.projectId) + '/repository/commits');
+
+      var commitUrl = cfg.url.replace(/\/+$/, '') + '/api/v4/projects/' + encodeURIComponent(cfg.projectId) + '/repository/commits';
+      var commitPayload = {
+        branch: cfg.branch,
+        commit_message: 'chore(catalog): auto-update systems.json and members.json from Admin Hub [skip ci/trigger deploy]',
+        actions: [
+          {
+            action: 'update',
+            file_path: 'data/systems.json',
+            content: systemsJson
+          },
+          {
+            action: 'update',
+            file_path: 'data/members.json',
+            content: membersJson
+          }
+        ]
+      };
+
+      fetch(commitUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'PRIVATE-TOKEN': cfg.token
+        },
+        body: JSON.stringify(commitPayload)
+      })
+        .then(function (r) {
+          if (r.ok || r.status === 201 || r.status === 200) {
+            return r.json().then(function (res) {
+              appendLog('✓ SUCCESS! Commit ' + (res.short_id || res.id || 'ok') + ' pushed to branch ' + cfg.branch + '.');
+              appendLog('🚀 GitLab CI/CD Pipeline has started! Your portal will automatically redeploy in 1-2 minutes.');
+            });
+          } else {
+            return r.text().then(function (t) {
+              appendLog('⚠ GitLab API returned HTTP ' + r.status + ': ' + t);
+              appendLog('ℹ If CORS is blocked or token lacks write permission, please run the CLI push command.');
+            });
+          }
+        })
+        .catch(function (err) {
+          appendLog('✕ Network error: ' + err.message);
+          appendLog('ℹ You can push manually using Git CLI: git add data/ && git commit -m "sync" && git push origin ' + cfg.branch);
+        });
+    });
+
+    container.querySelector('#btnTriggerWebhookSync').addEventListener('click', function () {
+      if (!webhookUrl) {
+        alert('Please configure the webhook URL first in the Webhook tab.');
+        return;
+      }
+      appendLog('Dispatching sync alert to Microsoft Teams channel...');
+      fetch(webhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: '🔄 Live Catalog & Team Sync Notice',
+          type: 'sync',
+          system: 'Admin Portal',
+          contact: 'Admin Hub',
+          message: 'Admin triggered manual sync of internal catalog and team assignments.',
+          timestamp: new Date().toISOString(),
+          facts: [
+            { name: 'Systems Count', value: String(window.POUCHEN_SYSTEMS ? window.POUCHEN_SYSTEMS.length : 0) },
+            { name: 'Team Members', value: String(window.POUCHEN_TEAM ? window.POUCHEN_TEAM.length : 0) }
+          ]
+        })
+      }).then(function (r) {
+        appendLog('✓ Sync alert received by Webhook (HTTP ' + r.status + ')');
+      }).catch(function (err) {
+        appendLog('✕ Webhook failed: ' + err.message);
+      });
+    });
+
+    container.querySelector('#btnDownloadAllJson').addEventListener('click', function () {
+      // Download systems.json
+      var blobSys = new Blob([window.POUCHEN_DATA_MANAGER.exportJson()], { type: 'application/json' });
+      var urlSys = URL.createObjectURL(blobSys);
+      var aSys = document.createElement('a');
+      aSys.href = urlSys;
+      aSys.download = 'systems.json';
+      document.body.appendChild(aSys);
+      aSys.click();
+      document.body.removeChild(aSys);
+      URL.revokeObjectURL(urlSys);
+
+      // Download members.json
+      setTimeout(function () {
+        var blobMem = new Blob([window.POUCHEN_DATA_MANAGER.exportMembersJson()], { type: 'application/json' });
+        var urlMem = URL.createObjectURL(blobMem);
+        var aMem = document.createElement('a');
+        aMem.href = urlMem;
+        aMem.download = 'members.json';
+        document.body.appendChild(aMem);
+        aMem.click();
+        document.body.removeChild(aMem);
+        URL.revokeObjectURL(urlMem);
+      }, 300);
+
+      appendLog('✓ Triggered download for both data/systems.json and data/members.json.');
+    });
+
+    container.querySelector('#btnCopyGitCli').addEventListener('click', function () {
+      var cmd = 'git add data/systems.json data/members.json && git commit -m "chore(catalog): update systems and team members" && git push origin main';
+      navigator.clipboard.writeText(cmd).then(function () {
+        appendLog('✓ Copied to clipboard: ' + cmd);
       });
     });
   }
@@ -636,6 +1184,7 @@
       '  </p>' +
       '  <div style="display:flex; gap:12px; margin-bottom:16px; flex-wrap:wrap;">' +
       '    <button type="button" class="btn btn-primary" id="btnDownloadJson">⬇ Download systems.json</button>' +
+      '    <button type="button" class="btn btn-primary" id="btnDownloadMembersJson" style="background:#0284c7; border-color:#0284c7;">⬇ Download members.json</button>' +
       '    <button type="button" class="btn btn-ghost" id="btnCopyJson">📋 Copy JSON to Clipboard</button>' +
       '    <button type="button" class="btn btn-ghost" style="color:var(--danger);" id="btnResetDefaults">↺ Reset to Original Defaults</button>' +
       '    <span id="exportResult" style="font-size:0.9rem; font-weight:600; align-self:center;"></span>' +
@@ -651,6 +1200,18 @@
       var a = document.createElement('a');
       a.href = url;
       a.download = 'systems.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+
+    container.querySelector('#btnDownloadMembersJson').addEventListener('click', function () {
+      var blob = new Blob([window.POUCHEN_DATA_MANAGER.exportMembersJson()], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'members.json';
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);

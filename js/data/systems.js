@@ -8,6 +8,14 @@
 
   var STORAGE_KEY = 'pouchen.catalog_data';
   var WEBHOOK_STORAGE_KEY = 'pouchen.admin_webhook';
+  var GITLAB_CONFIG_KEY = 'pouchen.gitlab_config';
+
+  var DEFAULT_GITLAB = {
+    url: 'https://pcggit.pouchen.com',
+    projectId: 'pmait/link_portal',
+    token: '',
+    branch: 'main'
+  };
 
   // In-memory fallback default catalog
   var DEFAULT_DATA = {
@@ -73,6 +81,19 @@
       })
       .then(function (json) {
         catalogData = json;
+        if (!catalogData.team || catalogData.team.length === 0) {
+          return fetch('data/members.json')
+            .then(function (r) { return r.json(); })
+            .then(function (m) {
+              catalogData.team = m.members || [];
+              syncGlobals();
+              return catalogData;
+            })
+            .catch(function () {
+              syncGlobals();
+              return catalogData;
+            });
+        }
         syncGlobals();
         return catalogData;
       })
@@ -177,6 +198,45 @@
     persistData();
   }
 
+  // Team Member Management
+  function addTeamMember(member) {
+    if (!catalogData.team) catalogData.team = [];
+    if (!member.id) member.id = (member.nickname || 'member').toLowerCase().replace(/[^a-z0-9]/g, '') || ('m-' + Date.now());
+    catalogData.team.push(member);
+    persistData();
+  }
+
+  function updateTeamMember(id, member) {
+    if (!catalogData.team) catalogData.team = [];
+    var idx = catalogData.team.findIndex(function (m) { return m.id === id; });
+    if (idx !== -1) {
+      catalogData.team[idx] = Object.assign({}, catalogData.team[idx], member);
+      persistData();
+      return true;
+    }
+    return false;
+  }
+
+  function deleteTeamMember(id) {
+    if (!catalogData.team) return;
+    catalogData.team = catalogData.team.filter(function (m) { return m.id !== id; });
+    persistData();
+  }
+
+  function getGitLabConfig() {
+    try {
+      var saved = localStorage.getItem(GITLAB_CONFIG_KEY);
+      if (saved) return Object.assign({}, DEFAULT_GITLAB, JSON.parse(saved));
+    } catch (e) {}
+    return Object.assign({}, DEFAULT_GITLAB);
+  }
+
+  function setGitLabConfig(cfg) {
+    try {
+      localStorage.setItem(GITLAB_CONFIG_KEY, JSON.stringify(cfg));
+    } catch (e) {}
+  }
+
   function setWebhookUrl(url) {
     catalogData.webhookUrl = url;
     try {
@@ -193,6 +253,16 @@
     return JSON.stringify(catalogData, null, 2);
   }
 
+  function exportMembersJson() {
+    var out = {
+      version: catalogData.version || '1.1.0',
+      updatedAt: new Date().toISOString().split('T')[0],
+      organization: 'B150 ( PMA ) | PCB IT Team',
+      members: catalogData.team || []
+    };
+    return JSON.stringify(out, null, 2);
+  }
+
   window.POUCHEN_DATA_MANAGER = {
     loadData: loadData,
     persistData: persistData,
@@ -206,9 +276,15 @@
     addTag: addTag,
     updateTag: updateTag,
     deleteTag: deleteTag,
+    addTeamMember: addTeamMember,
+    updateTeamMember: updateTeamMember,
+    deleteTeamMember: deleteTeamMember,
+    getGitLabConfig: getGitLabConfig,
+    setGitLabConfig: setGitLabConfig,
     setWebhookUrl: setWebhookUrl,
     getRawData: getRawData,
-    exportJson: exportJson
+    exportJson: exportJson,
+    exportMembersJson: exportMembersJson
   };
 
   // Initial sync

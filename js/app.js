@@ -510,65 +510,115 @@
     return 'gallery';
   }
 
-  /* Render IT Team Page */
+  function getSystemIconEmoji(name) {
+    var n = (name || '').toLowerCase();
+    if (n.indexOf('shoe') !== -1 && n.indexOf('mes') !== -1) return '👟';
+    if (n.indexOf('sole') !== -1 && n.indexOf('mes') !== -1) return '🏭';
+    if (n.indexOf('mps') !== -1) return '⚙️';
+    if (n.indexOf('report') !== -1 || n.indexOf('legacy') !== -1) return '📄';
+    if (n.indexOf('meeting') !== -1 || n.indexOf('iis') !== -1) return '👥';
+    if (n.indexOf('dashboard') !== -1) return '📊';
+    if (n.indexOf('grafana') !== -1) return '🌀';
+    if (n.indexOf('serp') !== -1 || n.indexOf('erp') !== -1) return '🌐';
+    if (n.indexOf('sd') !== -1 || n.indexOf('shipping') !== -1) return '📦';
+    if (n.indexOf('first sale') !== -1) return '🛒';
+    if (n.indexOf('b2b') !== -1) return '🤝';
+    if (n.indexOf('icutting') !== -1) return '✂️';
+    if (n.indexOf('wms') !== -1) return '🏬';
+    if (n.indexOf('qmgt') !== -1 || n.indexOf('quality') !== -1) return '🛡️';
+    return '🔹';
+  }
+
+  function getLanguageBadge(code) {
+    var c = (code || '').toUpperCase();
+    if (c === 'EN') return '<span class="ocp-flag-badge">🇬🇧 EN</span>';
+    if (c === 'MM') return '<span class="ocp-flag-badge">🇲🇲 MM</span>';
+    if (c === 'TW') return '<span class="ocp-flag-badge">🇹🇼 TW</span>';
+    return '<span class="ocp-flag-badge">' + escapeHtml(code) + '</span>';
+  }
+
+  /* Render IT Team Page (OCP Structure Matching Image) */
   function renderTeamView() {
     var teamGridEl = document.getElementById('teamGrid');
     if (!teamGridEl) return;
 
     var team = window.POUCHEN_TEAM || [];
-    var allSystems = window.POUCHEN_SYSTEMS || [];
     var lang = getLocale();
     var html = '';
 
     team.forEach(function (member) {
-      var roleText = (member.role && (member.role[lang] || member.role.en)) || '';
-      var avatarHtml = '';
-      if (member.avatar && member.avatar.indexOf('/') !== -1) {
-        avatarHtml = '<img src="' + escapeHtml(member.avatar) + '" alt="' + escapeHtml(member.name) + '" class="team-avatar-img">';
-      } else {
-        avatarHtml = '<span class="team-avatar-fallback">👤</span>';
-      }
+      var nickname = member.nickname || (member.name ? member.name.split(' ')[0] : 'Member');
+      var avatarSrc = member.avatar || 'assets/icons/avatar-ting.svg';
+      var flagsHtml = (member.languages || ['EN', 'MM']).map(getLanguageBadge).join(' ');
 
-      // Systems handled by this member
-      var handledSysList = allSystems.filter(function (s) {
-        return (member.systems || []).indexOf(s.id) !== -1 || s.handledBy === member.id;
-      });
+      var mainSys = member.mainSystems || [];
+      var backupSys = member.backupSystems || [];
 
-      html += '<article class="team-card">';
-      html += '  <div class="team-card-header">';
-      html += '    <div class="team-avatar-box">' + avatarHtml + '</div>';
-      html += '    <div class="team-header-info">';
-      html += '      <h2>' + escapeHtml(member.name) + '</h2>';
-      html += '      <p class="team-role">' + escapeHtml(roleText) + '</p>';
-      if (member.plant) {
-        html += '    <span class="team-plant-badge">📍 ' + escapeHtml(member.plant) + '</span>';
+      html += '<article class="ocp-card" data-member="' + escapeHtml(member.id) + '">';
+      
+      // Header
+      html += '  <div class="ocp-card-header">';
+      html += '    <div class="ocp-avatar-box">';
+      html += '      <img src="' + escapeHtml(avatarSrc) + '" alt="' + escapeHtml(nickname) + '" onerror="this.src=\'assets/icons/it.png\'">';
+      html += '    </div>';
+      html += '    <div class="ocp-header-main">';
+      html += '      <div class="ocp-header-top-row">';
+      html += '        <h2 class="ocp-nickname">' + escapeHtml(nickname) + '</h2>';
+      html += '        <div class="ocp-flags">' + flagsHtml + '</div>';
+      html += '      </div>';
+      html += '      <div class="ocp-fullname">👤 ' + escapeHtml(member.name || nickname) + '</div>';
+      html += '      <div class="ocp-meta-row">';
+      if (member.mobile) {
+        html += '        <div class="ocp-meta-item">📞 <a href="tel:' + escapeHtml(member.mobile) + '">' + escapeHtml(member.mobile) + '</a></div>';
       }
+      if (member.email) {
+        html += '        <div class="ocp-meta-item">✉️ <a href="mailto:' + escapeHtml(member.email) + '">' + escapeHtml(member.email) + '</a> ' + (member.extension ? ' | ' + escapeHtml(member.extension) : '') + '</div>';
+      }
+      html += '      </div>';
       html += '    </div>';
       html += '  </div>';
 
-      html += '  <ul class="team-contacts-list">';
-      if (member.email) {
-        html += '    <li><span>✉️ Email:</span> <a href="mailto:' + escapeHtml(member.email) + '">' + escapeHtml(member.email) + '</a></li>';
-      }
-      if (member.extension) {
-        html += '    <li><span>📞 Ext:</span> <a href="tel:' + escapeHtml(member.extension) + '">' + escapeHtml(member.extension) + '</a></li>';
-      }
-      html += '  </ul>';
+      // Split Systems Content
+      html += '  <div class="ocp-systems-split">';
 
-      html += '  <div class="team-systems-section">';
-      html += '    <div class="team-systems-label">' + t('team.handledSystems') + ' (' + handledSysList.length + '):</div>';
-      html += '    <div class="team-systems-tags">';
-      if (handledSysList.length === 0) {
-        html += '      <small style="opacity:0.6;">General Support</small>';
+      // Left Column: Main Systems
+      html += '    <div class="ocp-sys-col">';
+      html += '      <div class="ocp-col-title main">👑 ' + t('team.mainSystems') + '</div>';
+      html += '      <ul class="ocp-sys-list">';
+      if (mainSys.length === 0) {
+        html += '        <li style="font-size:0.75rem; color:var(--text-muted); padding:4px 8px;">— None assigned —</li>';
       } else {
-        handledSysList.forEach(function (s) {
-          var sName = (s.name && (s.name[lang] || s.name.en)) || s.id;
-          html += '<a href="#/gallery?q=' + encodeURIComponent(s.id) + '" class="team-sys-pill" title="View ' + escapeHtml(sName) + ' in Gallery">';
-          html += '  <span>🔗</span> ' + escapeHtml(sName);
-          html += '</a>';
+        mainSys.forEach(function (sysName) {
+          html += '      <li>';
+          html += '        <a href="#/gallery?q=' + encodeURIComponent(sysName) + '" class="ocp-sys-item" title="View ' + escapeHtml(sysName) + ' in Gallery">';
+          html += '          <span class="ocp-sys-icon">' + getSystemIconEmoji(sysName) + '</span>';
+          html += '          <span>' + escapeHtml(sysName) + '</span>';
+          html += '        </a>';
+          html += '      </li>';
         });
       }
+      html += '      </ul>';
       html += '    </div>';
+
+      // Right Column: Backup Support Systems
+      html += '    <div class="ocp-sys-col">';
+      html += '      <div class="ocp-col-title backup">👥 ' + t('team.backupSystems') + '</div>';
+      html += '      <ul class="ocp-sys-list">';
+      if (backupSys.length === 0) {
+        html += '        <li style="font-size:0.75rem; color:var(--text-muted); padding:4px 8px;">— None assigned —</li>';
+      } else {
+        backupSys.forEach(function (sysName) {
+          html += '      <li>';
+          html += '        <a href="#/gallery?q=' + encodeURIComponent(sysName) + '" class="ocp-sys-item" title="View ' + escapeHtml(sysName) + ' in Gallery">';
+          html += '          <span class="ocp-sys-icon">' + getSystemIconEmoji(sysName) + '</span>';
+          html += '          <span>' + escapeHtml(sysName) + '</span>';
+          html += '        </a>';
+          html += '      </li>';
+        });
+      }
+      html += '      </ul>';
+      html += '    </div>';
+
       html += '  </div>';
       html += '</article>';
     });
