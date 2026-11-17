@@ -40,6 +40,7 @@
 
       <nav class="main-nav" aria-label="Primary">
         <a href="#/gallery" class="nav-link" data-nav="gallery" data-i18n="nav.gallery">Gallery</a>
+        <a href="#/team" class="nav-link" data-nav="team" data-i18n="nav.team">IT Team</a>
         <a href="#/feedback" class="nav-link" data-nav="feedback" data-i18n="nav.feedback">Feedback</a>
         <a href="#/about" class="nav-link" data-nav="about" data-i18n="nav.about">About</a>
       </nav>
@@ -87,6 +88,7 @@
     </div>
     <div class="mobile-nav" id="mobileNav" hidden>
       <a href="#/gallery" class="nav-link" data-nav="gallery" data-i18n="nav.gallery">Gallery</a>
+      <a href="#/team" class="nav-link" data-nav="team" data-i18n="nav.team">IT Team</a>
       <a href="#/feedback" class="nav-link" data-nav="feedback" data-i18n="nav.feedback">Feedback</a>
       <a href="#/about" class="nav-link" data-nav="about" data-i18n="nav.about">About</a>
     </div>
@@ -148,6 +150,7 @@
               <th>Category</th>
               <th>Description</th>
               <th>Tags</th>
+              <th>Support</th>
               <th>Status</th>
               <th style="text-align: right;">Action</th>
             </tr>
@@ -299,6 +302,17 @@
       </div>
     </section>
 
+    <!-- ============ IT TEAM VIEW ============ -->
+    <section class="view" id="view-team" data-view="team" hidden>
+      <div class="view-head">
+        <h1 data-i18n="team.title">Meet Our IT Team</h1>
+        <p class="view-sub" data-i18n="team.subtitle">Direct contacts and system handlers for MM-IT PCB Team and factory internal support.</p>
+      </div>
+      <div class="team-grid" id="teamGrid">
+        <!-- Rendered by js/app.js -->
+      </div>
+    </section>
+
     <!-- ============ ABOUT VIEW ============ -->
     <section class="view" id="view-about" data-view="about" hidden>
       <div class="view-head">
@@ -310,14 +324,14 @@
         <article class="about-card">
           <h2 data-i18n="about.organization">Organization</h2>
           <p class="about-org"><strong data-i18n="app.org">Pouchen Myanmar Adidas · MM-IT PCB Team</strong></p>
-          <p data-i18n="about.orgDesc">Internal systems catalog maintained by the MM-IT PCB Team for all Pouchen Myanmar Adidas factory users.</p>
+          <p data-i18n="about.orgDesc">Internal systems catalog maintained by the MM-IT PCB Team. This portal serves as a unified directory covering systems developed &amp; maintained by our team, as well as enterprise systems across Myanmar factory networks maintained by other plant teams.</p>
         </article>
 
         <article class="about-card">
           <h2 data-i18n="about.contact">Contacts</h2>
           <ul class="contact-list">
             <li>
-              <span data-i18n="about.developer">Developed by</span>
+              <span data-i18n="about.developer">Web App Developed &amp; Maintained by</span>
               <a href="mailto:ting.hah@pouchen.com.mm">ting.hah@pouchen.com.mm</a>
             </li>
             <li>
@@ -343,6 +357,13 @@
         <article class="about-card">
           <h2 data-i18n="about.technical">Technical notes</h2>
           <p data-i18n="about.techDesc">Static site hosted on internal GitLab Pages — no login, no cookies, no external requests. Preferences (language &amp; theme) are stored only in your browser.</p>
+          <div class="about-repo-box" style="margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border);">
+            <p style="font-size: 0.88rem; margin-bottom: 4px;"><strong data-i18n="about.gitRepo">Source Code (Internal GitLab)</strong>:</p>
+            <a href="https://pcggit.pouchen.com/pmait/link_portal" target="_blank" rel="noopener noreferrer" class="gitlab-repo-link" style="display:inline-flex; align-items:center; gap:6px; font-size:0.88rem; font-weight:600;">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="m23.6 9.6-2.5-7.7a.8.8 0 0 0-1.5 0l-2.5 7.7H6.9L4.4 1.9a.8.8 0 0 0-1.5 0L.4 9.6a1.3 1.3 0 0 0 .5 1.5l10.5 7.6a1 1 0 0 0 1.2 0l10.5-7.6a1.3 1.3 0 0 0 .5-1.5z"/></svg>
+              https://pcggit.pouchen.com/pmait/link_portal
+            </a>
+          </div>
         </article>
       </div>
     </section>

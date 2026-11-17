@@ -181,7 +181,8 @@
       ],
       "status": "active",
       "icon": "assets/icons/sap.png",
-      "addedAt": "2026-01-10"
+      "addedAt": "2026-01-10",
+      "handledBy": "ting.hah"
     },
     {
       "id": "sap-erp-qas",
@@ -203,7 +204,8 @@
       ],
       "status": "active",
       "icon": "assets/icons/sap.png",
-      "addedAt": "2026-01-10"
+      "addedAt": "2026-01-10",
+      "handledBy": "ting.hah"
     },
     {
       "id": "mes-shoeworks",
@@ -226,7 +228,8 @@
       ],
       "status": "active",
       "icon": "assets/icons/mes.png",
-      "addedAt": "2026-01-12"
+      "addedAt": "2026-01-12",
+      "handledBy": "kyaw.mes"
     },
     {
       "id": "spc-quality",
@@ -250,7 +253,8 @@
       ],
       "status": "active",
       "icon": "assets/icons/spc.png",
-      "addedAt": "2026-01-15"
+      "addedAt": "2026-01-15",
+      "handledBy": "su.qa"
     },
     {
       "id": "wms-raw",
@@ -273,7 +277,8 @@
       ],
       "status": "active",
       "icon": "assets/icons/wms.png",
-      "addedAt": "2026-01-18"
+      "addedAt": "2026-01-18",
+      "handledBy": "zaw.wms"
     },
     {
       "id": "wms-fg",
@@ -295,7 +300,8 @@
       ],
       "status": "active",
       "icon": "assets/icons/wms.png",
-      "addedAt": "2026-01-20"
+      "addedAt": "2026-01-20",
+      "handledBy": "zaw.wms"
     },
     {
       "id": "hr-portal",
@@ -318,7 +324,8 @@
       ],
       "status": "active",
       "icon": "assets/icons/hr.png",
-      "addedAt": "2026-01-25"
+      "addedAt": "2026-01-25",
+      "handledBy": "ting.hah"
     },
     {
       "id": "bi-dashboard",
@@ -340,7 +347,8 @@
       ],
       "status": "active",
       "icon": "assets/icons/bi.png",
-      "addedAt": "2026-02-01"
+      "addedAt": "2026-02-01",
+      "handledBy": "ting.hah"
     },
     {
       "id": "bpm-eform",
@@ -363,7 +371,8 @@
       ],
       "status": "active",
       "icon": "collaboration",
-      "addedAt": "2026-02-05"
+      "addedAt": "2026-02-05",
+      "handledBy": "ting.hah"
     },
     {
       "id": "it-servicedesk",
@@ -385,7 +394,8 @@
       ],
       "status": "active",
       "icon": "assets/icons/it.png",
-      "addedAt": "2026-02-10"
+      "addedAt": "2026-02-10",
+      "handledBy": "thura.net"
     },
     {
       "id": "ffc-compliance",
@@ -408,7 +418,8 @@
       ],
       "status": "active",
       "icon": "compliance",
-      "addedAt": "2026-02-12"
+      "addedAt": "2026-02-12",
+      "handledBy": "su.qa"
     },
     {
       "id": "tpm-maintenance",
@@ -431,7 +442,8 @@
       ],
       "status": "active",
       "icon": "assets/icons/tpm.png",
-      "addedAt": "2026-02-15"
+      "addedAt": "2026-02-15",
+      "handledBy": "kyaw.mes"
     },
     {
       "id": "zabbix-monitor",
@@ -453,7 +465,8 @@
       ],
       "status": "active",
       "icon": "infrastructure",
-      "addedAt": "2026-02-18"
+      "addedAt": "2026-02-18",
+      "handledBy": "thura.net"
     },
     {
       "id": "mes-qas",
@@ -477,7 +490,100 @@
       ],
       "status": "beta",
       "icon": "assets/icons/mes.png",
-      "addedAt": "2026-02-20"
+      "addedAt": "2026-02-20",
+      "handledBy": "kyaw.mes"
+    }
+  ],
+  "gitlabRepo": "https://pcggit.pouchen.com/pmait/link_portal",
+  "team": [
+    {
+      "id": "ting.hah",
+      "name": "Htet Aung Hlaing (Ting)",
+      "role": {
+        "en": "ERP & Systems Development Specialist",
+        "my": "ERP နှင့် စနစ်များ ရေးဆွဲတီထွင်သူ အထူးပြု",
+        "zh-TW": "ERP 與系統開發資深工程師"
+      },
+      "email": "ting.hah@pouchen.com.mm",
+      "extension": "Ext. 8-117-2093",
+      "plant": "Factory B150 / B160",
+      "avatar": "assets/icons/it.png",
+      "systems": [
+        "sap-erp-prd",
+        "sap-erp-qas",
+        "bpm-eform",
+        "bi-dashboard",
+        "hr-portal"
+      ]
+    },
+    {
+      "id": "kyaw.mes",
+      "name": "Kyaw Zin Oo",
+      "role": {
+        "en": "MES & Automation Engineer",
+        "my": "MES နှင့် ထုတ်လုပ်မှု အလိုအလျောက်စနစ် အင်ဂျင်နီယာ",
+        "zh-TW": "MES 製造執行與產線自動化工程師"
+      },
+      "email": "kyaw.zo@pouchen.com.mm",
+      "extension": "Ext. 8-117-2094",
+      "plant": "Factory B150 / B160",
+      "avatar": "assets/icons/mes.png",
+      "systems": [
+        "mes-shoeworks",
+        "mes-qas",
+        "tpm-maintenance"
+      ]
+    },
+    {
+      "id": "thura.net",
+      "name": "Thura Aung",
+      "role": {
+        "en": "Network & Infrastructure Engineer",
+        "my": "ကွန်ရက်နှင့် အခြေခံအဆောက်အအုံ အင်ဂျင်နီယာ",
+        "zh-TW": "網路與伺服器基礎架構工程師"
+      },
+      "email": "thura.aung@pouchen.com.mm",
+      "extension": "Ext. 8-117-2095",
+      "plant": "All Factories",
+      "avatar": "assets/icons/it.png",
+      "systems": [
+        "zabbix-monitor",
+        "it-servicedesk"
+      ]
+    },
+    {
+      "id": "su.qa",
+      "name": "Su Myat Noe",
+      "role": {
+        "en": "Quality & Compliance Specialist",
+        "my": "အရည်အသွေးနှင့် စည်းမျဉ်းလိုက်နာမှုစနစ် အထူးပြု",
+        "zh-TW": "品質管制與品牌合規系統專員"
+      },
+      "email": "su.mn@pouchen.com.mm",
+      "extension": "Ext. 8-117-2096",
+      "plant": "Factory B150",
+      "avatar": "assets/icons/spc.png",
+      "systems": [
+        "spc-quality",
+        "ffc-compliance"
+      ]
+    },
+    {
+      "id": "zaw.wms",
+      "name": "Zaw Win Htut",
+      "role": {
+        "en": "Warehouse & Logistics Systems Engineer",
+        "my": "ဂိုဒေါင်နှင့် ထောက်ပံ့ပို့ဆောင်ရေးစနစ် အင်ဂျင်နီယာ",
+        "zh-TW": "倉儲與物流管理系統工程师"
+      },
+      "email": "zaw.wh@pouchen.com.mm",
+      "extension": "Ext. 8-117-2097",
+      "plant": "Factory B150 / B160",
+      "avatar": "assets/icons/wms.png",
+      "systems": [
+        "wms-raw",
+        "wms-fg"
+      ]
     }
   ]
 }

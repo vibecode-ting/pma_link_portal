@@ -307,6 +307,8 @@
     // 1. Render Grid Cards
     if (cardGridEl) {
       var gridHtml = '';
+      var teamList = window.POUCHEN_TEAM || [];
+
       filtered.forEach(function (sys) {
         var name = (sys.name && (sys.name[lang] || sys.name.en)) || sys.id;
         var desc = (sys.description && (sys.description[lang] || sys.description.en)) || '';
@@ -316,6 +318,8 @@
         var catLabel = t(catKey);
         if (catLabel === catKey) catLabel = sys.category.toUpperCase();
 
+        var handler = teamList.find(function (m) { return m.id === sys.handledBy; });
+
         gridHtml += '<article class="system-card" data-id="' + sys.id + '">';
         
         // Header: Category (larger font) & Status Badge
@@ -324,21 +328,23 @@
         gridHtml += '    <span class="badge ' + statusClass + '">' + t(statusKey) + '</span>';
         gridHtml += '  </div>';
 
-        // Hero Logo Box (Centered, 50% width & 30% height)
+        // Hero Logo Box (Centered, prominent fit)
         gridHtml += '  <div class="card-hero-icon" aria-hidden="true">' + renderSystemIcon(sys.icon) + '</div>';
 
-        // Body: Aligned inner text
+        // Body: Aligned inner text with fixed heights and hover tooltip expansion
         gridHtml += '  <div class="card-body">';
         gridHtml += '    <h2 class="card-title">';
-        gridHtml += '      <a href="' + sys.url + '" target="_blank" rel="noopener noreferrer" class="card-link">';
+        gridHtml += '      <a href="' + sys.url + '" target="_blank" rel="noopener noreferrer" class="card-link" title="' + escapeHtml(name) + '">';
         gridHtml +=          escapeHtml(name);
         gridHtml += '        <svg class="external-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"/></svg>';
         gridHtml += '      </a>';
         gridHtml += '    </h2>';
-        gridHtml += '    <p class="card-desc">' + escapeHtml(desc) + '</p>';
+        gridHtml += '    <div class="card-desc-wrap" title="' + escapeHtml(desc) + '">';
+        gridHtml += '      <p class="card-desc">' + escapeHtml(desc) + '</p>';
+        gridHtml += '    </div>';
         gridHtml += '  </div>';
 
-        // Footer: Tags area neatly aligned
+        // Footer: Neatly aligned tags row and support handler row
         gridHtml += '  <div class="card-footer">';
         gridHtml += '    <div class="card-tags">';
         (sys.tags || []).forEach(function (tagId) {
@@ -348,6 +354,20 @@
             escapeHtml(tagLabel) + '</button>';
         });
         gridHtml += '    </div>';
+
+        gridHtml += '    <div class="card-handler-row">';
+        gridHtml += '      <span class="card-handler-label">' + t('card.handledBy') + ':</span>';
+        if (handler) {
+          gridHtml += '      <a href="#/team" class="card-handler-link" title="' + escapeHtml(handler.name) + ' (' + escapeHtml(handler.extension || handler.plant) + ')">';
+          gridHtml += '        <span>👤</span> ' + escapeHtml(handler.name.split(' ')[0]) + ' <small>(' + escapeHtml((handler.extension || '').replace('Ext. ', '')) + ')</small>';
+          gridHtml += '      </a>';
+        } else {
+          gridHtml += '      <a href="#/team" class="card-handler-link" style="opacity:0.75;" title="MM-IT PCB Team">';
+          gridHtml += '        <span>👥</span> MM-IT Team';
+          gridHtml += '      </a>';
+        }
+        gridHtml += '    </div>';
+
         gridHtml += '  </div>';
         gridHtml += '</article>';
       });
@@ -368,9 +388,11 @@
       });
     }
 
-    // 2. Render Table / List View (Exact matching data)
+    // 2. Render Table / List View (Exact matching data with Support column)
     if (tableBodyEl) {
       var tableHtml = '';
+      var teamList = window.POUCHEN_TEAM || [];
+
       filtered.forEach(function (sys) {
         var name = (sys.name && (sys.name[lang] || sys.name.en)) || sys.id;
         var desc = (sys.description && (sys.description[lang] || sys.description.en)) || '';
@@ -379,6 +401,8 @@
         var catKey = 'category.' + sys.category;
         var catLabel = t(catKey);
         if (catLabel === catKey) catLabel = sys.category.toUpperCase();
+
+        var handler = teamList.find(function (m) { return m.id === sys.handledBy; });
 
         tableHtml += '<tr>';
         tableHtml += '  <td><div class="table-icon-wrap">' + renderSystemIcon(sys.icon) + '</div></td>';
@@ -389,6 +413,13 @@
         (sys.tags || []).forEach(function (tagId) {
           tableHtml += '<span class="table-tag-pill">' + escapeHtml(tagId) + '</span> ';
         });
+        tableHtml += '  </td>';
+        tableHtml += '  <td>';
+        if (handler) {
+          tableHtml += '<a href="#/team" class="table-handler-pill" title="' + escapeHtml(handler.name) + ' (' + escapeHtml(handler.extension || handler.plant) + ')">👤 ' + escapeHtml(handler.name.split(' ')[0]) + '</a>';
+        } else {
+          tableHtml += '<span style="opacity:0.6; font-size:0.78rem;">MM-IT</span>';
+        }
         tableHtml += '  </td>';
         tableHtml += '  <td><span class="badge ' + statusClass + '">' + t(statusKey) + '</span></td>';
         tableHtml += '  <td style="text-align: right;"><a href="' + sys.url + '" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">Open ↗</a></td>';
@@ -472,10 +503,77 @@
   /* Routing */
   function getActiveRoute() {
     var hash = window.location.hash || '#/gallery';
+    if (hash.indexOf('#/team') === 0) return 'team';
     if (hash.indexOf('#/feedback') === 0) return 'feedback';
     if (hash.indexOf('#/about') === 0) return 'about';
     if (hash.indexOf('#/admin') === 0) return 'admin';
     return 'gallery';
+  }
+
+  /* Render IT Team Page */
+  function renderTeamView() {
+    var teamGridEl = document.getElementById('teamGrid');
+    if (!teamGridEl) return;
+
+    var team = window.POUCHEN_TEAM || [];
+    var allSystems = window.POUCHEN_SYSTEMS || [];
+    var lang = getLocale();
+    var html = '';
+
+    team.forEach(function (member) {
+      var roleText = (member.role && (member.role[lang] || member.role.en)) || '';
+      var avatarHtml = '';
+      if (member.avatar && member.avatar.indexOf('/') !== -1) {
+        avatarHtml = '<img src="' + escapeHtml(member.avatar) + '" alt="' + escapeHtml(member.name) + '" class="team-avatar-img">';
+      } else {
+        avatarHtml = '<span class="team-avatar-fallback">👤</span>';
+      }
+
+      // Systems handled by this member
+      var handledSysList = allSystems.filter(function (s) {
+        return (member.systems || []).indexOf(s.id) !== -1 || s.handledBy === member.id;
+      });
+
+      html += '<article class="team-card">';
+      html += '  <div class="team-card-header">';
+      html += '    <div class="team-avatar-box">' + avatarHtml + '</div>';
+      html += '    <div class="team-header-info">';
+      html += '      <h2>' + escapeHtml(member.name) + '</h2>';
+      html += '      <p class="team-role">' + escapeHtml(roleText) + '</p>';
+      if (member.plant) {
+        html += '    <span class="team-plant-badge">📍 ' + escapeHtml(member.plant) + '</span>';
+      }
+      html += '    </div>';
+      html += '  </div>';
+
+      html += '  <ul class="team-contacts-list">';
+      if (member.email) {
+        html += '    <li><span>✉️ Email:</span> <a href="mailto:' + escapeHtml(member.email) + '">' + escapeHtml(member.email) + '</a></li>';
+      }
+      if (member.extension) {
+        html += '    <li><span>📞 Ext:</span> <a href="tel:' + escapeHtml(member.extension) + '">' + escapeHtml(member.extension) + '</a></li>';
+      }
+      html += '  </ul>';
+
+      html += '  <div class="team-systems-section">';
+      html += '    <div class="team-systems-label">' + t('team.handledSystems') + ' (' + handledSysList.length + '):</div>';
+      html += '    <div class="team-systems-tags">';
+      if (handledSysList.length === 0) {
+        html += '      <small style="opacity:0.6;">General Support</small>';
+      } else {
+        handledSysList.forEach(function (s) {
+          var sName = (s.name && (s.name[lang] || s.name.en)) || s.id;
+          html += '<a href="#/gallery?q=' + encodeURIComponent(s.id) + '" class="team-sys-pill" title="View ' + escapeHtml(sName) + ' in Gallery">';
+          html += '  <span>🔗</span> ' + escapeHtml(sName);
+          html += '</a>';
+        });
+      }
+      html += '    </div>';
+      html += '  </div>';
+      html += '</article>';
+    });
+
+    teamGridEl.innerHTML = html;
   }
 
   function handleRoute() {
@@ -494,6 +592,10 @@
     if (mobileNavEl) {
       mobileNavEl.hidden = true;
       if (navToggleBtn) navToggleBtn.setAttribute('aria-expanded', 'false');
+    }
+
+    if (route === 'team') {
+      renderTeamView();
     }
 
     if (route === 'admin' && window.POUCHEN_ADMIN && window.POUCHEN_ADMIN.renderStandalone) {
@@ -655,6 +757,7 @@
       renderTagTabs();
       updateGallery();
       populateFormSelects();
+      if (getActiveRoute() === 'team') renderTeamView();
     });
 
     // Dynamic data change event from Admin Hub
@@ -663,6 +766,7 @@
       renderTagTabs();
       updateGallery();
       populateFormSelects();
+      if (getActiveRoute() === 'team') renderTeamView();
     });
   }
 

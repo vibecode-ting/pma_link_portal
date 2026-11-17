@@ -287,7 +287,9 @@
 
     var categories = window.POUCHEN_CATEGORIES || [];
     var tags = window.POUCHEN_TAGS || [];
+    var team = window.POUCHEN_TEAM || [];
     var currentTags = sys ? (sys.tags || []) : [];
+    var currentHandler = sys ? (sys.handledBy || '') : '';
 
     var html =
       '<div class="admin-submodal-content">' +
@@ -331,11 +333,25 @@
 
       '    <div class="form-row">' +
       '      <label class="field">' +
-      '        <span class="field-label">System Icon (1x1 PNG path or sprite keyword)</span>' +
-      '        <input type="text" id="sysIcon" value="' + (sys ? escapeHtml(sys.icon || '') : 'assets/icons/sap.png') + '" placeholder="assets/icons/sap.png or erp">' +
-      '        <span class="field-hint">e.g. assets/icons/sap.png, assets/icons/mes.png, or erp, quality, warehouse</span>' +
+      '        <span class="field-label">System Icon (Filename auto-prefixed with assets/icons/)</span>' +
+      '        <input type="text" id="sysIcon" value="' + (sys ? escapeHtml(sys.icon || '') : 'assets/icons/sap.png') + '" placeholder="e.g. sap.png or assets/icons/sap.png">' +
+      '        <span class="field-hint">Tip: Just type filename (e.g. <code>sap.png</code>) to load from <code>assets/icons/</code></span>' +
       '      </label>' +
       '      <label class="field">' +
+      '        <span class="field-label">Support Handler (IT Team Contact)</span>' +
+      '        <select id="sysHandledBy">' +
+      '          <option value="">— Unassigned / General IT —</option>';
+    team.forEach(function (m) {
+      var sel = currentHandler === m.id ? 'selected' : '';
+      html += '<option value="' + m.id + '" ' + sel + '>' + escapeHtml(m.name) + ' (' + escapeHtml(m.extension || m.plant || '') + ')</option>';
+    });
+    html += '   </select>' +
+      '        <span class="field-hint">Team member handling maintenance &amp; user support</span>' +
+      '      </label>' +
+      '    </div>' +
+
+      '    <div class="form-row">' +
+      '      <label class="field" style="grid-column: 1 / -1;">' +
       '        <span class="field-label">Tags (Select all that apply)</span>' +
       '        <div class="admin-tags-picker">';
     tags.forEach(function (t) {
@@ -356,11 +372,11 @@
       '    </fieldset>' +
 
       '    <fieldset class="admin-fieldset">' +
-      '      <legend>Localized Description</legend>' +
+      '      <legend>Localized Description (Full View)</legend>' +
       '      <div class="form-row">' +
-      '        <label class="field"><span class="field-label">English (en)</span><textarea id="sysDescEn" rows="2">' + (sys && sys.description ? escapeHtml(sys.description.en) : '') + '</textarea></label>' +
-      '        <label class="field"><span class="field-label">Burmese (my)</span><textarea id="sysDescMy" rows="2">' + (sys && sys.description ? escapeHtml(sys.description.my) : '') + '</textarea></label>' +
-      '        <label class="field"><span class="field-label">Traditional Chinese (zh-TW)</span><textarea id="sysDescZh" rows="2">' + (sys && sys.description ? escapeHtml(sys.description['zh-TW']) : '') + '</textarea></label>' +
+      '        <label class="field"><span class="field-label">English (en)</span><textarea id="sysDescEn" rows="5" style="min-height:120px;">' + (sys && sys.description ? escapeHtml(sys.description.en) : '') + '</textarea></label>' +
+      '        <label class="field"><span class="field-label">Burmese (my)</span><textarea id="sysDescMy" rows="5" style="min-height:120px;">' + (sys && sys.description ? escapeHtml(sys.description.my) : '') + '</textarea></label>' +
+      '        <label class="field"><span class="field-label">Traditional Chinese (zh-TW)</span><textarea id="sysDescZh" rows="5" style="min-height:120px;">' + (sys && sys.description ? escapeHtml(sys.description['zh-TW']) : '') + '</textarea></label>' +
       '      </div>' +
       '    </fieldset>' +
 
@@ -384,6 +400,12 @@
       var cat = document.getElementById('sysCat').value;
       var status = document.getElementById('sysStatus').value;
       var icon = document.getElementById('sysIcon').value.trim();
+      var handledBy = document.getElementById('sysHandledBy') ? document.getElementById('sysHandledBy').value : '';
+
+      // Auto-prefix assets/icons/ if only filename is entered
+      if (icon && !icon.includes('/') && !icon.startsWith('http://') && !icon.startsWith('https://')) {
+        icon = 'assets/icons/' + icon;
+      }
 
       var chkTags = [];
       formModal.querySelectorAll('input[name="sysTagChk"]:checked').forEach(function (c) {
@@ -407,6 +429,7 @@
         tags: chkTags,
         status: status,
         icon: icon,
+        handledBy: handledBy,
         addedAt: (sys && sys.addedAt) ? sys.addedAt : new Date().toISOString().split('T')[0]
       };
 
@@ -617,7 +640,7 @@
       '    <button type="button" class="btn btn-ghost" style="color:var(--danger);" id="btnResetDefaults">↺ Reset to Original Defaults</button>' +
       '    <span id="exportResult" style="font-size:0.9rem; font-weight:600; align-self:center;"></span>' +
       '  </div>' +
-      '  <textarea id="adminJsonView" rows="12" style="font-family:var(--font-mono); font-size:0.8rem; width:100%;" readonly>' + escapeHtml(rawJson) + '</textarea>' +
+      '  <textarea id="adminJsonView" rows="18" style="font-family:var(--font-mono); font-size:0.82rem; width:100%; min-height:360px;" readonly>' + escapeHtml(rawJson) + '</textarea>' +
       '</div>';
 
     container.innerHTML = html;

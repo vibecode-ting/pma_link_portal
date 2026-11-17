@@ -44,6 +44,7 @@
     window.POUCHEN_CATEGORIES = catalogData.categories;
     window.POUCHEN_TAGS = catalogData.tags;
     window.POUCHEN_SYSTEMS = catalogData.systems;
+    window.POUCHEN_TEAM = catalogData.team || [];
     window.POUCHEN_WEBHOOK_URL = localStorage.getItem(WEBHOOK_STORAGE_KEY) || catalogData.webhookUrl;
 
     if (window.POUCHEN_CONFIG) {
