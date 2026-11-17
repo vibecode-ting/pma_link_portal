@@ -1,16 +1,16 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "updatedAt": "2026-11-17",
-  "organization": "B150 ( PMA ) | PCB IT Team",
+  "organization": "B150 ( PMA ) | PCB IT Team · F2 Software Team",
   "members": [
     {
       "id": "tinghah",
       "nickname": "Ting",
-      "name": "Htet Aung Hlaing (tinghah)",
+      "name": "Htet Aung Hlaing",
       "mobile": "+959 786579514",
       "email": "ting.hah@pouchen.com.mm",
       "extension": "Ext: 2093",
-      "plant": "B150 ( PMA ) | PCB IT Team",
+      "plant": "B150 ( PMA ) | PCB IT Team · F2 Software Team",
       "role": {
         "en": "Lead Systems & MES Specialist",
         "my": "ဦးဆောင် စနစ်များနှင့် MES အထူးပြု",
@@ -41,11 +41,11 @@
     {
       "id": "harrylihhz",
       "nickname": "Henry",
-      "name": "Hein Htet Zaw (harrylihhz)",
+      "name": "Hein Htet Zaw",
       "mobile": "+959 762112723",
       "email": "heinhtetzaw@pouchen.com.mm",
       "extension": "Ext: 2056",
-      "plant": "B150 ( PMA ) | PCB IT Team",
+      "plant": "B150 ( PMA ) | PCB IT Team · F2 Software Team",
       "role": {
         "en": "Sole MES & Integration Engineer",
         "my": "Sole MES နှင့် စနစ်ချိတ်ဆက်မှု အင်ဂျင်နီယာ",
@@ -77,11 +77,11 @@
     {
       "id": "sawdayechan",
       "nickname": "DD",
-      "name": "Saw D Aye Chan (sawdayechan)",
+      "name": "Saw D Aye Chan",
       "mobile": "+959 789685963",
       "email": "sawdayechan.sdac@pouchen.com.mm",
       "extension": "Ext: 2007",
-      "plant": "B150 ( PMA ) | PCB IT Team",
+      "plant": "B150 ( PMA ) | PCB IT Team · F2 Software Team",
       "role": {
         "en": "WMS & Quality Systems Specialist",
         "my": "ဂိုဒေါင်နှင့် အရည်အသွေးထိန်းစနစ် အထူးပြု",

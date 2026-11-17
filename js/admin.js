@@ -507,10 +507,12 @@
       var mainSysNames = (m.mainSystems || []).join(', ');
       var backupSysNames = (m.backupSystems || []).join(', ');
 
+      var cleanName = (m.name || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
+
       html += '<tr data-id="' + escapeHtml(m.id) + '">' +
         '  <td style="text-align:center;">' + avatarImg + '</td>' +
         '  <td><strong style="font-size:1.05rem; color:' + color + ';">' + escapeHtml(m.nickname || m.name) + '</strong></td>' +
-        '  <td><strong>' + escapeHtml(m.name) + '</strong><br><small><code>' + escapeHtml(m.id) + '</code></small></td>' +
+        '  <td><strong>' + escapeHtml(cleanName) + '</strong><br><small><code>(' + escapeHtml(m.id) + ')</code></small></td>' +
         '  <td>' +
         '    <small>✉️ ' + escapeHtml(m.email || '—') + '</small><br>' +
         '    <small>📞 ' + escapeHtml(m.mobile || '—') + ' ' + (m.extension ? '(' + escapeHtml(m.extension) + ')' : '') + '</small>' +
@@ -574,6 +576,7 @@
     var currentMain = member ? (member.mainSystems || []) : [];
     var currentBackup = member ? (member.backupSystems || []) : [];
     var currentLangs = member ? (member.languages || ['EN', 'MM']) : ['EN', 'MM'];
+    var currentCleanName = member ? (member.name || '').replace(/\s*\([^)]*\)\s*$/, '').trim() : '';
 
     var html =
       '<div class="admin-submodal-content" style="max-width:760px;">' +
@@ -595,8 +598,9 @@
 
       '    <div class="form-row">' +
       '      <label class="field">' +
-      '        <span class="field-label">Full Name &amp; User Account</span>' +
-      '        <input type="text" id="memName" required value="' + (member ? escapeHtml(member.name || '') : '') + '" placeholder="e.g. Htet Aung Hlaing (tinghah)">' +
+      '        <span class="field-label">Full Name (Only Full Name)</span>' +
+      '        <input type="text" id="memName" required value="' + escapeHtml(currentCleanName) + '" placeholder="e.g. Htet Aung Hlaing">' +
+      '        <span class="field-hint">Note: <code>(id)</code> is taken automatically from Member ID</span>' +
       '      </label>' +
       '      <label class="field">' +
       '        <span class="field-label">Email Address</span>' +
@@ -704,7 +708,7 @@
       e.preventDefault();
       var id = document.getElementById('memId').value.trim();
       var nickname = document.getElementById('memNickname').value.trim();
-      var name = document.getElementById('memName').value.trim();
+      var name = document.getElementById('memName').value.trim().replace(/\s*\([^)]*\)\s*$/, '').trim();
       var email = document.getElementById('memEmail').value.trim();
       var mobile = document.getElementById('memMobile').value.trim();
       var extension = document.getElementById('memExtension').value.trim();

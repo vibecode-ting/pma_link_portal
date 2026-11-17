@@ -411,9 +411,9 @@
 
         tableHtml += '<tr>';
         tableHtml += '  <td><div class="table-icon-wrap">' + renderSystemIcon(sys.icon) + '</div></td>';
-        tableHtml += '  <td><a href="' + sys.url + '" target="_blank" rel="noopener noreferrer" class="table-sys-name">' + escapeHtml(name) + '</a><br><small class="table-sys-url">' + escapeHtml(sys.url) + '</small></td>';
+        tableHtml += '  <td class="table-name-cell"><a href="' + sys.url + '" target="_blank" rel="noopener noreferrer" class="table-sys-name" title="Open ' + escapeHtml(name) + '">' + escapeHtml(name) + ' ↗</a><br><small class="table-sys-url" title="' + escapeHtml(sys.url) + '">' + escapeHtml(sys.url) + '</small></td>';
         tableHtml += '  <td><span class="card-category">' + escapeHtml(catLabel) + '</span></td>';
-        tableHtml += '  <td class="table-desc-cell">' + escapeHtml(desc) + '</td>';
+        tableHtml += '  <td class="table-desc-cell" title="' + escapeHtml(desc) + '">' + escapeHtml(desc) + '</td>';
         tableHtml += '  <td>';
         (sys.tags || []).forEach(function (tagId) {
           tableHtml += '<span class="table-tag-pill">' + escapeHtml(tagId) + '</span> ';
@@ -427,7 +427,6 @@
         }
         tableHtml += '  </td>';
         tableHtml += '  <td><span class="badge ' + statusClass + '">' + t(statusKey) + '</span></td>';
-        tableHtml += '  <td style="text-align: right;"><a href="' + sys.url + '" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">Open ↗</a></td>';
         tableHtml += '</tr>';
       });
 
@@ -536,10 +535,10 @@
 
   function getLanguageBadge(code) {
     var c = (code || '').toUpperCase();
-    if (c === 'EN') return '<span class="ocp-flag-badge">🇬🇧 EN</span>';
-    if (c === 'MM') return '<span class="ocp-flag-badge">🇲🇲 MM</span>';
-    if (c === 'TW') return '<span class="ocp-flag-badge">🇹🇼 TW</span>';
-    return '<span class="ocp-flag-badge">' + escapeHtml(code) + '</span>';
+    if (c === 'EN') return '<span class="ocp-flag-badge" title="English">🇬🇧</span>';
+    if (c === 'MM') return '<span class="ocp-flag-badge" title="Burmese (Myanmar)">🇲🇲</span>';
+    if (c === 'TW') return '<span class="ocp-flag-badge" title="Traditional Chinese (Taiwan)">🇹🇼</span>';
+    return '<span class="ocp-flag-badge" title="' + escapeHtml(code) + '">' + escapeHtml(code) + '</span>';
   }
 
   function adjustColorBrightness(hex, percent) {
@@ -600,28 +599,41 @@
       var avatarSrc = member.avatar || 'assets/icons/avatar-ting.svg';
       var flagsHtml = (member.languages || ['EN', 'MM']).map(getLanguageBadge).join(' ');
 
+      var rawName = (member.name || nickname).replace(/\s*\([^)]*\)\s*$/, '').trim();
+      var fullNameWithId = rawName + ' (' + (member.id || '') + ')';
+      var plantText = member.plant || 'B150 ( PMA ) | PCB IT Team · F2 Software Team';
+
       var mainSys = member.mainSystems || [];
       var backupSys = member.backupSystems || [];
 
-      html += '<article class="ocp-card" style="--member-theme:' + color + '; border-color:' + color + '; box-shadow: 0 4px 16px ' + color + '26;">';
+      html += '<article class="ocp-card" style="--member-theme:' + color + '; border-color:' + color + '; box-shadow: 0 3px 12px ' + color + '26;">';
       
-      // Dynamic Header with member's exact theme color
+      // Plant / Team Location at the top of each member card
+      html += '  <div class="ocp-card-plant-bar" title="' + escapeHtml(plantText) + '">';
+      html += '    <span class="plant-icon">🏢</span> <span class="plant-name">' + escapeHtml(plantText) + '</span>';
+      html += '  </div>';
+
+      // Dynamic Header with member's exact theme color, centered avatar & flags
       html += '  <div class="ocp-card-header" style="background: linear-gradient(135deg, ' + color + ' 0%, ' + darkColor + ' 100%);">';
-      html += '    <div class="ocp-avatar-box" style="border:2px solid #ffffff; box-shadow:0 4px 12px rgba(0,0,0,0.22);">';
-      html += '      <img src="' + escapeHtml(avatarSrc) + '" alt="' + escapeHtml(nickname) + '" onerror="this.src=\'assets/icons/it.png\'">';
+      html += '    <div class="ocp-avatar-wrap">';
+      html += '      <div class="ocp-avatar-box" style="border:2px solid #ffffff; box-shadow:0 3px 10px rgba(0,0,0,0.22);">';
+      html += '        <img src="' + escapeHtml(avatarSrc) + '" alt="' + escapeHtml(nickname) + '" onerror="this.src=\'assets/icons/it.png\'">';
+      html += '      </div>';
+      html += '      <div class="ocp-flags-under-avatar">' + flagsHtml + '</div>';
       html += '    </div>';
       html += '    <div class="ocp-header-main">';
-      html += '      <div class="ocp-header-top-row">';
-      html += '        <h2 class="ocp-nickname">' + escapeHtml(nickname) + '</h2>';
-      html += '        <div class="ocp-flags">' + flagsHtml + '</div>';
-      html += '      </div>';
-      html += '      <div class="ocp-fullname">👤 ' + escapeHtml(member.name || nickname) + '</div>';
-      html += '      <div class="ocp-meta-row">';
+      html += '      <h2 class="ocp-nickname">' + escapeHtml(nickname) + '</h2>';
+      html += '      <div class="ocp-fullname">👤 ' + escapeHtml(fullNameWithId) + '</div>';
+      html += '      <div class="ocp-contact-line">';
       if (member.mobile) {
-        html += '        <div class="ocp-meta-item">📞 <a href="tel:' + escapeHtml(member.mobile) + '">' + escapeHtml(member.mobile) + '</a></div>';
+        html += '        <span class="ocp-contact-item ocp-phone">📞 <a href="tel:' + escapeHtml(member.mobile) + '">' + escapeHtml(member.mobile) + '</a></span>';
       }
       if (member.email) {
-        html += '        <div class="ocp-meta-item">✉️ <a href="mailto:' + escapeHtml(member.email) + '">' + escapeHtml(member.email) + '</a> ' + (member.extension ? ' | ' + escapeHtml(member.extension) : '') + '</div>';
+        if (member.mobile) html += ' <span class="ocp-contact-sep">•</span> ';
+        html += '        <span class="ocp-contact-item ocp-email" title="' + escapeHtml(member.email) + '">✉️ <a href="mailto:' + escapeHtml(member.email) + '">' + escapeHtml(member.email) + '</a></span>';
+      }
+      if (member.extension) {
+        html += '        <span class="ocp-ext-badge">' + escapeHtml(member.extension.replace('Ext. ', 'Ext: ')) + '</span>';
       }
       html += '      </div>';
       html += '    </div>';
