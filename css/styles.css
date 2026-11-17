@@ -94,7 +94,7 @@
 }
 
 /* ==========================================================================
-   2. RESET & BASE (100% WIDTH LAYOUT)
+   2. RESET & BASE (100% WIDTH LAYOUT, NO FOOTER)
    ========================================================================== */
 
 *, *::before, *::after {
@@ -189,7 +189,7 @@ button, input, select, textarea {
 }
 
 /* ==========================================================================
-   3. SITE HEADER (100% WIDTH, 84PX HEIGHT)
+   3. SITE HEADER (WITH LOGO & CLICKABLE VERSION TAG)
    ========================================================================== */
 
 .site-header {
@@ -214,24 +214,31 @@ button, input, select, textarea {
   gap: var(--space-4);
 }
 
+.brand-wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-shrink: 0;
+}
+
 .brand {
   display: flex;
   align-items: center;
   gap: var(--space-3);
   text-decoration: none;
   color: var(--text);
-  flex-shrink: 0;
 }
 
 .brand:hover {
   text-decoration: none;
 }
 
-.brand-mark {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--accent);
+.header-logo {
+  height: 48px;
+  width: auto;
+  max-width: 220px;
+  object-fit: contain;
+  display: block;
 }
 
 .brand-text {
@@ -244,12 +251,34 @@ button, input, select, textarea {
   font-weight: 700;
   letter-spacing: -0.015em;
   color: var(--text);
+  line-height: 1.15;
 }
 
 .brand-text small {
   font-size: 0.8rem;
   color: var(--text-muted);
   font-weight: 500;
+}
+
+.version-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  border-radius: var(--radius-full);
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  user-select: none;
+}
+
+.version-badge:hover {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  border-color: var(--accent);
 }
 
 .main-nav {
@@ -409,7 +438,7 @@ button, input, select, textarea {
 }
 
 /* ==========================================================================
-   4. MAIN CONTENT & VIEWS (100% WIDTH)
+   4. MAIN CONTENT (100% WIDTH, NO EXTRA TOP DUPLICATE HEADERS)
    ========================================================================== */
 
 .site-main {
@@ -523,6 +552,13 @@ button, input, select, textarea {
   color: var(--accent-contrast);
   border-color: var(--accent);
   font-weight: 600;
+}
+
+.tag-count {
+  opacity: 0.7;
+  font-size: 0.7rem;
+  font-weight: 600;
+  margin-left: 2px;
 }
 
 .toolbar-controls {
@@ -657,6 +693,12 @@ button, input, select, textarea {
   }
 }
 
+/* Explicit hide rule to guarantee list and grid switch cleanly */
+.card-grid[hidden],
+.table-view-wrap[hidden] {
+  display: none !important;
+}
+
 .system-card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -679,12 +721,13 @@ button, input, select, textarea {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-2);
 }
 
+/* Category font: larger & bolder */
 .card-category {
-  font-size: 0.72rem;
-  font-weight: 700;
+  font-size: 0.85rem;
+  font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--accent);
@@ -718,29 +761,45 @@ button, input, select, textarea {
   color: var(--info);
 }
 
-.card-body {
-  margin-bottom: var(--space-3);
-}
-
-.card-icon-wrap {
-  width: 46px;
-  height: 46px;
+/* Card Hero Logo: ~50% width and ~30% height, centered */
+.card-hero-icon {
+  width: 100%;
+  height: 95px;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: var(--space-3);
+  margin: 10px 0 14px 0;
+  background: var(--surface-alt);
+  border-radius: var(--radius-md);
+  padding: 8px;
 }
 
 .system-icon-png {
-  width: 44px;
-  height: 44px;
+  max-width: 50%;
+  max-height: 100%;
+  width: auto;
+  height: 72px;
   object-fit: contain;
-  border-radius: var(--radius-md);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  display: block;
+}
+
+.system-icon-svg-fallback svg {
+  width: 48px;
+  height: 48px;
+  color: var(--accent);
+}
+
+/* Aligned Inner Text Area */
+.card-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  margin-bottom: var(--space-3);
+  text-align: left;
 }
 
 .card-title {
-  font-size: 1.1rem;
+  font-size: 1.12rem;
   font-weight: 700;
   margin-bottom: 6px;
   line-height: 1.35;
@@ -771,18 +830,20 @@ button, input, select, textarea {
 }
 
 .card-desc {
-  font-size: 0.85rem;
+  font-size: 0.86rem;
   color: var(--text-muted);
   line-height: 1.5;
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  min-height: 3.8em;
 }
 
 .card-footer {
   border-top: 1px solid var(--border);
   padding-top: var(--space-2);
+  margin-top: auto;
 }
 
 .card-tags {
@@ -897,84 +958,7 @@ button, input, select, textarea {
 }
 
 /* ==========================================================================
-   8. COMPACT FOOTER WITH PROMINENT LOGO (~80% HEIGHT) & 2 LINES
-   ========================================================================== */
-
-.site-footer {
-  width: 100%;
-  background: var(--surface);
-  border-top: 1px solid var(--border);
-  padding: 12px 32px;
-  margin-top: auto;
-}
-
-.footer-inner {
-  width: 100%;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-4);
-  flex-wrap: wrap;
-}
-
-.footer-left {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.footer-logo {
-  height: 48px; /* Prominent Logo */
-  width: auto;
-  object-fit: contain;
-  display: block;
-}
-
-.footer-brand-title {
-  display: flex;
-  flex-direction: column;
-}
-
-.brand-huge {
-  font-size: 1.35rem; /* Larger Font Size */
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  color: var(--text);
-  line-height: 1.1;
-}
-
-.brand-sub {
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  color: var(--text-muted);
-}
-
-.footer-right {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  text-align: right;
-}
-
-.footer-line-1 {
-  font-size: 0.88rem;
-  font-weight: 600;
-  color: var(--text);
-}
-
-.footer-line-2 {
-  font-size: 0.82rem;
-  color: var(--text-muted);
-}
-
-.footer-sep {
-  margin: 0 8px;
-  opacity: 0.4;
-}
-
-/* ==========================================================================
-   9. STANDALONE FULL-SCREEN ADMIN PORTAL
+   8. STANDALONE FULL-SCREEN ADMIN PORTAL
    ========================================================================== */
 
 .admin-standalone-wrap {
@@ -1445,13 +1429,6 @@ button, input, select, textarea {
 }
 
 @media (max-width: 900px) {
-  .footer-inner {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .footer-right {
-    text-align: left;
-  }
   .header-inner {
     padding: 0 16px;
   }

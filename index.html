@@ -27,18 +27,16 @@
   <!-- ============ HEADER ============ -->
   <header class="site-header" id="siteHeader">
     <div class="header-inner">
-      <a class="brand" href="#/gallery" aria-label="Pouchen Myanmar Adidas — Internal System Gallery">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 32 32" width="32" height="32" fill="none">
-            <rect x="2" y="2" width="28" height="28" rx="8" fill="currentColor" opacity=".14"/>
-            <path d="M9 21.5 16 8l7 13.5h-4.3L16 15.8l-2.7 5.7H9Z" fill="currentColor"/>
-          </svg>
-        </span>
-        <span class="brand-text">
-          <strong data-i18n="app.title">Internal System Gallery</strong>
-          <small data-i18n="app.org">Pouchen Myanmar Adidas · MM-IT PCB Team</small>
-        </span>
-      </a>
+      <div class="brand-wrap">
+        <a class="brand" href="#/gallery" aria-label="Pouchen Myanmar Adidas — Internal System Gallery">
+          <img src="assets/LOGO.png" alt="Pouchen Myanmar Adidas" class="header-logo">
+          <span class="brand-text">
+            <strong data-i18n="app.title">Internal System Gallery</strong>
+            <small data-i18n="app.org">Pouchen Myanmar Adidas · MM-IT PCB Team</small>
+          </span>
+        </a>
+        <span id="headerVersion" class="version-badge" title="Admin Portal (Ctrl+Alt+L)">v1.1.0</span>
+      </div>
 
       <nav class="main-nav" aria-label="Primary">
         <a href="#/gallery" class="nav-link" data-nav="gallery" data-i18n="nav.gallery">Gallery</a>
@@ -98,11 +96,6 @@
 
     <!-- ============ GALLERY VIEW ============ -->
     <section class="view" id="view-gallery" data-view="gallery">
-      <div class="view-head">
-        <h1 data-i18n="gallery.title">Internal Systems</h1>
-        <p class="view-sub" data-i18n="gallery.subtitle">All applications used across our factories — click any card to open the system.</p>
-      </div>
-
       <!-- Compact Filter & Layout Toolbar -->
       <div class="compact-toolbar" role="region" aria-label="Filters and layout">
         <div class="toolbar-filters">
@@ -361,36 +354,6 @@
       </div>
     </section>
   </main>
-
-  <!-- ============ FOOTER ============ -->
-  <footer class="site-footer">
-    <div class="footer-inner">
-      <div class="footer-left">
-        <img src="assets/Logo.png" alt="Pouchen Myanmar" class="footer-logo">
-        <div class="footer-brand-title">
-          <span class="brand-huge">POUCHEN MYANMAR</span>
-          <span class="brand-sub">ADIDAS · MM-IT PCB TEAM</span>
-        </div>
-      </div>
-      <div class="footer-right">
-        <div class="footer-line-1">
-          <strong data-i18n="app.org">Pouchen Myanmar Adidas · MM-IT PCB Team</strong>
-          <span class="footer-sep">|</span>
-          <span data-i18n="footer.tagline">Enterprise Internal System Gallery</span>
-        </div>
-        <div class="footer-line-2">
-          <span>Developed by <a href="mailto:ting.hah@pouchen.com.mm">ting.hah@pouchen.com.mm</a></span>
-          <span class="footer-sep">|</span>
-          <span>Ext. 8-117-2093</span>
-          <span class="footer-sep">|</span>
-          <a href="mailto:mpc.erp@pouchen.com.mm">mpc.erp@pouchen.com.mm</a>
-          <span class="footer-sep">|</span>
-          <span id="footerVersion" style="cursor:pointer;" title="Admin Portal (Ctrl+Alt+L)">v1.1.0</span>
-          <span id="footerCount"></span>
-        </div>
-      </div>
-    </div>
-  </footer>
 
   <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
 

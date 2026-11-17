@@ -25,7 +25,6 @@
   var resultCountEl = document.getElementById('resultCount');
   var navToggleBtn = document.getElementById('navToggle');
   var mobileNavEl = document.getElementById('mobileNav');
-  var footerCountEl = document.getElementById('footerCount');
   var btnViewGrid = document.getElementById('btnViewGrid');
   var btnViewList = document.getElementById('btnViewList');
   var densityButtons = document.querySelectorAll('.density-btn');
@@ -40,21 +39,21 @@
 
   // System SVG Fallback Sprites
   var ICONS = {
-    erp: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/><rect x="2" y="3" width="20" height="18" rx="3"/></svg>',
-    mes: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 20h20M5 20V8l5 4V8l5 4V4h4v16"/></svg>',
-    quality: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>',
-    warehouse: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m7.5 4.27 9 5.15M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>',
-    hr: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
-    reporting: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>',
-    collaboration: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
-    infrastructure: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>',
-    compliance: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
-    gear: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
-    default: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>'
+    erp: '<svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/><rect x="2" y="3" width="20" height="18" rx="3"/></svg>',
+    mes: '<svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 20h20M5 20V8l5 4V8l5 4V4h4v16"/></svg>',
+    quality: '<svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>',
+    warehouse: '<svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m7.5 4.27 9 5.15M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>',
+    hr: '<svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+    reporting: '<svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>',
+    collaboration: '<svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+    infrastructure: '<svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>',
+    compliance: '<svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
+    gear: '<svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+    default: '<svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>'
   };
 
   /**
-   * Render System Icon (Supports 1x1 PNG images and SVG sprites)
+   * Render System Icon (Hero size: centered, ~50% width & 30% height of card)
    */
   function renderSystemIcon(iconPath) {
     if (!iconPath) iconPath = 'default';
@@ -70,10 +69,12 @@
     return ICONS[iconPath] || ICONS.default;
   }
 
-  /* Render Compact Category Dropdown */
+  /* Render Compact Category Dropdown with Real Actual System Counts */
   function renderCategoryDropdown() {
     if (!categorySelectEl) return;
     var categories = window.POUCHEN_CATEGORIES || [];
+    var allSystems = window.POUCHEN_SYSTEMS || [];
+    var totalCount = allSystems.length;
     var lang = getLocale();
     var html = '';
 
@@ -83,8 +84,14 @@
       if (label === cat.key && cat.label) {
         label = cat.label[lang] || cat.label.en || cat.id;
       }
+
+      var count = 0;
       if (cat.id === 'all') {
-        label = '📂 ' + label + ' (' + (window.POUCHEN_SYSTEMS ? window.POUCHEN_SYSTEMS.length : 0) + ')';
+        count = totalCount;
+        label = '📂 ' + label + ' (' + count + ')';
+      } else {
+        count = allSystems.filter(function (s) { return s.category === cat.id; }).length;
+        label = label + ' (' + count + ')';
       }
 
       html += '<option value="' + cat.id + '" ' + (isSelected ? 'selected' : '') + '>' +
@@ -95,10 +102,11 @@
     categorySelectEl.innerHTML = html;
   }
 
-  /* Render Compact Tag Tab Filter */
+  /* Render Compact Tag Tab Filter with Real System Counts */
   function renderTagTabs() {
     if (!tagChipsEl) return;
     var tags = window.POUCHEN_TAGS || [];
+    var allSystems = window.POUCHEN_SYSTEMS || [];
     var lang = getLocale();
     var html = '';
 
@@ -109,10 +117,14 @@
         label = tag.label[lang] || tag.label.en || tag.id;
       }
 
+      var count = allSystems.filter(function (s) {
+        return (s.tags || []).indexOf(tag.id) !== -1;
+      }).length;
+
       html += '<button type="button" class="tag-tab' + (isSelected ? ' active' : '') + '" ' +
         'data-tag="' + tag.id + '" ' +
         'aria-pressed="' + (isSelected ? 'true' : 'false') + '">' +
-        escapeHtml(label) +
+        escapeHtml(label) + ' <span class="tag-count">(' + count + ')</span>' +
         '</button>';
     });
 
@@ -169,8 +181,17 @@
     }
 
     if (cardGridEl && tableViewWrapEl) {
-      cardGridEl.hidden = currentViewMode === 'list';
-      tableViewWrapEl.hidden = currentViewMode !== 'list';
+      if (currentViewMode === 'list') {
+        cardGridEl.hidden = true;
+        cardGridEl.style.display = 'none';
+        tableViewWrapEl.hidden = false;
+        tableViewWrapEl.style.display = 'block';
+      } else {
+        cardGridEl.hidden = false;
+        cardGridEl.style.display = 'grid';
+        tableViewWrapEl.hidden = true;
+        tableViewWrapEl.style.display = 'none';
+      }
     }
 
     updateGallery();
@@ -226,6 +247,7 @@
   /* Render Gallery (Grid and Table Views) */
   function updateGallery() {
     var filtered = getFilteredSystems();
+    var allSystems = window.POUCHEN_SYSTEMS || [];
     var lang = getLocale();
     var hasFilters = activeCategory !== 'all' || activeTags.size > 0 || searchQuery.trim() !== '';
 
@@ -233,31 +255,57 @@
       clearFiltersBtn.hidden = !hasFilters;
     }
 
-    // Update Result Counter
+    // Update Result Counter with accurate actual counts
     if (resultCountEl) {
-      if (filtered.length === 1) {
-        resultCountEl.textContent = t('gallery.results_single');
+      if (hasFilters) {
+        resultCountEl.textContent = filtered.length + ' / ' + allSystems.length + ' systems';
       } else {
-        resultCountEl.textContent = t('gallery.results', { count: filtered.length });
+        resultCountEl.textContent = allSystems.length + ' systems total';
       }
     }
 
     // Toggle Empty State
     if (emptyStateEl) {
       if (filtered.length === 0) {
-        if (cardGridEl) cardGridEl.innerHTML = '';
+        if (cardGridEl) {
+          cardGridEl.innerHTML = '';
+          cardGridEl.style.display = 'none';
+        }
         if (tableBodyEl) tableBodyEl.innerHTML = '';
+        if (tableViewWrapEl) {
+          tableViewWrapEl.hidden = true;
+          tableViewWrapEl.style.display = 'none';
+        }
         emptyStateEl.hidden = false;
-        if (tableViewWrapEl) tableViewWrapEl.hidden = true;
         return;
       } else {
         emptyStateEl.hidden = true;
-        if (tableViewWrapEl) tableViewWrapEl.hidden = currentViewMode !== 'list';
+      }
+    }
+
+    // Ensure display states match current view mode
+    if (currentViewMode === 'list') {
+      if (cardGridEl) {
+        cardGridEl.hidden = true;
+        cardGridEl.style.display = 'none';
+      }
+      if (tableViewWrapEl) {
+        tableViewWrapEl.hidden = false;
+        tableViewWrapEl.style.display = 'block';
+      }
+    } else {
+      if (cardGridEl) {
+        cardGridEl.hidden = false;
+        cardGridEl.style.display = 'grid';
+      }
+      if (tableViewWrapEl) {
+        tableViewWrapEl.hidden = true;
+        tableViewWrapEl.style.display = 'none';
       }
     }
 
     // 1. Render Grid Cards
-    if (cardGridEl && currentViewMode === 'grid') {
+    if (cardGridEl) {
       var gridHtml = '';
       filtered.forEach(function (sys) {
         var name = (sys.name && (sys.name[lang] || sys.name.en)) || sys.id;
@@ -269,13 +317,18 @@
         if (catLabel === catKey) catLabel = sys.category.toUpperCase();
 
         gridHtml += '<article class="system-card" data-id="' + sys.id + '">';
+        
+        // Header: Category (larger font) & Status Badge
         gridHtml += '  <div class="card-header">';
         gridHtml += '    <span class="card-category">' + escapeHtml(catLabel) + '</span>';
         gridHtml += '    <span class="badge ' + statusClass + '">' + t(statusKey) + '</span>';
         gridHtml += '  </div>';
 
+        // Hero Logo Box (Centered, 50% width & 30% height)
+        gridHtml += '  <div class="card-hero-icon" aria-hidden="true">' + renderSystemIcon(sys.icon) + '</div>';
+
+        // Body: Aligned inner text
         gridHtml += '  <div class="card-body">';
-        gridHtml += '    <div class="card-icon-wrap" aria-hidden="true">' + renderSystemIcon(sys.icon) + '</div>';
         gridHtml += '    <h2 class="card-title">';
         gridHtml += '      <a href="' + sys.url + '" target="_blank" rel="noopener noreferrer" class="card-link">';
         gridHtml +=          escapeHtml(name);
@@ -285,6 +338,7 @@
         gridHtml += '    <p class="card-desc">' + escapeHtml(desc) + '</p>';
         gridHtml += '  </div>';
 
+        // Footer: Tags area neatly aligned
         gridHtml += '  <div class="card-footer">';
         gridHtml += '    <div class="card-tags">';
         (sys.tags || []).forEach(function (tagId) {
@@ -314,8 +368,8 @@
       });
     }
 
-    // 2. Render Table / List View
-    if (tableBodyEl && currentViewMode === 'list') {
+    // 2. Render Table / List View (Exact matching data)
+    if (tableBodyEl) {
       var tableHtml = '';
       filtered.forEach(function (sys) {
         var name = (sys.name && (sys.name[lang] || sys.name.en)) || sys.id;
@@ -342,10 +396,6 @@
       });
 
       tableBodyEl.innerHTML = tableHtml;
-    }
-
-    if (footerCountEl && window.POUCHEN_SYSTEMS) {
-      footerCountEl.textContent = window.POUCHEN_SYSTEMS.length + ' systems';
     }
   }
 
@@ -501,7 +551,7 @@
       if (savedView) currentViewMode = savedView;
     } catch (e) {}
 
-    // 1. Ensure dynamic data is loaded
+    // Ensure dynamic data is loaded
     var dataPromise = (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.loadData)
       ? window.POUCHEN_DATA_MANAGER.loadData()
       : Promise.resolve();
@@ -515,10 +565,6 @@
       updateGallery();
       populateFormSelects();
       handleRoute();
-
-      if (footerCountEl && window.POUCHEN_SYSTEMS) {
-        footerCountEl.textContent = window.POUCHEN_SYSTEMS.length + ' systems';
-      }
     });
 
     // Category dropdown event

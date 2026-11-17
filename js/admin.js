@@ -670,18 +670,22 @@
       }
     });
 
-    // Footer version click trigger
-    var footerVer = document.getElementById('footerVersion');
-    if (footerVer) {
-      footerVer.addEventListener('click', function () {
-        if (isAuthenticated()) {
-          window.location.hash = '#/admin';
-          renderStandalone();
-        } else {
-          openLoginModal();
-        }
-      });
+    // Header/Footer version click trigger
+    function bindVersionClick(id) {
+      var el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('click', function () {
+          if (isAuthenticated()) {
+            window.location.hash = '#/admin';
+            renderStandalone();
+          } else {
+            openLoginModal();
+          }
+        });
+      }
     }
+    bindVersionClick('headerVersion');
+    bindVersionClick('footerVersion');
 
     // Check if on #/admin hash
     if (window.location.hash === '#/admin') {
