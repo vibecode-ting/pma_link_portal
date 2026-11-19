@@ -348,6 +348,13 @@
         var statusClass = 'badge-' + (sys.status || 'active');
 
         var handler = teamList.find(function (m) { return m.id === sys.handledBy; });
+        var backupHandlers = [];
+        if (Array.isArray(sys.backupHandledBy)) {
+          sys.backupHandledBy.forEach(function (bId) {
+            var bMem = teamList.find(function (m) { return m.id === bId; });
+            if (bMem && (!handler || bMem.id !== handler.id)) backupHandlers.push(bMem);
+          });
+        }
 
         // Clean truncated URL display
         var displayUrl = (sys.url || '').replace(/^https?:\/\//, '').replace(/\/$/, '');
@@ -382,24 +389,35 @@
         gridHtml += '      <span class="card-url-text" title="' + escapeHtml(sys.url) + '">' + escapeHtml(displayUrl) + '</span>';
         gridHtml += '    </div>';
 
-        // Support Member: ONLY rendered if assigned!
-        if (handler) {
-          var handlerName = handler.nickname || handler.name.split(' ')[0];
-          var handlerExt = handler.extension ? handler.extension.replace('Ext. ', '') : '';
+        // Support Member: Clearly identifies Lead & Backup handlers with clickable directory links
+        if (handler || backupHandlers.length > 0) {
           gridHtml += '    <div class="card-handler-row">';
-          gridHtml += '      <a href="#/team" class="card-handler-chip" data-handler-id="' + escapeHtml(handler.id) + '" title="Support: ' + escapeHtml(handler.name) + (handlerExt ? ' (Ext. ' + escapeHtml(handlerExt) + ')' : '') + '" onclick="event.stopPropagation(); window.location.hash=\'#/team\';">';
-          gridHtml += '        <span class="chip-avatar">👤</span>';
-          gridHtml += '        <span class="chip-name">' + escapeHtml(handlerName) + '</span>';
-          if (handlerExt) {
-            gridHtml += '        <span class="chip-ext">(' + escapeHtml(handlerExt) + ')</span>';
+          if (handler) {
+            var handlerName = handler.nickname || handler.name.split(' ')[0];
+            var handlerExt = handler.extension ? handler.extension.replace('Ext. ', '').replace('Ext: ', '') : '';
+            gridHtml += '      <a href="#/team?member=' + encodeURIComponent(handler.id) + '" class="card-handler-chip lead" data-handler-id="' + escapeHtml(handler.id) + '" title="Lead Support: ' + escapeHtml(handler.name) + (handlerExt ? ' (Ext: ' + escapeHtml(handlerExt) + ')' : '') + '" onclick="event.stopPropagation(); window.location.hash=\'#/team?member=' + encodeURIComponent(handler.id) + '\';">';
+            gridHtml += '        <span class="chip-avatar">👤</span>';
+            gridHtml += '        <span class="chip-name">' + escapeHtml(handlerName) + '</span>';
+            if (handlerExt) {
+              gridHtml += '        <span class="chip-ext">(' + escapeHtml(handlerExt) + ')</span>';
+            }
+            gridHtml += '      </a>';
           }
-          gridHtml += '      </a>';
+          if (backupHandlers.length > 0) {
+            backupHandlers.forEach(function (bMem) {
+              var bName = bMem.nickname || bMem.name.split(' ')[0];
+              gridHtml += '      <a href="#/team?member=' + encodeURIComponent(bMem.id) + '" class="card-handler-chip backup" data-handler-id="' + escapeHtml(bMem.id) + '" title="Backup Support: ' + escapeHtml(bMem.name) + '" onclick="event.stopPropagation(); window.location.hash=\'#/team?member=' + encodeURIComponent(bMem.id) + '\';">';
+              gridHtml += '        <span class="chip-avatar">👥</span>';
+              gridHtml += '        <span class="chip-name">' + escapeHtml(bName) + '</span>';
+              gridHtml += '      </a>';
+            });
+          }
           gridHtml += '    </div>';
         }
 
         gridHtml += '  </div>';
 
-        // 4. HOVER OVERLAY: Full description, Category, Tags, and clickable Support link
+        // 4. HOVER OVERLAY: Full description, Category, Tags, and clickable Support link(s)
         gridHtml += '  <div class="card-hover-overlay" aria-hidden="true">';
         gridHtml += '    <div class="hover-head">';
         gridHtml += '      <span class="hover-category">' + escapeHtml(catLabel) + '</span>';
@@ -407,10 +425,20 @@
         gridHtml += '    </div>';
         gridHtml += '    <p class="hover-desc">' + escapeHtml(desc || 'No detailed description available.') + '</p>';
         gridHtml += '    <div class="hover-footer">';
-        if (handler) {
-          gridHtml += '      <a href="#/team" class="hover-support-link" onclick="event.stopPropagation(); window.location.hash=\'#/team\';" title="View ' + escapeHtml(handler.name) + ' in IT Team">';
-          gridHtml += '        👤 Support: <strong>' + escapeHtml(handler.name) + '</strong>' + (handler.extension ? ' <small>(' + escapeHtml(handler.extension) + ')</small>' : '') + ' ↗';
-          gridHtml += '      </a>';
+        if (handler || backupHandlers.length > 0) {
+          gridHtml += '      <div class="hover-support-group">';
+          if (handler) {
+            gridHtml += '        <a href="#/team?member=' + encodeURIComponent(handler.id) + '" class="hover-support-link lead" onclick="event.stopPropagation(); window.location.hash=\'#/team?member=' + encodeURIComponent(handler.id) + '\';" title="View ' + escapeHtml(handler.name) + ' in IT Team">';
+            gridHtml += '          👤 Support: <strong>' + escapeHtml(handler.name) + '</strong>' + (handler.extension ? ' <small>(' + escapeHtml(handler.extension) + ')</small>' : '') + ' ↗';
+            gridHtml += '        </a>';
+          }
+          if (backupHandlers.length > 0) {
+            var bLinks = backupHandlers.map(function (b) {
+              return '<a href="#/team?member=' + encodeURIComponent(b.id) + '" class="hover-backup-link" onclick="event.stopPropagation(); window.location.hash=\'#/team?member=' + encodeURIComponent(b.id) + '\';" title="View ' + escapeHtml(b.name) + ' in IT Team">' + escapeHtml(b.nickname || b.name) + ' ↗</a>';
+            }).join(' ');
+            gridHtml += '        <div class="hover-backup-row"><span class="hover-backup-label">👥 Backup:</span> ' + bLinks + '</div>';
+          }
+          gridHtml += '      </div>';
         }
         gridHtml += '      <div class="hover-hint">';
         gridHtml += '        <span>Open</span>';
@@ -427,7 +455,7 @@
       // Card click → open URL (with strict isolation for Support chip & tags)
       cardGridEl.querySelectorAll('.system-card').forEach(function (card) {
         card.addEventListener('click', function (e) {
-          if (e.target.closest('.card-tag-pill') || e.target.closest('.card-handler-chip') || e.target.closest('.hover-support-link') || e.target.closest('a')) {
+          if (e.target.closest('.card-tag-pill') || e.target.closest('.card-handler-chip') || e.target.closest('.hover-support-link') || e.target.closest('.hover-backup-link') || e.target.closest('a')) {
             return;
           }
           var url = this.getAttribute('data-url');
@@ -484,8 +512,17 @@
         });
         tableHtml += '  </td>';
         tableHtml += '  <td>';
+        var tablePills = [];
         if (handler) {
-          tableHtml += '<a href="#/team" class="table-handler-pill" title="Support: ' + escapeHtml(handler.name) + '" onclick="event.stopPropagation(); window.location.hash=\'#/team\';">👤 ' + escapeHtml(handler.name.split(' ')[0]) + '</a>';
+          tablePills.push('<a href="#/team?member=' + encodeURIComponent(handler.id) + '" class="table-handler-pill lead" title="Lead Support: ' + escapeHtml(handler.name) + '" onclick="event.stopPropagation(); window.location.hash=\'#/team?member=' + encodeURIComponent(handler.id) + '\';">👤 ' + escapeHtml(handler.nickname || handler.name.split(' ')[0]) + '</a>');
+        }
+        if (backupHandlers.length > 0) {
+          backupHandlers.forEach(function (bMem) {
+            tablePills.push('<a href="#/team?member=' + encodeURIComponent(bMem.id) + '" class="table-handler-pill backup" title="Backup Support: ' + escapeHtml(bMem.name) + '" onclick="event.stopPropagation(); window.location.hash=\'#/team?member=' + encodeURIComponent(bMem.id) + '\';">👥 ' + escapeHtml(bMem.nickname || bMem.name.split(' ')[0]) + '</a>');
+          });
+        }
+        if (tablePills.length > 0) {
+          tableHtml += '<div class="table-handlers-wrap">' + tablePills.join(' ') + '</div>';
         } else {
           tableHtml += '<span style="opacity:0.4; font-size:0.78rem;">—</span>';
         }
@@ -572,15 +609,117 @@
     }
   }
 
-  /* Routing (Cleanly handles query strings) */
+  /* Routing (Cleanly handles query strings & direct URLs) */
   function getActiveRoute() {
+    var searchParams = new URLSearchParams(window.location.search);
+    if (searchParams.has('member') || searchParams.get('route') === 'team') return 'team';
+    if (window.location.pathname.indexOf('/team') !== -1) return 'team';
+
     var rawHash = window.location.hash || '#/gallery';
     var hash = rawHash.split('?')[0];
-    if (hash.indexOf('#/team') === 0) return 'team';
-    if (hash.indexOf('#/feedback') === 0) return 'feedback';
-    if (hash.indexOf('#/about') === 0) return 'about';
-    if (hash.indexOf('#/admin') === 0) return 'admin';
+    if (hash.indexOf('#/team') === 0 || hash.indexOf('#team') === 0) return 'team';
+    if (hash.indexOf('#/feedback') === 0 || hash.indexOf('#feedback') === 0) return 'feedback';
+    if (hash.indexOf('#/about') === 0 || hash.indexOf('#about') === 0) return 'about';
+    if (hash.indexOf('#/admin') === 0 || hash.indexOf('#admin') === 0) return 'admin';
     return 'gallery';
+  }
+
+  function getTeamMemberParam() {
+    var rawHash = window.location.hash || '';
+    var qIndex = rawHash.indexOf('?');
+    if (qIndex !== -1) {
+      var hashParams = new URLSearchParams(rawHash.slice(qIndex + 1));
+      var m = hashParams.get('member');
+      if (m) return m.trim();
+      var q = hashParams.get('q');
+      if (q) return q.trim();
+    }
+    var searchParams = new URLSearchParams(window.location.search);
+    var sm = searchParams.get('member');
+    if (sm) return sm.trim();
+    var sq = searchParams.get('q');
+    if (sq) return sq.trim();
+    return '';
+  }
+
+  /* Smart Member Finder Matcher */
+  function matchMember(member, query) {
+    if (!query) return true;
+    var q = query.trim().toLowerCase();
+    if (!q) return true;
+
+    // 1. Employee ID / User ID / SSO (exact or partial)
+    var id = (member.id || '').toLowerCase();
+    if (id === q || id.indexOf(q) !== -1) return true;
+
+    // 2. Name & Nickname
+    var name = (member.name || '').toLowerCase();
+    var nickname = (member.nickname || '').toLowerCase();
+    if (name.indexOf(q) !== -1 || nickname.indexOf(q) !== -1) return true;
+
+    // 3. Email & SSO prefix
+    var email = (member.email || '').toLowerCase();
+    var emailPrefix = email.split('@')[0];
+    if (email.indexOf(q) !== -1 || emailPrefix.indexOf(q) !== -1) return true;
+
+    // 4. Phone / Mobile (digits & formatted)
+    var mobile = (member.mobile || '').toLowerCase();
+    var mobileDigits = mobile.replace(/\D/g, '');
+    var queryDigits = q.replace(/\D/g, '');
+    if (mobile.indexOf(q) !== -1) return true;
+    if (queryDigits.length >= 3 && mobileDigits.indexOf(queryDigits) !== -1) return true;
+
+    // 5. Extension (digits & formatted)
+    var ext = (member.extension || '').toLowerCase();
+    var extDigits = ext.replace(/\D/g, '');
+    if (ext.indexOf(q) !== -1) return true;
+    if (queryDigits.length >= 3 && extDigits.indexOf(queryDigits) !== -1) return true;
+
+    // 6. Role (localized & English)
+    var roleEn = (member.role && member.role.en) ? member.role.en.toLowerCase() : '';
+    var roleMy = (member.role && member.role.my) ? member.role.my.toLowerCase() : '';
+    var roleZh = (member.role && member.role['zh-TW']) ? member.role['zh-TW'].toLowerCase() : '';
+    if (roleEn.indexOf(q) !== -1 || roleMy.indexOf(q) !== -1 || roleZh.indexOf(q) !== -1) return true;
+
+    // 7. Factory / Plant
+    var plant = (member.plant || '').toLowerCase();
+    if (plant.indexOf(q) !== -1) return true;
+
+    // 8. Systems (Main & Backup)
+    var allSys = (member.mainSystems || []).concat(member.backupSystems || []);
+    if (allSys.some(function (s) { return s.toLowerCase().indexOf(q) !== -1; })) return true;
+
+    return false;
+  }
+
+  var teamSearchQuery = '';
+  var teamUrlTimer = null;
+
+  function syncTeamUrlState() {
+    clearTimeout(teamUrlTimer);
+    teamUrlTimer = setTimeout(function () {
+      var route = getActiveRoute();
+      if (route !== 'team') return;
+      var q = teamSearchQuery.trim();
+      var hash = '#/team' + (q ? '?member=' + encodeURIComponent(q) : '');
+      if (window.location.hash !== hash) {
+        history.replaceState(null, '', hash);
+      }
+    }, 250);
+  }
+
+  function clearTeamFilter() {
+    teamSearchQuery = '';
+    var input = document.getElementById('teamSearchInput');
+    if (input) input.value = '';
+    var clearBtn = document.getElementById('teamSearchClear');
+    if (clearBtn) clearBtn.hidden = true;
+    if (window.location.hash.indexOf('?') !== -1) {
+      history.pushState(null, '', '#/team');
+    } else if (new URLSearchParams(window.location.search).has('member')) {
+      history.pushState(null, '', window.location.pathname + '#/team');
+    }
+    renderTeamView();
   }
 
   function getSystemIconEmoji(name) {
@@ -681,7 +820,7 @@
     };
   }
 
-  /* Render IT Team Page */
+  /* Render IT Team Directory */
   function renderTeamView() {
     var teamGridEl = document.getElementById('teamGrid');
     if (!teamGridEl) return;
@@ -691,17 +830,72 @@
     var team = window.POUCHEN_TEAM || [];
     var allSystems = window.POUCHEN_SYSTEMS || [];
     var lang = getLocale();
+
+    // Query from URL parameter or in-page search
+    var memberParam = getTeamMemberParam();
+    var query = (teamSearchQuery || memberParam || '').trim();
+
+    // Update in-page search input & clear button
+    var teamSearchInput = document.getElementById('teamSearchInput');
+    var teamSearchClear = document.getElementById('teamSearchClear');
+    if (teamSearchInput && teamSearchInput.value !== query && document.activeElement !== teamSearchInput) {
+      teamSearchInput.value = query;
+    }
+    if (teamSearchClear) {
+      teamSearchClear.hidden = !query;
+    }
+
+    // Filter members
+    var filteredTeam = team.filter(function (m) {
+      return matchMember(m, query);
+    });
+
+    // Update filter status bar & result count
+    var teamMemberCount = document.getElementById('teamMemberCount');
+    var teamFilterPillWrap = document.getElementById('teamFilterPillWrap');
+    var teamFilteredMemberName = document.getElementById('teamFilteredMemberName');
+    var teamEmptyState = document.getElementById('teamEmptyState');
+
+    if (query) {
+      if (teamFilterPillWrap) teamFilterPillWrap.hidden = false;
+      if (teamFilteredMemberName) {
+        var exactMem = team.find(function (m) {
+          return (m.id || '').toLowerCase() === query.toLowerCase() ||
+            (m.nickname || '').toLowerCase() === query.toLowerCase();
+        });
+        teamFilteredMemberName.textContent = exactMem ? (exactMem.name + ' (' + (exactMem.nickname || exactMem.id) + ')') : query;
+      }
+      if (teamMemberCount) {
+        teamMemberCount.textContent = t('team.search.showing', { count: filteredTeam.length, total: team.length });
+      }
+    } else {
+      if (teamFilterPillWrap) teamFilterPillWrap.hidden = true;
+      if (teamMemberCount) {
+        teamMemberCount.textContent = t('team.search.allCount', { count: team.length });
+      }
+    }
+
+    if (filteredTeam.length === 0) {
+      teamGridEl.innerHTML = '';
+      teamGridEl.hidden = true;
+      if (teamEmptyState) teamEmptyState.hidden = false;
+      return;
+    }
+
+    teamGridEl.hidden = false;
+    if (teamEmptyState) teamEmptyState.hidden = true;
+
     var html = '';
 
-    team.forEach(function (member) {
+    filteredTeam.forEach(function (member) {
       var nickname = member.nickname || (member.name ? member.name.split(' ')[0] : 'Member');
       var color = member.color || '#0b6bcb';
-      var darkColor = adjustColorBrightness(color, -22);
-      var avatarSrc = member.avatar || 'assets/icons/avatar-ting.svg';
+      var colorTint = color + '15';
+      var avatarSrc = member.avatar || 'assets/icons/it.png';
       var flagsHtml = (member.languages || ['EN', 'MM']).map(getLanguageBadge).join(' ');
 
       var rawName = (member.name || nickname).replace(/\s*\([^)]*\)\s*$/, '').trim();
-      var fullNameWithId = rawName + ' (' + (member.id || '') + ')';
+      var roleText = (member.role && (member.role[lang] || member.role.en)) || '';
       var plantText = member.plant || 'B150 ( PMA ) | PCB IT Team · F2 Software Team';
 
       // Auto-sync assigned systems from systems.json
@@ -720,52 +914,9 @@
         }
       });
 
-      var backupSys = member.backupSystems || [];
+      var backupSys = (member.backupSystems || []).slice();
 
-      html += '<article class="ocp-card" style="--member-theme:' + color + '; border-color:' + color + '; box-shadow: 0 4px 20px ' + color + '22;">';
-
-      // 1. FACTORY LOCATION BANNER (Centered at Top)
-      html += '  <div class="member-factory-center" title="' + escapeHtml(plantText) + '">';
-      html += '    <span class="factory-icon">🏢</span> <span class="factory-text">' + escapeHtml(plantText) + '</span>';
-      html += '  </div>';
-
-      // 2. MEMBER PROFILE HEADER
-      html += '  <div class="ocp-card-header" style="background: linear-gradient(135deg, ' + color + ' 0%, ' + darkColor + ' 100%);">';
-
-      // Top Left: Prominent Clickable Avatar (88x88px)
-      html += '    <div class="member-avatar-box" data-avatar="' + escapeHtml(avatarSrc) + '" data-name="' + escapeHtml(nickname) + '" data-sub="' + escapeHtml(fullNameWithId + ' · ' + plantText) + '" title="Click to view full photo">';
-      html += '      <img src="' + escapeHtml(avatarSrc) + '" alt="' + escapeHtml(nickname) + '" class="member-avatar-img" onerror="this.src=\'assets/icons/it.png\'">';
-      html += '      <div class="avatar-zoom-badge">🔍</div>';
-      html += '    </div>';
-
-      // Center: Name & Detailed Contact Information
-      html += '    <div class="member-header-center">';
-      html += '      <div class="member-name-row">';
-      html += '        <h2 class="ocp-nickname">' + escapeHtml(nickname) + '</h2>';
-      html += '      </div>';
-      html += '      <div class="ocp-fullname">👤 ' + escapeHtml(fullNameWithId) + '</div>';
-      html += '      <div class="member-contact-grid">';
-      if (member.mobile) {
-        html += '        <div class="contact-pill"><span class="c-icon">📞</span> <a href="tel:' + escapeHtml(member.mobile) + '" class="c-link">' + escapeHtml(member.mobile) + '</a></div>';
-      }
-      if (member.email) {
-        html += '        <div class="contact-pill"><span class="c-icon">✉️</span> <a href="mailto:' + escapeHtml(member.email) + '" class="c-link" title="' + escapeHtml(member.email) + '">' + escapeHtml(member.email) + '</a></div>';
-      }
-      if (member.extension) {
-        html += '        <div class="contact-pill ext-pill"><span class="c-icon">⚡</span> <span class="ext-badge-text">' + escapeHtml(member.extension.replace('Ext. ', 'Ext: ')) + '</span></div>';
-      }
-      html += '      </div>';
-      html += '    </div>';
-
-      // Top Right: Flags ONLY (No text)
-      html += '    <div class="member-flags-top-right">' + flagsHtml + '</div>';
-
-      html += '  </div>';
-
-      // 3. SYSTEMS CONTENT (Main Systems & Backup Systems)
-      html += '  <div class="ocp-systems-split">';
-
-      function buildSysItemHtml(sysName) {
+      function buildSysChipHtml(sysName) {
         var foundSys = allSystems.find(function (s) {
           var nEn = (s.name && s.name.en) ? s.name.en.toLowerCase() : '';
           var nLoc = (s.name && s.name[lang]) ? s.name[lang].toLowerCase() : '';
@@ -790,44 +941,100 @@
           }
         }
 
-        return '<li>' +
-          '<a href="' + href + '"' + targetAttr + relAttr + ' class="ocp-sys-item" title="' + escapeHtml(actionTitle) + '">' +
-          '  <span class="ocp-sys-icon">' + getSystemIconEmoji(sysName) + '</span>' +
-          '  <span class="ocp-sys-name">' + escapeHtml(sysName) + '</span>' +
-          '  <small class="ocp-sys-arrow">' + badgeIcon + '</small>' +
-          '</a>' +
-          '</li>';
+        return '<a href="' + href + '"' + targetAttr + relAttr + ' class="team-sys-pill" title="' + escapeHtml(actionTitle) + '">' +
+          '<span class="sys-pill-icon">' + getSystemIconEmoji(sysName) + '</span>' +
+          '<span class="sys-pill-name">' + escapeHtml(sysName) + '</span>' +
+          '<small class="sys-pill-arrow">' + badgeIcon + '</small>' +
+          '</a>';
       }
 
-      // Left Column: Main Systems
-      html += '    <div class="ocp-sys-col">';
-      html += '      <div class="ocp-col-title main" style="border-left-color:' + color + '; color:' + color + ';">👑 ' + t('team.mainSystems') + ' (' + mainSys.length + ')</div>';
-      html += '      <ul class="ocp-sys-list">';
+      var mainSysHtml = '';
       if (mainSys.length === 0) {
-        html += '        <li style="font-size:0.75rem; color:var(--text-muted); padding:4px 8px;">— None assigned —</li>';
+        mainSysHtml = '<span class="sys-empty-note">— None assigned —</span>';
       } else {
         mainSys.forEach(function (sysName) {
-          html += buildSysItemHtml(sysName);
+          mainSysHtml += buildSysChipHtml(sysName);
         });
       }
-      html += '      </ul>';
-      html += '    </div>';
 
-      // Right Column: Backup Systems
-      html += '    <div class="ocp-sys-col">';
-      html += '      <div class="ocp-col-title backup">👥 ' + t('team.backupSystems') + ' (' + backupSys.length + ')</div>';
-      html += '      <ul class="ocp-sys-list">';
+      var backupSysHtml = '';
       if (backupSys.length === 0) {
-        html += '        <li style="font-size:0.75rem; color:var(--text-muted); padding:4px 8px;">— None assigned —</li>';
+        backupSysHtml = '<span class="sys-empty-note">— None assigned —</span>';
       } else {
         backupSys.forEach(function (sysName) {
-          html += buildSysItemHtml(sysName);
+          backupSysHtml += buildSysChipHtml(sysName);
         });
       }
-      html += '      </ul>';
+
+      html += '<article class="ocp-card team-horizontal-card" style="--member-theme:' + color + '; border-color:' + color + '; box-shadow: 0 4px 20px ' + color + '1f;" data-member-id="' + escapeHtml(member.id) + '">';
+
+      // LEFT COLUMN: Photo + Languages
+      html += '  <div class="team-card-left" style="background: linear-gradient(180deg, ' + colorTint + ' 0%, var(--surface-alt) 100%);">';
+      html += '    <div class="member-avatar-box" data-avatar="' + escapeHtml(avatarSrc) + '" data-name="' + escapeHtml(nickname) + '" data-sub="' + escapeHtml(rawName + ' (' + member.id + ') · ' + plantText) + '" title="Click to view full photo">';
+      html += '      <img src="' + escapeHtml(avatarSrc) + '" alt="' + escapeHtml(nickname) + '" class="member-avatar-img" onerror="this.src=\'assets/icons/it.png\'">';
+      html += '      <div class="avatar-zoom-badge">🔍</div>';
+      html += '    </div>';
+      html += '    <div class="member-flags-strip" title="Spoken Languages">' + flagsHtml + '</div>';
+      html += '  </div>';
+
+      // RIGHT COLUMN: Compact details, Contact Row, Systems
+      html += '  <div class="team-card-right">';
+
+      // Identity Header
+      html += '    <div class="team-identity-bar">';
+      html += '      <div class="team-name-group">';
+      html += '        <div class="team-name-row">';
+      html += '          <h2 class="team-nickname" style="color:' + color + ';">' + escapeHtml(nickname) + '</h2>';
+      html += '          <span class="team-fullname">' + escapeHtml(rawName) + '</span>';
+      html += '          <span class="team-id-chip" title="Employee ID / SSO">' + escapeHtml(member.id) + '</span>';
+      html += '        </div>';
+      html += '        <div class="team-meta-row">';
+      if (roleText) {
+        html += '          <span class="team-role-pill" style="border-color:' + color + '; color:' + color + '; background:' + colorTint + ';">' + escapeHtml(roleText) + '</span>';
+      }
+      html += '          <span class="team-plant-pill" title="' + escapeHtml(plantText) + '">';
+      html += '            <span class="plant-icon">🏢</span> <span class="plant-name">' + escapeHtml(plantText) + '</span>';
+      html += '          </span>';
+      html += '        </div>';
+      html += '      </div>';
       html += '    </div>';
 
-      html += '  </div>';
+      // One Compact Horizontal Contact Row with Icons
+      html += '    <div class="team-contact-row">';
+      var contactItems = [];
+      if (member.mobile) {
+        contactItems.push('<div class="team-contact-item"><svg class="contact-svg" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg><a href="tel:' + escapeHtml(member.mobile) + '" class="contact-link">' + escapeHtml(member.mobile) + '</a></div>');
+      }
+      if (member.email) {
+        contactItems.push('<div class="team-contact-item"><svg class="contact-svg" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg><a href="mailto:' + escapeHtml(member.email) + '" class="contact-link" title="' + escapeHtml(member.email) + '">' + escapeHtml(member.email) + '</a></div>');
+      }
+      if (member.extension) {
+        var cleanExt = member.extension.replace('Ext. ', 'Ext: ');
+        contactItems.push('<div class="team-contact-item ext-item"><svg class="contact-svg" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span class="ext-badge">' + escapeHtml(cleanExt) + '</span></div>');
+      }
+      html += contactItems.join('<span class="contact-sep" aria-hidden="true">•</span>');
+      html += '    </div>';
+
+      // Systems Section (Clearly organized Main Systems & Backup Systems)
+      html += '    <div class="team-systems-grid">';
+      html += '      <div class="team-sys-column main">';
+      html += '        <div class="team-sys-column-title" style="color:' + color + ';">';
+      html += '          <span class="sys-title-icon">👑</span>';
+      html += '          <span class="sys-title-label">' + t('team.mainSystems') + ' (' + mainSys.length + ')</span>';
+      html += '        </div>';
+      html += '        <div class="team-sys-chips-wrap">' + mainSysHtml + '</div>';
+      html += '      </div>';
+
+      html += '      <div class="team-sys-column backup">';
+      html += '        <div class="team-sys-column-title">';
+      html += '          <span class="sys-title-icon">👥</span>';
+      html += '          <span class="sys-title-label">' + t('team.backupSystems') + ' (' + backupSys.length + ')</span>';
+      html += '        </div>';
+      html += '        <div class="team-sys-chips-wrap">' + backupSysHtml + '</div>';
+      html += '      </div>';
+      html += '    </div>';
+
+      html += '  </div>'; // End team-card-right
       html += '</article>';
     });
 
@@ -898,6 +1105,10 @@
     }
 
     if (route === 'team') {
+      var memberParam = getTeamMemberParam();
+      if (memberParam) {
+        teamSearchQuery = memberParam;
+      }
       renderTeamView();
     }
 
@@ -1156,21 +1367,42 @@
     // INSTANT SEARCH IN HEADER (0ms lag!)
     if (searchInput) {
       searchInput.addEventListener('input', function () {
-        searchQuery = this.value;
-        if (searchClear) searchClear.hidden = !searchQuery;
-        // Instant in-memory filter execution
-        updateGallery();
-        // Debounced URL sync (avoids browser history throttling)
-        syncUrlState();
+        var route = getActiveRoute();
+        if (route === 'team') {
+          teamSearchQuery = this.value;
+          if (searchClear) searchClear.hidden = !this.value;
+          var tInput = document.getElementById('teamSearchInput');
+          if (tInput && tInput !== this) {
+            tInput.value = this.value;
+            var tClear = document.getElementById('teamSearchClear');
+            if (tClear) tClear.hidden = !this.value;
+          }
+          renderTeamView();
+          syncTeamUrlState();
+        } else {
+          searchQuery = this.value;
+          if (searchClear) searchClear.hidden = !searchQuery;
+          // Instant in-memory filter execution
+          updateGallery();
+          // Debounced URL sync (avoids browser history throttling)
+          syncUrlState();
+        }
       });
 
       searchInput.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') {
-          this.value = '';
-          searchQuery = '';
-          if (searchClear) searchClear.hidden = true;
-          updateGallery();
-          syncUrlState();
+          var route = getActiveRoute();
+          if (route === 'team') {
+            this.value = '';
+            if (searchClear) searchClear.hidden = true;
+            clearTeamFilter();
+          } else {
+            this.value = '';
+            searchQuery = '';
+            if (searchClear) searchClear.hidden = true;
+            updateGallery();
+            syncUrlState();
+          }
         }
       });
     }
@@ -1181,10 +1413,55 @@
           searchInput.value = '';
           searchInput.focus();
         }
-        searchQuery = '';
-        this.hidden = true;
-        updateGallery();
-        syncUrlState();
+        var route = getActiveRoute();
+        if (route === 'team') {
+          clearTeamFilter();
+        } else {
+          searchQuery = '';
+          this.hidden = true;
+          updateGallery();
+          syncUrlState();
+        }
+      });
+    }
+
+    // Smart Member Finder Search & Clear in IT Team View
+    var teamSearchInput = document.getElementById('teamSearchInput');
+    var teamSearchClear = document.getElementById('teamSearchClear');
+    var teamClearFilterBtn = document.getElementById('teamClearFilterBtn');
+    var teamEmptyClearBtn = document.getElementById('teamEmptyClearBtn');
+
+    if (teamSearchInput) {
+      teamSearchInput.addEventListener('input', function () {
+        teamSearchQuery = this.value;
+        if (teamSearchClear) teamSearchClear.hidden = !teamSearchQuery;
+        renderTeamView();
+        syncTeamUrlState();
+      });
+
+      teamSearchInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          clearTeamFilter();
+        }
+      });
+    }
+
+    if (teamSearchClear) {
+      teamSearchClear.addEventListener('click', function () {
+        clearTeamFilter();
+        if (teamSearchInput) teamSearchInput.focus();
+      });
+    }
+
+    if (teamClearFilterBtn) {
+      teamClearFilterBtn.addEventListener('click', function () {
+        clearTeamFilter();
+      });
+    }
+
+    if (teamEmptyClearBtn) {
+      teamEmptyClearBtn.addEventListener('click', function () {
+        clearTeamFilter();
       });
     }
 

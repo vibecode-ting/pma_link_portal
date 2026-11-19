@@ -333,11 +333,19 @@
         <img src="assets/LOGO.png" alt="Pouchen Myanmar Adidas" class="ocp-banner-logo">
       </div>
 
-      <!-- Team Options Toolbar: Click Mode Toggle -->
-      <div class="team-action-bar">
-        <div class="team-action-left">
-          <span class="team-action-desc" data-i18n="team.subtitle">Direct technical contacts, system ownership, and factory support handlers across all plants.</span>
+      <!-- Smart Member Finder & Action Toolbar -->
+      <div class="team-directory-toolbar">
+        <div class="team-search-box">
+          <svg class="team-search-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+          </svg>
+          <input type="search" id="teamSearchInput" class="team-search-input" autocomplete="off"
+                 data-i18n-attr="placeholder:team.search.placeholder"
+                 placeholder="Search members by name, email, ID, SSO, phone, extension…"
+                 aria-label="Search IT team members">
+          <button type="button" id="teamSearchClear" class="team-search-clear" hidden aria-label="Clear member search">✕</button>
         </div>
+
         <div class="team-action-right">
           <label class="team-toggle-label" data-i18n="team.clickMode.label">System Click Action:</label>
           <div class="team-click-toggle" id="teamClickToggle" role="group" aria-label="System click behavior">
@@ -351,8 +359,31 @@
         </div>
       </div>
 
+      <!-- Active Filter Status & Result Count Bar -->
+      <div class="team-sub-bar" id="teamSubBar">
+        <span class="team-member-count" id="teamMemberCount" role="status" aria-live="polite"></span>
+        <div class="team-filter-pill-wrap" id="teamFilterPillWrap" hidden>
+          <span class="team-filter-chip">
+            <span class="filter-chip-icon">🔍</span>
+            <span data-i18n="team.search.filterActive">Filtered by:</span>
+            <strong id="teamFilteredMemberName"></strong>
+            <button type="button" id="teamClearFilterBtn" class="team-clear-chip-btn" title="Clear filter">✕</button>
+          </span>
+        </div>
+      </div>
+
       <div class="ocp-team-grid" id="teamGrid">
         <!-- Rendered by js/app.js -->
+      </div>
+
+      <!-- Team Empty State -->
+      <div class="empty-state" id="teamEmptyState" hidden>
+        <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="17" y1="11" x2="23" y2="11"/>
+        </svg>
+        <h2 data-i18n="team.search.noResultsTitle">No team members found</h2>
+        <p data-i18n="team.search.noResultsDesc">Try searching with a different name, extension, phone, ID, or clear active filters.</p>
+        <button type="button" class="btn btn-primary" id="teamEmptyClearBtn" data-i18n="team.search.clear">Clear filter / Show all</button>
       </div>
     </section>
 
