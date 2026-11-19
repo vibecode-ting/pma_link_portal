@@ -602,12 +602,44 @@
     return '🔹';
   }
 
+  /* Crisp Inline SVG Flags (Zero Text, 100% Platform Independent) */
   function getLanguageBadge(code) {
     var c = (code || '').toUpperCase();
-    if (c === 'EN') return '<span class="ocp-flag-badge" title="English">🇬🇧</span>';
-    if (c === 'MM') return '<span class="ocp-flag-badge" title="Burmese (Myanmar)">🇲🇲</span>';
-    if (c === 'TW') return '<span class="ocp-flag-badge" title="Traditional Chinese (Taiwan)">🇹🇼</span>';
-    return '<span class="ocp-flag-badge" title="' + escapeHtml(code) + '">' + escapeHtml(code) + '</span>';
+    if (c === 'EN') {
+      return '<span class="ocp-flag-badge" title="English">' +
+        '<svg class="flag-svg" viewBox="0 0 60 30" width="24" height="15" aria-hidden="true">' +
+        '<clipPath id="uk-clip"><path d="M0 0v30h60V0z"/></clipPath>' +
+        '<g clip-path="url(#uk-clip)">' +
+        '<path d="M0 0v30h60V0z" fill="#012169"/>' +
+        '<path d="M0 0l60 30m0-30L0 30" stroke="#fff" stroke-width="6"/>' +
+        '<path d="M0 0l60 30m0-30L0 30" stroke="#C8102E" stroke-width="4"/>' +
+        '<path d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"/>' +
+        '<path d="M30 0v30M0 15h60" stroke="#C8102E" stroke-width="6"/>' +
+        '</g></svg>' +
+        '</span>';
+    }
+    if (c === 'MM') {
+      return '<span class="ocp-flag-badge" title="Burmese (Myanmar)">' +
+        '<svg class="flag-svg" viewBox="0 0 60 36" width="24" height="15" aria-hidden="true">' +
+        '<rect width="60" height="12" fill="#FECB00"/>' +
+        '<rect y="12" width="60" height="12" fill="#34B233"/>' +
+        '<rect y="24" width="60" height="12" fill="#EA2839"/>' +
+        '<polygon points="30,6 33.7,17.4 45.7,17.4 36,24.4 39.7,35.8 30,28.8 20.3,35.8 24,24.4 14.3,17.4 26.3,17.4" fill="#fff"/>' +
+        '</svg>' +
+        '</span>';
+    }
+    if (c === 'TW') {
+      return '<span class="ocp-flag-badge" title="Traditional Chinese (Taiwan)">' +
+        '<svg class="flag-svg" viewBox="0 0 60 40" width="24" height="15" aria-hidden="true">' +
+        '<rect width="60" height="40" fill="#FE0000"/>' +
+        '<rect width="30" height="20" fill="#000095"/>' +
+        '<circle cx="15" cy="10" r="4.5" fill="#fff"/>' +
+        '<circle cx="15" cy="10" r="3.7" fill="#000095"/>' +
+        '<circle cx="15" cy="10" r="3" fill="#fff"/>' +
+        '</svg>' +
+        '</span>';
+    }
+    return '';
   }
 
   function adjustColorBrightness(hex, percent) {
@@ -690,46 +722,47 @@
 
       var backupSys = member.backupSystems || [];
 
-      html += '<article class="ocp-card" style="--member-theme:' + color + '; border-color:' + color + '; box-shadow: 0 4px 18px ' + color + '22;">';
+      html += '<article class="ocp-card" style="--member-theme:' + color + '; border-color:' + color + '; box-shadow: 0 4px 20px ' + color + '22;">';
 
-      // 1. Factory Title Centered
+      // 1. FACTORY LOCATION BANNER (Centered at Top)
       html += '  <div class="member-factory-center" title="' + escapeHtml(plantText) + '">';
       html += '    <span class="factory-icon">🏢</span> <span class="factory-text">' + escapeHtml(plantText) + '</span>';
       html += '  </div>';
 
-      // 2. Member Header: Top-Left Big Avatar, Center Info, Top-Right Flags
+      // 2. MEMBER PROFILE HEADER
       html += '  <div class="ocp-card-header" style="background: linear-gradient(135deg, ' + color + ' 0%, ' + darkColor + ' 100%);">';
 
-      // Top Left Avatar (Click to preview)
+      // Top Left: Prominent Clickable Avatar (88x88px)
       html += '    <div class="member-avatar-box" data-avatar="' + escapeHtml(avatarSrc) + '" data-name="' + escapeHtml(nickname) + '" data-sub="' + escapeHtml(fullNameWithId + ' · ' + plantText) + '" title="Click to view full photo">';
       html += '      <img src="' + escapeHtml(avatarSrc) + '" alt="' + escapeHtml(nickname) + '" class="member-avatar-img" onerror="this.src=\'assets/icons/it.png\'">';
       html += '      <div class="avatar-zoom-badge">🔍</div>';
       html += '    </div>';
 
-      // Center Info
+      // Center: Name & Detailed Contact Information
       html += '    <div class="member-header-center">';
-      html += '      <h2 class="ocp-nickname">' + escapeHtml(nickname) + '</h2>';
+      html += '      <div class="member-name-row">';
+      html += '        <h2 class="ocp-nickname">' + escapeHtml(nickname) + '</h2>';
+      html += '      </div>';
       html += '      <div class="ocp-fullname">👤 ' + escapeHtml(fullNameWithId) + '</div>';
-      html += '      <div class="ocp-contact-line">';
+      html += '      <div class="member-contact-grid">';
       if (member.mobile) {
-        html += '        <span class="ocp-contact-item ocp-phone">📞 <a href="tel:' + escapeHtml(member.mobile) + '">' + escapeHtml(member.mobile) + '</a></span>';
+        html += '        <div class="contact-pill"><span class="c-icon">📞</span> <a href="tel:' + escapeHtml(member.mobile) + '" class="c-link">' + escapeHtml(member.mobile) + '</a></div>';
       }
       if (member.email) {
-        if (member.mobile) html += ' <span class="ocp-contact-sep">•</span> ';
-        html += '        <span class="ocp-contact-item ocp-email" title="' + escapeHtml(member.email) + '">✉️ <a href="mailto:' + escapeHtml(member.email) + '">' + escapeHtml(member.email) + '</a></span>';
+        html += '        <div class="contact-pill"><span class="c-icon">✉️</span> <a href="mailto:' + escapeHtml(member.email) + '" class="c-link" title="' + escapeHtml(member.email) + '">' + escapeHtml(member.email) + '</a></div>';
       }
       if (member.extension) {
-        html += '        <span class="ocp-ext-badge">' + escapeHtml(member.extension.replace('Ext. ', 'Ext: ')) + '</span>';
+        html += '        <div class="contact-pill ext-pill"><span class="c-icon">⚡</span> <span class="ext-badge-text">' + escapeHtml(member.extension.replace('Ext. ', 'Ext: ')) + '</span></div>';
       }
       html += '      </div>';
       html += '    </div>';
 
-      // Top Right Flags Only
+      // Top Right: Flags ONLY (No text)
       html += '    <div class="member-flags-top-right">' + flagsHtml + '</div>';
 
       html += '  </div>';
 
-      // 3. Systems Split
+      // 3. SYSTEMS CONTENT (Main Systems & Backup Systems)
       html += '  <div class="ocp-systems-split">';
 
       function buildSysItemHtml(sysName) {
@@ -760,8 +793,8 @@
         return '<li>' +
           '<a href="' + href + '"' + targetAttr + relAttr + ' class="ocp-sys-item" title="' + escapeHtml(actionTitle) + '">' +
           '  <span class="ocp-sys-icon">' + getSystemIconEmoji(sysName) + '</span>' +
-          '  <span style="flex:1;">' + escapeHtml(sysName) + '</span>' +
-          '  <small style="opacity:0.6; font-size:0.75rem;">' + badgeIcon + '</small>' +
+          '  <span class="ocp-sys-name">' + escapeHtml(sysName) + '</span>' +
+          '  <small class="ocp-sys-arrow">' + badgeIcon + '</small>' +
           '</a>' +
           '</li>';
       }
