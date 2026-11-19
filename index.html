@@ -125,9 +125,9 @@
 
           <!-- Density Controls (S, M, L) -->
           <div class="density-switch" id="densitySwitch" role="group" aria-label="Card sizing">
-            <button type="button" class="density-btn" data-density="s" title="Small (5-6 cols)">S</button>
-            <button type="button" class="density-btn" data-density="m" title="Medium (4 cols)">M</button>
-            <button type="button" class="density-btn active" data-density="l" title="Large (3-4 cols)">L</button>
+            <button type="button" class="density-btn" data-density="s" title="Small: 6 Cards per row">S</button>
+            <button type="button" class="density-btn" data-density="m" title="Medium: 5 Cards per row">M</button>
+            <button type="button" class="density-btn active" data-density="l" title="Large: 4 Cards per row">L</button>
           </div>
 
           <!-- Request URL Button -->
@@ -138,18 +138,14 @@
         </div>
       </div>
 
-      <!-- Filter & Search Bar (Tags on Left, Search on Right) -->
+      <!-- Filter Bar: Category Dropdown on Left, Wrapping Tag Strip on Right -->
       <div class="gallery-filter-bar">
-        <div class="gallery-tags-strip">
-          <div class="tags-tabs" id="tagChips" role="group" aria-label="Tag filter"></div>
+        <div class="filter-category-wrap">
+          <label for="categorySelect" class="filter-category-label">📂 Category:</label>
+          <select id="categorySelect" class="filter-category-select" aria-label="Filter by Category"></select>
         </div>
-
-        <div class="gallery-search-box">
-          <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
-          </svg>
-          <input type="search" id="gallerySearchInput" class="gallery-search-input" autocomplete="off" placeholder="Search apps or description…" aria-label="Search apps or description">
-          <button type="button" id="gallerySearchClear" class="search-clear" hidden aria-label="Clear search">✕</button>
+        <div class="gallery-tags-strip">
+          <div class="tags-tabs" id="tagChips" role="group" aria-label="Filter by tag"></div>
         </div>
       </div>
 
@@ -362,54 +358,79 @@
 
     <!-- ============ ABOUT VIEW ============ -->
     <section class="view" id="view-about" data-view="about" hidden>
-      <div class="view-head">
-        <h1 data-i18n="about.title">About this gallery</h1>
-        <p class="view-sub" data-i18n="about.subtitle">A single, searchable directory of the internal systems used by our team and factories.</p>
+      <div class="designer-hero-banner">
+        <div class="designer-hero-content">
+          <div class="designer-badge">Internal Enterprise Directory</div>
+          <h1 class="designer-hero-title">About Pouchen Link Portal</h1>
+          <p class="designer-hero-sub">Unified access catalog covering digital manufacturing, ERP, telemetry, and business applications across Myanmar production facilities.</p>
+        </div>
+        <img src="assets/LOGO.png" alt="Pouchen Logo" class="designer-hero-logo">
       </div>
 
-      <div class="about-grid">
-        <article class="about-card">
-          <h2 data-i18n="about.organization">Organization</h2>
-          <p class="about-org"><strong data-i18n="app.org">Pouchen Myanmar Adidas · MM-IT PCB Team</strong></p>
-          <p data-i18n="about.orgDesc">Internal systems catalog maintained by the MM-IT PCB Team. This portal serves as a unified directory covering systems developed &amp; maintained by our team, as well as enterprise systems across Myanmar factory networks maintained by other plant teams.</p>
+      <div class="about-modern-grid">
+        <!-- Card 1: Organization -->
+        <article class="modern-card org-card">
+          <div class="modern-card-icon">🏢</div>
+          <div class="modern-card-body">
+            <h2>Organization &amp; Coverage</h2>
+            <p class="modern-card-highlight">Pouchen Myanmar Adidas · MM-IT PCB Team</p>
+            <p>Unified internal systems directory managed by the IT software &amp; automation team. Encompasses factory production systems (MES, MPS, Nesting, QAS), enterprise ERP, real-time reporting dashboards, and infrastructure management across all plants.</p>
+            <div class="modern-tags-row">
+              <span class="m-tag">B150 Plant</span>
+              <span class="m-tag">B160 Plant</span>
+              <span class="m-tag">F2 Software Team</span>
+              <span class="m-tag">F3 Hardware Team</span>
+            </div>
+          </div>
         </article>
 
-        <article class="about-card">
-          <h2 data-i18n="about.contact">Contacts</h2>
-          <ul class="contact-list">
-            <li>
-              <span data-i18n="about.developer">Web App Developed &amp; Maintained by</span>
-              <a href="mailto:ting.hah@pouchen.com.mm">ting.hah@pouchen.com.mm</a>
-            </li>
-            <li>
-              <span data-i18n="about.extension">Extension</span>
-              <a href="tel:8-117-2093">Ext. 8-117-2093</a>
-            </li>
-            <li>
-              <span data-i18n="about.groupEmail">Group email</span>
-              <a href="mailto:mpc.erp@pouchen.com.mm">mpc.erp@pouchen.com.mm</a>
-            </li>
-          </ul>
+        <!-- Card 2: Contacts -->
+        <article class="modern-card contact-card">
+          <div class="modern-card-icon">👤</div>
+          <div class="modern-card-body">
+            <h2>IT Contacts &amp; Support</h2>
+            <div class="contact-dev-box">
+              <div class="dev-name">Htet Aung Hlaing (Ting)</div>
+              <div class="dev-role">Web App Developer &amp; Maintainer · MM-IT PCB Team</div>
+              <div class="dev-meta">
+                <a href="mailto:ting.hah@pouchen.com.mm" class="dev-link">✉️ ting.hah@pouchen.com.mm</a>
+                <span class="dev-ext">📞 Ext: 8-117-2093 / +959 786579514</span>
+              </div>
+            </div>
+            <div class="contact-meta-row">
+              <span class="contact-meta-item">👥 Group: <a href="mailto:mpc.erp@pouchen.com.mm">mpc.erp@pouchen.com.mm</a></span>
+              <span class="contact-meta-item">📍 Location: F2 Software Office</span>
+            </div>
+          </div>
         </article>
 
-        <article class="about-card">
-          <h2 data-i18n="about.howTo">How it works</h2>
-          <ol class="about-steps">
-            <li data-i18n="about.step1">Search or filter systems by category and tags (Factory B150 / B160, PRD, QAS …).</li>
-            <li data-i18n="about.step2">Click a card to open the system in a new tab.</li>
-            <li data-i18n="about.step3">Use the Feedback tab to report issues or propose new systems.</li>
-          </ol>
+        <!-- Card 3: Architecture & Security -->
+        <article class="modern-card tech-card">
+          <div class="modern-card-icon">⚡</div>
+          <div class="modern-card-body">
+            <h2>Technical Architecture</h2>
+            <p>100% Client-side static single-page application with zero external cookie tracking or server-side session dependencies. Instant load, localized offline persistence, and automated GitLab CI/CD auto-deployment pipeline.</p>
+            <ul class="modern-features-list">
+              <li>⚡ Sub-millisecond instant search and multi-tag filtering</li>
+              <li>🛡️ Encrypted Teams Webhook &amp; Telegram Bot push alerts</li>
+              <li>📱 Responsive cross-device UI with dark/light theme persistence</li>
+            </ul>
+          </div>
         </article>
 
-        <article class="about-card">
-          <h2 data-i18n="about.technical">Technical notes</h2>
-          <p data-i18n="about.techDesc">Static site hosted on internal GitLab Pages — no login, no cookies, no external requests. Preferences (language &amp; theme) are stored only in your browser.</p>
-          <div class="about-repo-box" style="margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border);">
-            <p style="font-size: 0.88rem; margin-bottom: 4px;"><strong data-i18n="about.gitRepo">Source Code (Internal GitLab)</strong>:</p>
-            <a href="https://pcggit.pouchen.com/pmait/link_portal" target="_blank" rel="noopener noreferrer" class="gitlab-repo-link" style="display:inline-flex; align-items:center; gap:6px; font-size:0.88rem; font-weight:600;">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="m23.6 9.6-2.5-7.7a.8.8 0 0 0-1.5 0l-2.5 7.7H6.9L4.4 1.9a.8.8 0 0 0-1.5 0L.4 9.6a1.3 1.3 0 0 0 .5 1.5l10.5 7.6a1 1 0 0 0 1.2 0l10.5-7.6a1.3 1.3 0 0 0 .5-1.5z"/></svg>
-              https://pcggit.pouchen.com/pmait/link_portal
-            </a>
+        <!-- Card 4: GitLab Repository -->
+        <article class="modern-card gitlab-card">
+          <div class="modern-card-icon">🦊</div>
+          <div class="modern-card-body">
+            <h2>Source Code &amp; Version Control</h2>
+            <p>Hosted on Pouchen internal GitLab with automated deployment workflow. Contributions, new system configurations, and bug fixes are maintained under branch control.</p>
+            <div class="repo-action-box">
+              <a href="https://pcggit.pouchen.com/pmait/link_portal" target="_blank" rel="noopener noreferrer" class="repo-badge-btn">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="m23.6 9.6-2.5-7.7a.8.8 0 0 0-1.5 0l-2.5 7.7H6.9L4.4 1.9a.8.8 0 0 0-1.5 0L.4 9.6a1.3 1.3 0 0 0 .5 1.5l10.5 7.6a1 1 0 0 0 1.2 0l10.5-7.6a1.3 1.3 0 0 0 .5-1.5z"/></svg>
+                <span>pcggit.pouchen.com/pmait/link_portal ↗</span>
+              </a>
+              <span class="repo-branch">Branch: <code>main</code> · Status: <strong>Production Active</strong></span>
+            </div>
           </div>
         </article>
       </div>
@@ -422,6 +443,23 @@
       </div>
     </section>
   </main>
+
+  
+  <!-- ============ AVATAR PREVIEW MODAL ============ -->
+  <div id="avatarPreviewModal" class="modal-backdrop" hidden aria-modal="true" role="dialog" aria-labelledby="previewMemberName">
+    <div class="modal-box avatar-preview-box">
+      <div class="modal-header">
+        <div class="preview-header-info">
+          <h2 id="previewMemberName" class="preview-title">Employee Photo</h2>
+          <p id="previewMemberSub" class="preview-sub"></p>
+        </div>
+        <button type="button" id="previewModalClose" class="modal-close" aria-label="Close">✕</button>
+      </div>
+      <div class="avatar-preview-body">
+        <img id="previewAvatarImg" src="" alt="Employee Photo" class="preview-large-img">
+      </div>
+    </div>
+  </div>
 
   <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
 

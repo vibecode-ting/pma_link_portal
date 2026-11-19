@@ -770,11 +770,15 @@
       '    <tbody>';
 
     categories.forEach(function (c) {
+      var labelEn = (c.label && c.label.en) || c.id.toUpperCase();
       html += '<tr>' +
         '  <td><code>' + escapeHtml(c.id) + '</code></td>' +
-        '  <td>' + escapeHtml(c.key) + '</td>' +
+        '  <td><strong>' + escapeHtml(labelEn) + '</strong> <small>(' + escapeHtml(c.key || '') + ')</small></td>' +
         '  <td class="admin-actions-cell">' +
-        (c.id === 'all' ? '<small>Default</small>' : '<button type="button" class="btn-sm btn-danger btn-del-cat" data-id="' + c.id + '">Delete</button>') +
+        (c.id === 'all'
+          ? '<small style="opacity:0.6;">System Default</small>'
+          : '<button type="button" class="btn-sm btn-edit-cat" data-id="' + c.id + '" style="margin-right:6px;">✏️ Edit</button>' +
+            '<button type="button" class="btn-sm btn-danger btn-del-cat" data-id="' + c.id + '">🗑 Delete</button>') +
         '  </td>' +
         '</tr>';
     });
@@ -786,9 +790,36 @@
       var id = prompt('Enter new Category ID (lowercase, e.g. logistics):');
       if (id) {
         id = id.toLowerCase().replace(/[^a-z0-9_-]/g, '');
-        window.POUCHEN_DATA_MANAGER.addCategory({ id: id, key: 'category.' + id });
+        var label = prompt('Enter English Name / Label for this category:', id.toUpperCase());
+        window.POUCHEN_DATA_MANAGER.addCategory({
+          id: id,
+          key: 'category.' + id,
+          label: { en: label || id.toUpperCase(), my: label || id.toUpperCase(), 'zh-TW': label || id.toUpperCase() }
+        });
         renderCategoriesTab(container);
       }
+    });
+
+    container.querySelectorAll('.btn-edit-cat').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = this.getAttribute('data-id');
+        var cat = categories.find(function (c) { return c.id === id; });
+        if (!cat) return;
+        var currentLabel = (cat.label && cat.label.en) || cat.id.toUpperCase();
+        var newLabel = prompt('Edit Category English Name:', currentLabel);
+        if (newLabel === null) return;
+        var newId = prompt('Edit Category ID (lowercase, no spaces):', cat.id);
+        if (newId === null) return;
+        newId = (newId || cat.id).toLowerCase().replace(/[^a-z0-9_-]/g, '');
+        if (!newId) return;
+
+        window.POUCHEN_DATA_MANAGER.updateCategory(id, {
+          id: newId,
+          key: 'category.' + newId,
+          label: { en: newLabel || newId.toUpperCase(), my: newLabel || newId.toUpperCase(), 'zh-TW': newLabel || newId.toUpperCase() }
+        });
+        renderCategoriesTab(container);
+      });
     });
 
     container.querySelectorAll('.btn-del-cat').forEach(function (btn) {
@@ -818,11 +849,13 @@
       '    <tbody>';
 
     tags.forEach(function (t) {
+      var labelEn = (t.label && t.label.en) || t.id.toUpperCase();
       html += '<tr>' +
         '  <td><code>' + escapeHtml(t.id) + '</code></td>' +
-        '  <td>' + escapeHtml(t.key) + '</td>' +
+        '  <td><strong>' + escapeHtml(labelEn) + '</strong> <small>(' + escapeHtml(t.key || '') + ')</small></td>' +
         '  <td class="admin-actions-cell">' +
-        '    <button type="button" class="btn-sm btn-danger btn-del-tag" data-id="' + t.id + '">Delete</button>' +
+        '    <button type="button" class="btn-sm btn-edit-tag" data-id="' + t.id + '" style="margin-right:6px;">✏️ Edit</button>' +
+        '    <button type="button" class="btn-sm btn-danger btn-del-tag" data-id="' + t.id + '">🗑 Delete</button>' +
         '  </td>' +
         '</tr>';
     });
@@ -834,9 +867,36 @@
       var id = prompt('Enter new Tag ID (lowercase, e.g. b170):');
       if (id) {
         id = id.toLowerCase().replace(/[^a-z0-9_-]/g, '');
-        window.POUCHEN_DATA_MANAGER.addTag({ id: id, key: 'tag.' + id });
+        var label = prompt('Enter English Name / Label for this tag:', id.toUpperCase());
+        window.POUCHEN_DATA_MANAGER.addTag({
+          id: id,
+          key: 'tag.' + id,
+          label: { en: label || id.toUpperCase(), my: label || id.toUpperCase(), 'zh-TW': label || id.toUpperCase() }
+        });
         renderTagsTab(container);
       }
+    });
+
+    container.querySelectorAll('.btn-edit-tag').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = this.getAttribute('data-id');
+        var tag = tags.find(function (t) { return t.id === id; });
+        if (!tag) return;
+        var currentLabel = (tag.label && tag.label.en) || tag.id.toUpperCase();
+        var newLabel = prompt('Edit Tag English Name:', currentLabel);
+        if (newLabel === null) return;
+        var newId = prompt('Edit Tag ID (lowercase, no spaces):', tag.id);
+        if (newId === null) return;
+        newId = (newId || tag.id).toLowerCase().replace(/[^a-z0-9_-]/g, '');
+        if (!newId) return;
+
+        window.POUCHEN_DATA_MANAGER.updateTag(id, {
+          id: newId,
+          key: 'tag.' + newId,
+          label: { en: newLabel || newId.toUpperCase(), my: newLabel || newId.toUpperCase(), 'zh-TW': newLabel || newId.toUpperCase() }
+        });
+        renderTagsTab(container);
+      });
     });
 
     container.querySelectorAll('.btn-del-tag').forEach(function (btn) {
