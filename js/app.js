@@ -155,31 +155,17 @@
     });
   }
 
-  /* Density & View Mode Setup */
+  /* Density & View Mode Setup (Default 6 Cards in Grid View) */
   function applyDensity(density) {
-    var d = (density || 'l').toLowerCase();
-    if (d === '6' || d === 's') d = 's';
-    else if (d === '5' || d === 'm') d = 'm';
-    else d = 'l'; // Default L (4 cards)
-
-    currentDensity = d;
+    currentDensity = 's';
     try {
-      localStorage.setItem('pouchen.density', d);
+      localStorage.setItem('pouchen.density', 's');
     } catch (e) {}
 
     if (cardGridEl) {
-      cardGridEl.classList.remove('density-s', 'density-m', 'density-l', 'cols-3', 'cols-4', 'cols-5', 'cols-6');
-      cardGridEl.classList.add('density-' + d);
-      if (d === 's') cardGridEl.classList.add('cols-6');
-      else if (d === 'm') cardGridEl.classList.add('cols-5');
-      else cardGridEl.classList.add('cols-4');
+      cardGridEl.classList.remove('density-m', 'density-l', 'cols-3', 'cols-4', 'cols-5');
+      cardGridEl.classList.add('density-s', 'cols-6');
     }
-
-    var btns = document.querySelectorAll('.density-btn');
-    btns.forEach(function (btn) {
-      var btnD = btn.getAttribute('data-density');
-      btn.classList.toggle('active', btnD === d);
-    });
   }
 
   function applyViewMode(mode) {
@@ -279,10 +265,55 @@
   }
 
   /* Render Gallery (Grid and Table Views) */
-  function updateGallery() {
-    var filtered = getFilteredSystems();
+  function updateGallery(options) {
+    options = options || {};
+    var isLangChangeOnly = options.langOnly === true;
     var allSystems = window.POUCHEN_SYSTEMS || [];
+    var teamList = window.POUCHEN_TEAM || [];
     var lang = getLocale();
+
+    // Fast in-place localization update for grid cards without wiping or flickering tag DOM
+    if (isLangChangeOnly && cardGridEl && currentViewMode === 'grid') {
+      var cards = cardGridEl.querySelectorAll('.system-card');
+      if (cards.length > 0) {
+        cards.forEach(function (card) {
+          var sysId = card.getAttribute('data-id');
+          var sys = allSystems.find(function (s) { return s.id === sysId; });
+          if (!sys) return;
+          var name = (sys.name && (sys.name[lang] || sys.name.en)) || sys.id;
+          var desc = (sys.description && (sys.description[lang] || sys.description.en)) || '';
+          var statusKey = 'status.' + (sys.status || 'active');
+
+          var titleEl = card.querySelector('.card-title');
+          if (titleEl) {
+            titleEl.textContent = name;
+            titleEl.title = name;
+          }
+          card.title = name;
+
+          var hoverDesc = card.querySelector('.hover-desc');
+          if (hoverDesc) hoverDesc.textContent = desc || 'No detailed description available.';
+
+          var hoverStatus = card.querySelector('.hover-status');
+          if (hoverStatus) hoverStatus.textContent = t(statusKey);
+
+          var handler = teamList.find(function (m) { return m.id === sys.handledBy; });
+          if (handler) {
+            var handlerName = handler.nickname || handler.name.split(' ')[0];
+            var itLabel = t('card.systemIt', { name: handlerName });
+            if (itLabel === 'card.systemIt') itLabel = 'System IT : ' + handlerName;
+            var chipName = card.querySelector('.card-handler-chip .chip-name');
+            if (chipName) chipName.textContent = itLabel;
+
+            var hoverSupport = card.querySelector('.hover-support-link strong');
+            if (hoverSupport) hoverSupport.textContent = itLabel;
+          }
+        });
+        return;
+      }
+    }
+
+    var filtered = getFilteredSystems();
     var hasFilters = activeCategory !== 'all' || activeTags.size > 0 || searchQuery.trim() !== '';
 
     if (clearFiltersBtn) {
@@ -338,7 +369,6 @@
     // 1. Render Grid Cards
     if (cardGridEl) {
       var gridHtml = '';
-      var teamList = window.POUCHEN_TEAM || [];
 
       filtered.forEach(function (sys) {
         var name = (sys.name && (sys.name[lang] || sys.name.en)) || sys.id;
@@ -348,13 +378,6 @@
         var statusClass = 'badge-' + (sys.status || 'active');
 
         var handler = teamList.find(function (m) { return m.id === sys.handledBy; });
-        var backupHandlers = [];
-        if (Array.isArray(sys.backupHandledBy)) {
-          sys.backupHandledBy.forEach(function (bId) {
-            var bMem = teamList.find(function (m) { return m.id === bId; });
-            if (bMem && (!handler || bMem.id !== handler.id)) backupHandlers.push(bMem);
-          });
-        }
 
         // Clean truncated URL display
         var displayUrl = (sys.url || '').replace(/^https?:\/\//, '').replace(/\/$/, '');
@@ -370,7 +393,7 @@
         // Main Card (role=button, clickable to launch URL)
         gridHtml += '<article class="system-card" data-id="' + sys.id + '" data-url="' + escapeHtml(sys.url) + '" role="button" tabindex="0" title="' + escapeHtml(name) + '">';
 
-        // 1. TOP HEADER ROW: Category Badge on Left, Tag Pills on Right (ZERO OVERLAP WITH LOGO)
+        // 1. TOP HEADER ROW: Category Badge on Left, Tag Pills on Right
         gridHtml += '  <div class="card-header-bar">';
         gridHtml += '    <span class="card-cat-badge">' + escapeHtml(catLabel) + '</span>';
         if (tagsHtml) {
@@ -378,10 +401,10 @@
         }
         gridHtml += '  </div>';
 
-        // 2. HERO LOGO BOX (Large Full Fit, Dedicated space below header bar)
+        // 2. HERO LOGO BOX
         gridHtml += '  <div class="card-hero-icon" aria-hidden="true">' + renderSystemIcon(sys.icon) + '</div>';
 
-        // 3. CARD INFO: Title, URL, Support Member (NO DESCRIPTION ON FACE)
+        // 3. CARD INFO: Title, URL, Support Member (ONLY Main Handler as System IT : xx)
         gridHtml += '  <div class="card-info">';
         gridHtml += '    <h2 class="card-title" title="' + escapeHtml(name) + '">' + escapeHtml(name) + '</h2>';
         gridHtml += '    <div class="card-url-row">';
@@ -389,35 +412,27 @@
         gridHtml += '      <span class="card-url-text" title="' + escapeHtml(sys.url) + '">' + escapeHtml(displayUrl) + '</span>';
         gridHtml += '    </div>';
 
-        // Support Member: Clearly identifies Lead & Backup handlers with clickable directory links
-        if (handler || backupHandlers.length > 0) {
+        // Only show the Main System Handler as System IT : xx (no backup persons)
+        if (handler) {
+          var handlerName = handler.nickname || handler.name.split(' ')[0];
+          var handlerExt = handler.extension ? handler.extension.replace('Ext. ', '').replace('Ext: ', '') : '';
+          var itLabel = t('card.systemIt', { name: handlerName });
+          if (itLabel === 'card.systemIt') itLabel = 'System IT : ' + handlerName;
+
           gridHtml += '    <div class="card-handler-row">';
-          if (handler) {
-            var handlerName = handler.nickname || handler.name.split(' ')[0];
-            var handlerExt = handler.extension ? handler.extension.replace('Ext. ', '').replace('Ext: ', '') : '';
-            gridHtml += '      <a href="#/team?member=' + encodeURIComponent(handler.id) + '" class="card-handler-chip lead" data-handler-id="' + escapeHtml(handler.id) + '" title="Lead Support: ' + escapeHtml(handler.name) + (handlerExt ? ' (Ext: ' + escapeHtml(handlerExt) + ')' : '') + '" onclick="event.stopPropagation(); window.location.hash=\'#/team?member=' + encodeURIComponent(handler.id) + '\';">';
-            gridHtml += '        <span class="chip-avatar">👤</span>';
-            gridHtml += '        <span class="chip-name">' + escapeHtml(handlerName) + '</span>';
-            if (handlerExt) {
-              gridHtml += '        <span class="chip-ext">(' + escapeHtml(handlerExt) + ')</span>';
-            }
-            gridHtml += '      </a>';
+          gridHtml += '      <a href="#/team?member=' + encodeURIComponent(handler.id) + '" class="card-handler-chip lead" data-handler-id="' + escapeHtml(handler.id) + '" title="System IT: ' + escapeHtml(handler.name) + (handlerExt ? ' (Ext: ' + escapeHtml(handlerExt) + ')' : '') + '" onclick="event.stopPropagation(); window.location.hash=\'#/team?member=' + encodeURIComponent(handler.id) + '\';">';
+          gridHtml += '        <span class="chip-avatar">💻</span>';
+          gridHtml += '        <span class="chip-name">' + escapeHtml(itLabel) + '</span>';
+          if (handlerExt) {
+            gridHtml += '        <span class="chip-ext">(' + escapeHtml(handlerExt) + ')</span>';
           }
-          if (backupHandlers.length > 0) {
-            backupHandlers.forEach(function (bMem) {
-              var bName = bMem.nickname || bMem.name.split(' ')[0];
-              gridHtml += '      <a href="#/team?member=' + encodeURIComponent(bMem.id) + '" class="card-handler-chip backup" data-handler-id="' + escapeHtml(bMem.id) + '" title="Backup Support: ' + escapeHtml(bMem.name) + '" onclick="event.stopPropagation(); window.location.hash=\'#/team?member=' + encodeURIComponent(bMem.id) + '\';">';
-              gridHtml += '        <span class="chip-avatar">👥</span>';
-              gridHtml += '        <span class="chip-name">' + escapeHtml(bName) + '</span>';
-              gridHtml += '      </a>';
-            });
-          }
+          gridHtml += '      </a>';
           gridHtml += '    </div>';
         }
 
         gridHtml += '  </div>';
 
-        // 4. HOVER OVERLAY: Full description, Category, Tags, and clickable Support link(s)
+        // 4. HOVER OVERLAY: Full description, Category, and Main System IT Handler (NO backup persons)
         gridHtml += '  <div class="card-hover-overlay" aria-hidden="true">';
         gridHtml += '    <div class="hover-head">';
         gridHtml += '      <span class="hover-category">' + escapeHtml(catLabel) + '</span>';
@@ -425,19 +440,13 @@
         gridHtml += '    </div>';
         gridHtml += '    <p class="hover-desc">' + escapeHtml(desc || 'No detailed description available.') + '</p>';
         gridHtml += '    <div class="hover-footer">';
-        if (handler || backupHandlers.length > 0) {
+        if (handler) {
+          var itLabelFull = t('card.systemIt', { name: handler.name });
+          if (itLabelFull === 'card.systemIt') itLabelFull = 'System IT : ' + handler.name;
           gridHtml += '      <div class="hover-support-group">';
-          if (handler) {
-            gridHtml += '        <a href="#/team?member=' + encodeURIComponent(handler.id) + '" class="hover-support-link lead" onclick="event.stopPropagation(); window.location.hash=\'#/team?member=' + encodeURIComponent(handler.id) + '\';" title="View ' + escapeHtml(handler.name) + ' in IT Team">';
-            gridHtml += '          👤 Support: <strong>' + escapeHtml(handler.name) + '</strong>' + (handler.extension ? ' <small>(' + escapeHtml(handler.extension) + ')</small>' : '') + ' ↗';
-            gridHtml += '        </a>';
-          }
-          if (backupHandlers.length > 0) {
-            var bLinks = backupHandlers.map(function (b) {
-              return '<a href="#/team?member=' + encodeURIComponent(b.id) + '" class="hover-backup-link" onclick="event.stopPropagation(); window.location.hash=\'#/team?member=' + encodeURIComponent(b.id) + '\';" title="View ' + escapeHtml(b.name) + ' in IT Team">' + escapeHtml(b.nickname || b.name) + ' ↗</a>';
-            }).join(' ');
-            gridHtml += '        <div class="hover-backup-row"><span class="hover-backup-label">👥 Backup:</span> ' + bLinks + '</div>';
-          }
+          gridHtml += '        <a href="#/team?member=' + encodeURIComponent(handler.id) + '" class="hover-support-link lead" onclick="event.stopPropagation(); window.location.hash=\'#/team?member=' + encodeURIComponent(handler.id) + '\';" title="View ' + escapeHtml(handler.name) + ' in IT Team">';
+          gridHtml += '          💻 <strong>' + escapeHtml(itLabelFull) + '</strong>' + (handler.extension ? ' <small>(' + escapeHtml(handler.extension) + ')</small>' : '') + ' ↗';
+          gridHtml += '        </a>';
           gridHtml += '      </div>';
         }
         gridHtml += '      <div class="hover-hint">';
@@ -455,7 +464,7 @@
       // Card click → open URL (with strict isolation for Support chip & tags)
       cardGridEl.querySelectorAll('.system-card').forEach(function (card) {
         card.addEventListener('click', function (e) {
-          if (e.target.closest('.card-tag-pill') || e.target.closest('.card-handler-chip') || e.target.closest('.hover-support-link') || e.target.closest('.hover-backup-link') || e.target.closest('a')) {
+          if (e.target.closest('.card-tag-pill') || e.target.closest('.card-handler-chip') || e.target.closest('.hover-support-link') || e.target.closest('a')) {
             return;
           }
           var url = this.getAttribute('data-url');
@@ -490,7 +499,6 @@
     // 2. Render Table / List View
     if (tableBodyEl) {
       var tableHtml = '';
-      var teamList = window.POUCHEN_TEAM || [];
 
       filtered.forEach(function (sys) {
         var name = (sys.name && (sys.name[lang] || sys.name.en)) || sys.id;
@@ -503,7 +511,7 @@
 
         tableHtml += '<tr>';
         tableHtml += '  <td><div class="table-icon-wrap">' + renderSystemIcon(sys.icon) + '</div></td>';
-        tableHtml += '  <td class="table-name-cell"><a href="' + sys.url + '" target="_blank" rel="noopener noreferrer" class="table-sys-name" title="Open ' + escapeHtml(name) + '">' + escapeHtml(name) + ' ↗</a><br><small class="table-sys-url" title="' + escapeHtml(sys.url) + '">' + escapeHtml(sys.url) + '</small></td>';
+        tableHtml += '  <td class="table-name-cell"><a href="' + escapeHtml(sys.url) + '" target="_blank" rel="noopener noreferrer" class="table-sys-name" title="Open ' + escapeHtml(name) + '">' + escapeHtml(name) + ' ↗</a><br><small class="table-sys-url" title="' + escapeHtml(sys.url) + '">' + escapeHtml(sys.url) + '</small></td>';
         tableHtml += '  <td><span class="card-category">' + escapeHtml(catLabel) + '</span></td>';
         tableHtml += '  <td class="table-desc-cell" title="' + escapeHtml(desc) + '">' + escapeHtml(desc) + '</td>';
         tableHtml += '  <td>';
@@ -512,17 +520,12 @@
         });
         tableHtml += '  </td>';
         tableHtml += '  <td>';
-        var tablePills = [];
         if (handler) {
-          tablePills.push('<a href="#/team?member=' + encodeURIComponent(handler.id) + '" class="table-handler-pill lead" title="Lead Support: ' + escapeHtml(handler.name) + '" onclick="event.stopPropagation(); window.location.hash=\'#/team?member=' + encodeURIComponent(handler.id) + '\';">👤 ' + escapeHtml(handler.nickname || handler.name.split(' ')[0]) + '</a>');
-        }
-        if (backupHandlers.length > 0) {
-          backupHandlers.forEach(function (bMem) {
-            tablePills.push('<a href="#/team?member=' + encodeURIComponent(bMem.id) + '" class="table-handler-pill backup" title="Backup Support: ' + escapeHtml(bMem.name) + '" onclick="event.stopPropagation(); window.location.hash=\'#/team?member=' + encodeURIComponent(bMem.id) + '\';">👥 ' + escapeHtml(bMem.nickname || bMem.name.split(' ')[0]) + '</a>');
-          });
-        }
-        if (tablePills.length > 0) {
-          tableHtml += '<div class="table-handlers-wrap">' + tablePills.join(' ') + '</div>';
+          var handlerName = handler.nickname || handler.name.split(' ')[0];
+          var handlerExt = handler.extension ? handler.extension.replace('Ext. ', '').replace('Ext: ', '') : '';
+          var itLabel = t('card.systemIt', { name: handlerName });
+          if (itLabel === 'card.systemIt') itLabel = 'System IT : ' + handlerName;
+          tableHtml += '<a href="#/team?member=' + encodeURIComponent(handler.id) + '" class="table-handler-pill lead" title="System IT: ' + escapeHtml(handler.name) + '" onclick="event.stopPropagation(); window.location.hash=\'#/team?member=' + encodeURIComponent(handler.id) + '\';">💻 ' + escapeHtml(itLabel) + (handlerExt ? ' (' + escapeHtml(handlerExt) + ')' : '') + '</a>';
         } else {
           tableHtml += '<span style="opacity:0.4; font-size:0.78rem;">—</span>';
         }
@@ -621,6 +624,7 @@
     if (hash.indexOf('#/feedback') === 0 || hash.indexOf('#feedback') === 0) return 'feedback';
     if (hash.indexOf('#/about') === 0 || hash.indexOf('#about') === 0) return 'about';
     if (hash.indexOf('#/admin') === 0 || hash.indexOf('#admin') === 0) return 'admin';
+    if (hash.indexOf('#/bookmarks') === 0 || hash.indexOf('#bookmarks') === 0) return 'bookmarks';
     return 'gallery';
   }
 
@@ -954,44 +958,55 @@
 
       html += '<article class="ocp-card team-horizontal-card" style="--member-theme:' + color + ';" data-member-id="' + escapeHtml(member.id) + '">';
 
-      // LEFT COLUMN: Large Circular Profile Image + Languages
+      // LEFT COLUMN: Large Circular Profile Image + Languages + Vertical Contact Row
       html += '  <div class="team-card-left" style="background: linear-gradient(180deg, ' + colorTint + ' 0%, var(--surface-alt) 100%);">';
       html += '    <div class="member-avatar-box circular" data-avatar="' + escapeHtml(avatarSrc) + '" data-name="' + escapeHtml(nickname) + '" data-sub="' + escapeHtml(rawName + ' (' + member.id + ')') + '" title="Click to view full photo">';
       html += '      <img src="' + escapeHtml(avatarSrc) + '" alt="' + escapeHtml(nickname) + '" class="member-avatar-img circular" onerror="this.src=\'assets/icons/it.png\'">';
       html += '      <div class="avatar-zoom-badge">🔍</div>';
       html += '    </div>';
       html += '    <div class="member-flags-strip" title="Spoken Languages">' + flagsHtml + '</div>';
+
+      // Vertical Contact with Icons under flag to fill spaces
+      html += '    <div class="team-left-contact">';
+      if (member.mobile) {
+        html += '      <div class="left-contact-item" title="Phone: ' + escapeHtml(member.mobile) + '">';
+        html += '        <svg class="contact-svg" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>';
+        html += '        <a href="tel:' + escapeHtml(member.mobile) + '" class="left-contact-link">' + escapeHtml(member.mobile) + '</a>';
+        html += '      </div>';
+      }
+      if (member.email) {
+        html += '      <div class="left-contact-item" title="Email: ' + escapeHtml(member.email) + '">';
+        html += '        <svg class="contact-svg" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>';
+        html += '        <a href="mailto:' + escapeHtml(member.email) + '" class="left-contact-link" title="' + escapeHtml(member.email) + '">' + escapeHtml(member.email) + '</a>';
+        html += '      </div>';
+      }
+      if (member.extension) {
+        var cleanExt = member.extension.replace('Ext. ', '').replace('Ext: ', '');
+        html += '      <div class="left-contact-item ext-item" title="Extension Phone">';
+        html += '        <svg class="contact-svg" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/><polyline points="15 2 19 6 15 10"/></svg>';
+        html += '        <span class="left-ext-badge">Ext: ' + escapeHtml(cleanExt) + '</span>';
+        html += '      </div>';
+      }
+      html += '    </div>';
       html += '  </div>';
 
-      // RIGHT COLUMN: Member Name & Unique ID, Contact Row, Systems Sections
+      // RIGHT COLUMN: Member Name & Unique ID, System Counts [ 12 : Main : 8 , Support 4 ], Save Card Button, Systems Grid
       html += '  <div class="team-card-right">';
-
-      // Member Name and Unique ID prominently displayed (Job titles and plant text removed!)
       html += '    <div class="team-identity-bar">';
       html += '      <div class="team-name-row">';
       html += '        <h2 class="team-member-name" style="color:' + color + ';">' + escapeHtml(nickname) + ' <span class="team-member-fullname">' + escapeHtml(rawName) + '</span></h2>';
       html += '        <span class="team-id-chip" title="Unique Employee ID">' + escapeHtml(member.id) + '</span>';
-      html += '        <span class="team-total-badge" title="Total systems handled">total : ' + totalSystemsCount + '</span>';
+      html += '      </div>';
+      html += '      <div class="team-top-actions-row">';
+      html += '        <span class="team-counts-summary-badge" title="Total systems handled">[ ' + totalSystemsCount + ' : Main : ' + mainSys.length + ' , Support ' + backupSys.length + ' ]</span>';
+      html += '        <button type="button" class="btn-save-contact-card" data-member-id="' + escapeHtml(member.id) + '" title="Download contact card (' + escapeHtml(nickname) + '.png)">';
+      html += '          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><line x1="15" y1="8" x2="17" y2="8"/><line x1="15" y1="12" x2="17" y2="12"/><line x1="7" y1="16" x2="17" y2="16"/></svg>';
+      html += '          <span>' + escapeHtml(t('team.saveCard')) + '</span>';
+      html += '        </button>';
       html += '      </div>';
       html += '    </div>';
 
-      // One clean horizontal contact row with icons (Phone, Email, Extension)
-      html += '    <div class="team-contact-row">';
-      var contactItems = [];
-      if (member.mobile) {
-        contactItems.push('<div class="team-contact-item"><svg class="contact-svg" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg><a href="tel:' + escapeHtml(member.mobile) + '" class="contact-link">' + escapeHtml(member.mobile) + '</a></div>');
-      }
-      if (member.email) {
-        contactItems.push('<div class="team-contact-item"><svg class="contact-svg" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg><a href="mailto:' + escapeHtml(member.email) + '" class="contact-link" title="' + escapeHtml(member.email) + '">' + escapeHtml(member.email) + '</a></div>');
-      }
-      if (member.extension) {
-        var cleanExt = member.extension.replace('Ext. ', 'Ext: ');
-        contactItems.push('<div class="team-contact-item ext-item"><svg class="contact-svg" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span class="ext-badge">' + escapeHtml(cleanExt) + '</span></div>');
-      }
-      html += contactItems.join('<span class="contact-sep" aria-hidden="true">•</span>');
-      html += '    </div>';
-
-      // Systems Section: Main Systems and Backup Support organized into two clearly separated sections with counts
+      // Systems Sections: Two columns grid inside member card (Main Systems & Backup Support)
       html += '    <div class="team-systems-sections">';
 
       // Main Systems Section
@@ -1019,7 +1034,6 @@
       html += '      </div>';
 
       html += '    </div>'; // End team-systems-sections
-
       html += '  </div>'; // End team-card-right
       html += '</article>';
     });
@@ -1035,6 +1049,251 @@
         openAvatarPreview(src, name, sub);
       });
     });
+
+    // Save contact card buttons
+    teamGridEl.querySelectorAll('.btn-save-contact-card').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var memId = this.getAttribute('data-member-id');
+        if (memId) downloadMemberContactCard(memId);
+      });
+    });
+  }
+
+  /* Member Contact Card Image Downloader (Canvas 2D, Retina 2x) */
+  function downloadMemberContactCard(memberId) {
+    var team = window.POUCHEN_TEAM || [];
+    var allSystems = window.POUCHEN_SYSTEMS || [];
+    var member = team.find(function (m) { return m.id === memberId; });
+    if (!member) return;
+
+    var nickname = member.nickname || (member.name ? member.name.split(' ')[0] : 'Member');
+    var rawName = (member.name || nickname).replace(/\s*\([^)]*\)\s*$/, '').trim();
+    var color = member.color || '#0b6bcb';
+    var assignedSys = allSystems.filter(function (s) { return s.handledBy === member.id; });
+    var mainSys = (member.mainSystems || []).slice();
+    assignedSys.forEach(function (s) {
+      var sName = (s.name && (s.name.en || s.name[getLocale()])) || s.id;
+      if (!mainSys.some(function (m) { return m.toLowerCase() === sName.toLowerCase() || m.toLowerCase() === s.id.toLowerCase(); })) {
+        mainSys.push(sName);
+      }
+    });
+    var backupSys = (member.backupSystems || []).slice();
+
+    var W = 900;
+    var H = 540;
+    var canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    var ctx = canvas.getContext('2d');
+
+    function renderAndDownload(img) {
+      // 1. Background
+      var bgGrad = ctx.createLinearGradient(0, 0, W, H);
+      bgGrad.addColorStop(0, '#0f172a');
+      bgGrad.addColorStop(1, '#1e293b');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Accent border & top bar
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 6;
+      ctx.strokeRect(3, 3, W - 6, H - 6);
+
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, W, 8);
+
+      // Subtle glow
+      var glowGrad = ctx.createRadialGradient(120, 120, 10, 120, 120, 260);
+      glowGrad.addColorStop(0, color + '30');
+      glowGrad.addColorStop(1, 'transparent');
+      ctx.fillStyle = glowGrad;
+      ctx.fillRect(0, 0, 420, 420);
+
+      // Left column separator
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(270, 30);
+      ctx.lineTo(270, H - 55);
+      ctx.stroke();
+
+      // Avatar (130x130 circular)
+      var avX = 70;
+      var avY = 40;
+      var avR = 65;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(avX + avR, avY + avR, avR, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.clip();
+      if (img && img.naturalWidth) {
+        ctx.drawImage(img, avX, avY, avR * 2, avR * 2);
+      } else {
+        ctx.fillStyle = color;
+        ctx.fillRect(avX, avY, avR * 2, avR * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 44px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(nickname.charAt(0).toUpperCase(), avX + avR, avY + avR);
+      }
+      ctx.restore();
+
+      // Avatar circle border
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(avX + avR, avY + avR, avR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Left Column Contact Details
+      var contactY = 205;
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = 'bold 15px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('ID: ' + member.id, avX + avR, contactY);
+
+      contactY += 28;
+      ctx.font = '13px sans-serif';
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillText('Langs: ' + (member.languages || ['EN', 'MM']).join(' · '), avX + avR, contactY);
+
+      contactY += 34;
+      ctx.textAlign = 'left';
+      var textLeft = 35;
+
+      if (member.mobile) {
+        ctx.fillStyle = color;
+        ctx.font = '14px sans-serif';
+        ctx.fillText('📱', textLeft, contactY);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 13px sans-serif';
+        ctx.fillText(member.mobile, textLeft + 24, contactY);
+        contactY += 28;
+      }
+
+      if (member.email) {
+        ctx.fillStyle = color;
+        ctx.font = '14px sans-serif';
+        ctx.fillText('✉️', textLeft, contactY);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '12px sans-serif';
+        var em = member.email;
+        if (em.length > 25) em = em.slice(0, 23) + '…';
+        ctx.fillText(em, textLeft + 24, contactY);
+        contactY += 28;
+      }
+
+      if (member.extension) {
+        ctx.fillStyle = color;
+        ctx.font = '14px sans-serif';
+        ctx.fillText('☎️', textLeft, contactY);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 13px sans-serif';
+        ctx.fillText(member.extension, textLeft + 24, contactY);
+      }
+
+      // Right Column Header: Member Name & Counts
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 30px sans-serif';
+      ctx.fillText(nickname, 300, 68);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '17px sans-serif';
+      ctx.fillText('(' + rawName + ')', 300 + ctx.measureText(nickname).width + 12, 68);
+
+      // Counts summary badge: [ 12 : Main : 8 , Support 4 ]
+      var countsText = '[ ' + (mainSys.length + backupSys.length) + ' : Main : ' + mainSys.length + ' , Support ' + backupSys.length + ' ]';
+      ctx.textAlign = 'right';
+      ctx.fillStyle = color;
+      ctx.font = 'bold 15px monospace';
+      ctx.fillText(countsText, W - 40, 68);
+
+      // Two columns for Main Systems & Backup Support
+      var col1X = 300;
+      var col2X = 590;
+      var sysY = 125;
+
+      // Col 1 Title: Main Systems
+      ctx.textAlign = 'left';
+      ctx.fillStyle = color;
+      ctx.font = 'bold 16px sans-serif';
+      ctx.fillText('👑 Main Systems (' + mainSys.length + ')', col1X, sysY);
+
+      // Col 2 Title: Backup Support
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = 'bold 16px sans-serif';
+      ctx.fillText('👥 Backup Support (' + backupSys.length + ')', col2X, sysY);
+
+      function drawSysList(list, startX, startY, isMain) {
+        var curY = startY + 22;
+        var maxItems = 9;
+        var displayList = list.slice(0, maxItems);
+        displayList.forEach(function (sysName) {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
+          ctx.fillRect(startX, curY - 14, 260, 24);
+          ctx.strokeStyle = isMain ? color + '60' : 'rgba(255, 255, 255, 0.12)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(startX, curY - 14, 260, 24);
+
+          ctx.fillStyle = '#f1f5f9';
+          ctx.font = '13px sans-serif';
+          var sTrunc = sysName.length > 28 ? sysName.slice(0, 26) + '…' : sysName;
+          ctx.fillText(sTrunc, startX + 10, curY + 3);
+          curY += 30;
+        });
+        if (list.length > maxItems) {
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = 'italic 12px sans-serif';
+          ctx.fillText('+ ' + (list.length - maxItems) + ' more systems…', startX + 10, curY + 3);
+        } else if (list.length === 0) {
+          ctx.fillStyle = '#64748b';
+          ctx.font = 'italic 13px sans-serif';
+          ctx.fillText('— None assigned —', startX + 10, curY + 3);
+        }
+      }
+
+      drawSysList(mainSys, col1X, sysY, true);
+      drawSysList(backupSys, col2X, sysY, false);
+
+      // Bottom Branding Footer
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+      ctx.fillRect(0, H - 46, W, 46);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '12px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('Pouchen Myanmar Adidas · MM-IT PCB Team Directory', 35, H - 18);
+      ctx.textAlign = 'right';
+      ctx.fillText('Generated: ' + new Date().toLocaleDateString(), W - 35, H - 18);
+
+      // Download [name.png]
+      var fileName = (nickname || 'member').replace(/[^a-zA-Z0-9_-]/g, '_') + '.png';
+      canvas.toBlob(function (blob) {
+        if (!blob) return;
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () {
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }, 150);
+
+        if (window.showToast) {
+          window.showToast('Downloaded ' + fileName);
+        }
+      });
+    }
+
+    var avatarImg = new Image();
+    avatarImg.crossOrigin = 'anonymous';
+    avatarImg.onload = function () { renderAndDownload(avatarImg); };
+    avatarImg.onerror = function () { renderAndDownload(null); };
+    avatarImg.src = member.avatar || 'assets/icons/it.png';
   }
 
   /* Avatar Preview Modal Manager */
@@ -1090,6 +1349,14 @@
       if (navToggleBtn) navToggleBtn.setAttribute('aria-expanded', 'false');
     }
 
+    // Header Search box ONLY visible in Gallery & IT team page
+    var searchWrap = document.getElementById('headerSearchWrap') || document.querySelector('.search-wrap');
+    if (searchWrap) {
+      var isSearchVisible = (route === 'gallery' || route === 'team');
+      searchWrap.hidden = !isSearchVisible;
+      searchWrap.style.display = isSearchVisible ? '' : 'none';
+    }
+
     if (route === 'team') {
       var memberParam = getTeamMemberParam();
       if (memberParam) {
@@ -1106,6 +1373,10 @@
         searchInput.value = searchQuery;
         searchInput.placeholder = t('search.placeholder');
         if (searchClear) searchClear.hidden = !searchQuery;
+      }
+    } else if (route === 'bookmarks') {
+      if (window.POUCHEN_BOOKMARKS && window.POUCHEN_BOOKMARKS.render) {
+        window.POUCHEN_BOOKMARKS.render();
       }
     }
 
@@ -1361,42 +1632,66 @@
       });
     }
 
-    // INSTANT SEARCH IN HEADER (0ms lag!)
-    if (searchInput) {
-      searchInput.addEventListener('input', function () {
-        var route = getActiveRoute();
-        if (route === 'team') {
-          teamSearchQuery = this.value;
-          if (searchClear) searchClear.hidden = !this.value;
-          renderTeamView();
-          syncTeamUrlState();
-        } else {
-          searchQuery = this.value;
-          if (searchClear) searchClear.hidden = !searchQuery;
-          // Instant in-memory filter execution
-          updateGallery();
-          // Debounced URL sync (avoids browser history throttling)
-          syncUrlState();
-        }
-      });
+    // INSTANT SEARCH IN HEADER & DIRECT KEYBOARD TYPING
+    function triggerSearchChange() {
+      if (!searchInput) return;
+      var route = getActiveRoute();
+      var val = searchInput.value;
+      if (searchClear) searchClear.hidden = !val;
 
+      if (route === 'team') {
+        teamSearchQuery = val;
+        renderTeamView();
+        syncTeamUrlState();
+      } else {
+        searchQuery = val;
+        updateGallery();
+        syncUrlState();
+      }
+    }
+
+    if (searchInput) {
+      searchInput.addEventListener('input', triggerSearchChange);
+      searchInput.addEventListener('search', triggerSearchChange);
+      searchInput.addEventListener('keyup', triggerSearchChange);
       searchInput.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') {
-          var route = getActiveRoute();
-          if (route === 'team') {
-            this.value = '';
-            if (searchClear) searchClear.hidden = true;
-            clearTeamFilter();
-          } else {
-            this.value = '';
-            searchQuery = '';
-            if (searchClear) searchClear.hidden = true;
-            updateGallery();
-            syncUrlState();
-          }
+          this.value = '';
+          triggerSearchChange();
         }
       });
     }
+
+    // Direct typing to auto searchbox typing across Gallery & IT Team
+    document.addEventListener('keydown', function (e) {
+      var route = getActiveRoute();
+      if (route !== 'gallery' && route !== 'team') return;
+      if (!searchInput) return;
+
+      var activeTag = (document.activeElement && document.activeElement.tagName) || '';
+      if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') {
+        return;
+      }
+
+      var modalOpen = document.querySelector('.modal-backdrop:not([hidden])');
+      if (modalOpen) return;
+
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      if (e.key && e.key.length === 1) {
+        e.preventDefault();
+        searchInput.focus();
+        searchInput.value += e.key;
+        triggerSearchChange();
+      } else if (e.key === 'Backspace') {
+        if (searchInput.value.length > 0) {
+          e.preventDefault();
+          searchInput.focus();
+          searchInput.value = searchInput.value.slice(0, -1);
+          triggerSearchChange();
+        }
+      }
+    });
 
     if (searchClear) {
       searchClear.addEventListener('click', function () {
@@ -1404,15 +1699,7 @@
           searchInput.value = '';
           searchInput.focus();
         }
-        var route = getActiveRoute();
-        if (route === 'team') {
-          clearTeamFilter();
-        } else {
-          searchQuery = '';
-          this.hidden = true;
-          updateGallery();
-          syncUrlState();
-        }
+        triggerSearchChange();
       });
     }
 
@@ -1452,13 +1739,21 @@
     // Hash routing
     window.addEventListener('hashchange', handleRoute);
 
-    // Locale change event
+    // Locale change event (instant 0ms update, in-place tags preserved)
     window.addEventListener('pouchen:localechange', function () {
       renderCategoryDropdown();
       renderTagTabs();
-      updateGallery();
       populateFormSelects();
-      if (getActiveRoute() === 'team') renderTeamView();
+      var route = getActiveRoute();
+      if (route === 'team') {
+        renderTeamView();
+      } else if (route === 'bookmarks') {
+        if (window.POUCHEN_BOOKMARKS && window.POUCHEN_BOOKMARKS.render) {
+          window.POUCHEN_BOOKMARKS.render();
+        }
+      } else if (route === 'gallery') {
+        updateGallery({ langOnly: true });
+      }
     });
 
     // Dynamic data change event from Admin Hub

@@ -123,13 +123,6 @@
             </button>
           </div>
 
-          <!-- Density Controls (S, M, L) -->
-          <div class="density-switch" id="densitySwitch" role="group" aria-label="Card sizing">
-            <button type="button" class="density-btn" data-density="s" title="Small: 6 Cards per row">S</button>
-            <button type="button" class="density-btn" data-density="m" title="Medium: 5 Cards per row">M</button>
-            <button type="button" class="density-btn active" data-density="l" title="Large: 4 Cards per row">L</button>
-          </div>
-
           <!-- Request URL Button -->
           <button type="button" id="btnRequestUrl" class="btn-request-url" title="Request a new system to be added">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
@@ -167,21 +160,21 @@
         </button>
       </div>
 
-      <!-- Card Grid Container -->
-      <div class="card-grid cols-4 density-l" id="cardGrid"></div>
+      <!-- Card Grid Container: Default 6 Cards per row -->
+      <div class="card-grid cols-6 density-s" id="cardGrid"></div>
 
       <!-- Table View Container (hidden by default) -->
       <div class="table-view-wrap" id="tableViewWrap" hidden>
         <table class="systems-table">
           <thead>
             <tr>
-              <th style="width: 48px;">Icon</th>
-              <th style="width: 180px;">System Name</th>
-              <th style="width: 120px;">Category</th>
-              <th>Description</th>
-              <th style="width: 140px;">Tags</th>
-              <th style="width: 110px;">Support</th>
-              <th style="width: 90px;">Status</th>
+              <th style="width: 48px;" data-i18n="table.col.icon">Icon</th>
+              <th style="width: 180px;" data-i18n="table.col.name">System Name</th>
+              <th style="width: 120px;" data-i18n="table.col.category">Category</th>
+              <th data-i18n="table.col.desc">Description</th>
+              <th style="width: 140px;" data-i18n="table.col.tags">Tags</th>
+              <th style="width: 130px;" data-i18n="table.col.support">System IT</th>
+              <th style="width: 90px;" data-i18n="table.col.status">Status</th>
             </tr>
           </thead>
           <tbody id="tableBody"></tbody>
@@ -462,6 +455,88 @@
       </div>
     </section>
 
+    <!-- ============ EXPORT BOOKMARKS VIEW (FULL PAGE STANDALONE) ============ -->
+    <section class="view" id="view-bookmarks" data-view="bookmarks" role="tabpanel" tabindex="0" hidden>
+      <div class="bookmarks-page-header">
+        <a href="#/gallery" class="btn btn-ghost btn-back-gallery">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          <span data-i18n="bookmarks.backToGallery">← Back to Systems Gallery</span>
+        </a>
+        <div class="bookmarks-hero-wrap">
+          <div class="bookmarks-title-row">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="bookmark-page-icon" aria-hidden="true">
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+            </svg>
+            <h1 class="bookmarks-page-title" data-i18n="bookmarks.title">Export to Browser Bookmarks</h1>
+          </div>
+          <p class="bookmarks-page-sub" data-i18n="bookmarks.subtitle">Universal bookmark package for Chrome, Firefox, Edge, Safari, and all modern browsers.</p>
+        </div>
+      </div>
+
+      <!-- Categories Selection Grid ("Just Check marks for categories") -->
+      <div class="bookmarks-section-card">
+        <div class="bookmarks-section-head">
+          <div class="bm-head-title-wrap">
+            <h2 data-i18n="bookmarks.selectCategories">Select Categories to Export</h2>
+            <span class="bm-selected-count-badge" id="bmSelectedCountBadge">Selected: 0 of 0 systems</span>
+          </div>
+          <div class="bm-quick-actions">
+            <button type="button" class="btn btn-sm btn-ghost" id="bmBtnSelectAll" data-i18n="bookmarks.selectAll">Select All</button>
+            <button type="button" class="btn btn-sm btn-ghost" id="bmBtnDeselectAll" data-i18n="bookmarks.deselectAll">Clear All</button>
+          </div>
+        </div>
+        <div class="bookmarks-categories-grid" id="bmCategoriesGrid"></div>
+      </div>
+
+      <!-- Export Options & Action -->
+      <div class="bookmarks-section-card bookmarks-action-card">
+        <div class="bm-options-wrap">
+          <label class="bookmark-checkbox-label">
+            <input type="checkbox" id="chkGroupByCategory" checked>
+            <span data-i18n="bookmarks.groupByCategory">Group bookmarks into folders by Category</span>
+          </label>
+        </div>
+        <div class="bm-export-btn-wrap">
+          <button type="button" id="btnDownloadBookmarks" class="btn btn-primary btn-lg bookmark-main-dl-btn">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span data-i18n="bookmarks.exportBtn">Download PMA_System_Bookmarks.html</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Step by Step Universal Import Guide -->
+      <div class="bookmarks-section-card bookmarks-guide-card">
+        <h2 class="bm-guide-title" data-i18n="bookmarks.guideTitle">How to Import into Your Browser (3 Simple Steps)</h2>
+        <div class="bm-guide-steps">
+          <div class="bm-guide-step-card">
+            <div class="bm-step-number">1</div>
+            <div class="bm-step-content">
+              <h3 data-i18n="bookmarks.step1">1. Click the button above to download PMA_System_Bookmarks.html.</h3>
+              <p>Standard RFC HTML bookmark package ready for instant one-click import.</p>
+            </div>
+          </div>
+          <div class="bm-guide-step-card">
+            <div class="bm-step-number">2</div>
+            <div class="bm-step-content">
+              <h3 data-i18n="bookmarks.step2">2. Press Ctrl + Shift + O in your browser (or Cmd + Option + B on Mac) to open Bookmark Manager.</h3>
+              <p>Works uniformly across Google Chrome, Microsoft Edge, Mozilla Firefox, and Safari.</p>
+            </div>
+          </div>
+          <div class="bm-guide-step-card">
+            <div class="bm-step-number">3</div>
+            <div class="bm-step-content">
+              <h3 data-i18n="bookmarks.step3">3. Click Menu (⋮) or Organize → Select 'Import Bookmarks' → Choose PMA_System_Bookmarks.html.</h3>
+              <p>All internal systems instantly appear neatly on your bookmarks toolbar!</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- ============ ADMIN VIEW (STANDALONE FULL SCREEN) ============ -->
     <section class="view" id="view-admin" data-view="admin" hidden>
       <div class="admin-standalone-wrap" id="adminStandaloneWrap">
@@ -524,73 +599,7 @@
     </div>
   </div>
 
-  <!-- ============ EXPORT BOOKMARKS MODAL ============ -->
-  <div id="exportBookmarksModal" class="modal-backdrop" hidden aria-modal="true" role="dialog" aria-labelledby="bookmarkModalTitle">
-    <div class="modal-box bookmark-modal-box">
-      <div class="modal-header">
-        <div class="bookmark-modal-title-wrap">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="bookmark-modal-icon" aria-hidden="true">
-            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
-          </svg>
-          <h2 id="bookmarkModalTitle" data-i18n="bookmarks.modalTitle">Export to Browser Bookmarks</h2>
-        </div>
-        <button type="button" id="bookmarkModalClose" class="modal-close" aria-label="Close">✕</button>
-      </div>
-
-      <div class="bookmark-modal-body">
-        <p class="bookmark-modal-desc" data-i18n="bookmarks.desc">
-          Download an HTML bookmark file containing all Pouchen internal systems. Easily import them directly into your browser's bookmarks bar.
-        </p>
-
-        <!-- Browser Selector Tabs -->
-        <div class="bookmark-browser-section">
-          <span class="bookmark-section-label" data-i18n="bookmarks.selectBrowser">Select your browser:</span>
-          <div class="browser-selector-tabs" role="tablist" id="browserTabs">
-            <button type="button" class="browser-tab-btn active" data-browser="chrome" role="tab" aria-selected="true">
-              <span class="browser-icon">🌐</span> Google Chrome
-            </button>
-            <button type="button" class="browser-tab-btn" data-browser="firefox" role="tab" aria-selected="false">
-              <span class="browser-icon">🦊</span> Firefox
-            </button>
-            <button type="button" class="browser-tab-btn" data-browser="edge" role="tab" aria-selected="false">
-              <span class="browser-icon">🌊</span> Microsoft Edge
-            </button>
-            <button type="button" class="browser-tab-btn" data-browser="other" role="tab" aria-selected="false">
-              <span class="browser-icon">🧭</span> Safari / Other
-            </button>
-          </div>
-        </div>
-
-        <!-- Download & Options Row -->
-        <div class="bookmark-download-box">
-          <div class="bookmark-options-row">
-            <label class="bookmark-checkbox-label">
-              <input type="checkbox" id="chkGroupByCategory" checked>
-              <span data-i18n="bookmarks.groupByCategory">Group bookmarks into folders by Category</span>
-            </label>
-            <span class="bookmark-count-badge" id="bookmarkSystemsCount">50+ systems</span>
-          </div>
-
-          <button type="button" id="btnDownloadBookmarks" class="btn btn-primary bookmark-dl-btn">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-              <polyline points="7 10 12 15 17 10"/>
-              <line x1="12" y1="15" x2="12" y2="3"/>
-            </svg>
-            <span data-i18n="bookmarks.downloadBtn">Download Bookmarks HTML (.html)</span>
-          </button>
-        </div>
-
-        <!-- Dynamic Instructions Pane -->
-        <div class="browser-instructions-pane" id="browserInstructionsPane"></div>
-      </div>
-
-      <div class="modal-actions bookmark-modal-footer">
-        <span class="bookmark-sync-hint" data-i18n="bookmarks.note">💡 Standard Netscape format. Universally supported across all modern browsers.</span>
-        <button type="button" id="bookmarkModalDone" class="btn btn-ghost" data-i18n="bookmarks.close">Close</button>
-      </div>
-    </div>
-  </div>
+  <!-- Scripts -->
 
   <script src="config.js" onerror="window.POUCHEN_CONFIG=window.POUCHEN_CONFIG||{}"></script>
   <script src="js/data/systems.js"></script>

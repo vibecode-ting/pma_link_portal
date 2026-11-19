@@ -113,27 +113,36 @@
       locale = DEFAULT_LOCALE;
     }
 
+    currentLocale = locale;
+    document.documentElement.setAttribute('lang', locale);
+
+    try {
+      localStorage.setItem(STORAGE_KEY, locale);
+    } catch (e) { /* private mode */ }
+
+    updateButtons(locale);
+
+    function notifyAndApply() {
+      applyDOMTranslations();
+      window.dispatchEvent(new CustomEvent('pouchen:localechange', {
+        detail: { locale: locale, t: t }
+      }));
+      return locale;
+    }
+
+    // Instant in-memory execution when locale is already in cache
+    if (localeCache[locale]) {
+      return Promise.resolve(notifyAndApply());
+    }
+
+    // Fallback: network fetch if not yet cached
     var promises = [fetchLocale(locale)];
     if (locale !== DEFAULT_LOCALE && !localeCache[DEFAULT_LOCALE]) {
       promises.push(fetchLocale(DEFAULT_LOCALE));
     }
 
     return Promise.all(promises).then(function () {
-      currentLocale = locale;
-      document.documentElement.setAttribute('lang', locale);
-
-      try {
-        localStorage.setItem(STORAGE_KEY, locale);
-      } catch (e) { /* private mode */ }
-
-      updateButtons(locale);
-      applyDOMTranslations();
-
-      window.dispatchEvent(new CustomEvent('pouchen:localechange', {
-        detail: { locale: locale, t: t }
-      }));
-
-      return locale;
+      return notifyAndApply();
     });
   }
 
@@ -148,7 +157,17 @@
     });
 
     var initialLocale = detectLocale();
-    return setLocale(initialLocale);
+
+    // Pre-load all supported locales simultaneously for instant 0ms switching
+    return fetchLocale(initialLocale).then(function () {
+      var res = setLocale(initialLocale);
+      SUPPORTED_LOCALES.forEach(function (loc) {
+        if (loc !== initialLocale && !localeCache[loc]) {
+          fetchLocale(loc);
+        }
+      });
+      return res;
+    });
   }
 
   window.POUCHEN_I18N = {
