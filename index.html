@@ -133,7 +133,17 @@
           <!-- Request URL Button -->
           <button type="button" id="btnRequestUrl" class="btn-request-url" title="Request a new system to be added">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
-            <span>Request URL</span>
+            <span data-i18n="gallery.requestUrl">Request URL</span>
+          </button>
+
+          <!-- Export to Browser Bookmarks Button -->
+          <button type="button" id="btnExportBookmarks" class="btn-export-bookmarks" title="Export all systems to browser bookmarks (.html)">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+              <polyline points="9 10 12 13 15 10"/>
+              <line x1="12" y1="3" x2="12" y2="13"/>
+            </svg>
+            <span data-i18n="gallery.exportBookmarks">Export Bookmarks</span>
           </button>
         </div>
       </div>
@@ -323,55 +333,39 @@
 
     <!-- ============ IT TEAM VIEW ============ -->
     <section class="view" id="view-team" data-view="team" hidden>
-      <div class="ocp-team-banner">
-        <div class="ocp-banner-content">
-          <h1 data-i18n="team.orgBanner">Enterprise IT Systems &amp; Technical Support Organization</h1>
-          <div class="ocp-banner-subtitle">
-            <span data-i18n="team.orgSub">F2 Project Office Software Team | F3 Hardware AC IT Team | F2 Planning OA IT | PMA BU IT | PCB IT Team</span>
+      <!-- Prominent Meet Our Team Banner with Integrated Sub-Header Action Panel -->
+      <div class="team-hero-banner">
+        <div class="team-banner-header">
+          <div class="team-banner-info">
+            <div class="team-banner-badge" data-i18n="team.badge">IT Directory</div>
+            <h1 class="team-banner-title" data-i18n="team.meetBanner">Meet Our Team</h1>
+            <p class="team-banner-sub" data-i18n="team.meetSub">Direct technical contacts, system ownership, and factory support directory</p>
           </div>
-        </div>
-        <img src="assets/LOGO.png" alt="Pouchen Myanmar Adidas" class="ocp-banner-logo">
-      </div>
-
-      <!-- Smart Member Finder & Action Toolbar -->
-      <div class="team-directory-toolbar">
-        <div class="team-search-box">
-          <svg class="team-search-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
-          </svg>
-          <input type="search" id="teamSearchInput" class="team-search-input" autocomplete="off"
-                 data-i18n-attr="placeholder:team.search.placeholder"
-                 placeholder="Search members by name, email, ID, SSO, phone, extension…"
-                 aria-label="Search IT team members">
-          <button type="button" id="teamSearchClear" class="team-search-clear" hidden aria-label="Clear member search">✕</button>
+          <img src="assets/LOGO.png" alt="Pouchen Myanmar Adidas" class="team-banner-logo">
         </div>
 
-        <div class="team-action-right">
-          <label class="team-toggle-label" data-i18n="team.clickMode.label">System Click Action:</label>
-          <div class="team-click-toggle" id="teamClickToggle" role="group" aria-label="System click behavior">
-            <button type="button" class="team-mode-btn active" data-mode="open" id="btnModeOpen" title="Directly launch the system URL in a new tab (Default)">
-              <span class="mode-icon">⚡</span> <span data-i18n="team.clickMode.direct">Direct Open (↗)</span>
-            </button>
-            <button type="button" class="team-mode-btn" data-mode="gallery" id="btnModeGallery" title="Filter and inspect the system details in the Gallery">
-              <span class="mode-icon">🔍</span> <span data-i18n="team.clickMode.gallery">View in Gallery</span>
-            </button>
+        <!-- Docked Sub-Header Action Panel at bottom of blue banner with shape & contrast for light/dark themes -->
+        <div class="team-banner-sub-bar">
+          <div class="team-count-indicator">
+            <span class="count-dot"></span>
+            <span id="teamMemberCount" class="team-member-count" role="status" aria-live="polite">All members</span>
+          </div>
+
+          <div class="team-action-container">
+            <span class="team-toggle-label" data-i18n="team.clickMode.label">System Click Action:</span>
+            <div class="team-click-toggle" id="teamClickToggle" role="group" aria-label="System click behavior">
+              <button type="button" class="team-mode-btn active" data-mode="open" id="btnModeOpen" title="Directly launch the system URL in a new tab (Default)">
+                <span class="mode-icon">⚡</span> <span data-i18n="team.clickMode.direct">Direct Open (↗)</span>
+              </button>
+              <button type="button" class="team-mode-btn" data-mode="gallery" id="btnModeGallery" title="Filter and inspect the system details in the Gallery">
+                <span class="mode-icon">🔍</span> <span data-i18n="team.clickMode.gallery">View in Gallery</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- Active Filter Status & Result Count Bar -->
-      <div class="team-sub-bar" id="teamSubBar">
-        <span class="team-member-count" id="teamMemberCount" role="status" aria-live="polite"></span>
-        <div class="team-filter-pill-wrap" id="teamFilterPillWrap" hidden>
-          <span class="team-filter-chip">
-            <span class="filter-chip-icon">🔍</span>
-            <span data-i18n="team.search.filterActive">Filtered by:</span>
-            <strong id="teamFilteredMemberName"></strong>
-            <button type="button" id="teamClearFilterBtn" class="team-clear-chip-btn" title="Clear filter">✕</button>
-          </span>
-        </div>
-      </div>
-
+      <!-- Responsive Two-Column Enterprise Grid -->
       <div class="ocp-team-grid" id="teamGrid">
         <!-- Rendered by js/app.js -->
       </div>
@@ -416,11 +410,11 @@
           </div>
         </article>
 
-        <!-- Card 2: Developer Contact -->
+        <!-- Card 2: About Developer -->
         <article class="modern-card contact-card">
           <div class="modern-card-icon">👤</div>
           <div class="modern-card-body">
-            <h2 data-i18n="about.card2.title">Developer Contact</h2>
+            <h2 data-i18n="about.card2.title">About Developer</h2>
             <div class="contact-dev-box">
               <div class="dev-name" data-i18n="about.card2.devName">Htet Aung Hlaing (Ting)</div>
               <div class="dev-role" data-i18n="about.card2.devRole">Web App Developer &amp; Maintainer · MM-IT PCB Team</div>
@@ -530,11 +524,80 @@
     </div>
   </div>
 
+  <!-- ============ EXPORT BOOKMARKS MODAL ============ -->
+  <div id="exportBookmarksModal" class="modal-backdrop" hidden aria-modal="true" role="dialog" aria-labelledby="bookmarkModalTitle">
+    <div class="modal-box bookmark-modal-box">
+      <div class="modal-header">
+        <div class="bookmark-modal-title-wrap">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="bookmark-modal-icon" aria-hidden="true">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+          </svg>
+          <h2 id="bookmarkModalTitle" data-i18n="bookmarks.modalTitle">Export to Browser Bookmarks</h2>
+        </div>
+        <button type="button" id="bookmarkModalClose" class="modal-close" aria-label="Close">✕</button>
+      </div>
+
+      <div class="bookmark-modal-body">
+        <p class="bookmark-modal-desc" data-i18n="bookmarks.desc">
+          Download an HTML bookmark file containing all Pouchen internal systems. Easily import them directly into your browser's bookmarks bar.
+        </p>
+
+        <!-- Browser Selector Tabs -->
+        <div class="bookmark-browser-section">
+          <span class="bookmark-section-label" data-i18n="bookmarks.selectBrowser">Select your browser:</span>
+          <div class="browser-selector-tabs" role="tablist" id="browserTabs">
+            <button type="button" class="browser-tab-btn active" data-browser="chrome" role="tab" aria-selected="true">
+              <span class="browser-icon">🌐</span> Google Chrome
+            </button>
+            <button type="button" class="browser-tab-btn" data-browser="firefox" role="tab" aria-selected="false">
+              <span class="browser-icon">🦊</span> Firefox
+            </button>
+            <button type="button" class="browser-tab-btn" data-browser="edge" role="tab" aria-selected="false">
+              <span class="browser-icon">🌊</span> Microsoft Edge
+            </button>
+            <button type="button" class="browser-tab-btn" data-browser="other" role="tab" aria-selected="false">
+              <span class="browser-icon">🧭</span> Safari / Other
+            </button>
+          </div>
+        </div>
+
+        <!-- Download & Options Row -->
+        <div class="bookmark-download-box">
+          <div class="bookmark-options-row">
+            <label class="bookmark-checkbox-label">
+              <input type="checkbox" id="chkGroupByCategory" checked>
+              <span data-i18n="bookmarks.groupByCategory">Group bookmarks into folders by Category</span>
+            </label>
+            <span class="bookmark-count-badge" id="bookmarkSystemsCount">50+ systems</span>
+          </div>
+
+          <button type="button" id="btnDownloadBookmarks" class="btn btn-primary bookmark-dl-btn">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span data-i18n="bookmarks.downloadBtn">Download Bookmarks HTML (.html)</span>
+          </button>
+        </div>
+
+        <!-- Dynamic Instructions Pane -->
+        <div class="browser-instructions-pane" id="browserInstructionsPane"></div>
+      </div>
+
+      <div class="modal-actions bookmark-modal-footer">
+        <span class="bookmark-sync-hint" data-i18n="bookmarks.note">💡 Standard Netscape format. Universally supported across all modern browsers.</span>
+        <button type="button" id="bookmarkModalDone" class="btn btn-ghost" data-i18n="bookmarks.close">Close</button>
+      </div>
+    </div>
+  </div>
+
   <script src="config.js" onerror="window.POUCHEN_CONFIG=window.POUCHEN_CONFIG||{}"></script>
   <script src="js/data/systems.js"></script>
   <script src="js/i18n.js"></script>
   <script src="js/theme.js"></script>
   <script src="js/feedback.js"></script>
+  <script src="js/bookmarks.js"></script>
   <script src="js/admin.js"></script>
   <script src="js/app.js"></script>
 </body>

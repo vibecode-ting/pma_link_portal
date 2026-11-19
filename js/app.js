@@ -710,10 +710,10 @@
 
   function clearTeamFilter() {
     teamSearchQuery = '';
-    var input = document.getElementById('teamSearchInput');
-    if (input) input.value = '';
-    var clearBtn = document.getElementById('teamSearchClear');
-    if (clearBtn) clearBtn.hidden = true;
+    if (searchInput && getActiveRoute() === 'team') {
+      searchInput.value = '';
+      if (searchClear) searchClear.hidden = true;
+    }
     if (window.location.hash.indexOf('?') !== -1) {
       history.pushState(null, '', '#/team');
     } else if (new URLSearchParams(window.location.search).has('member')) {
@@ -831,18 +831,18 @@
     var allSystems = window.POUCHEN_SYSTEMS || [];
     var lang = getLocale();
 
-    // Query from URL parameter or in-page search
+    // Query from URL parameter or header search
     var memberParam = getTeamMemberParam();
     var query = (teamSearchQuery || memberParam || '').trim();
 
-    // Update in-page search input & clear button
-    var teamSearchInput = document.getElementById('teamSearchInput');
-    var teamSearchClear = document.getElementById('teamSearchClear');
-    if (teamSearchInput && teamSearchInput.value !== query && document.activeElement !== teamSearchInput) {
-      teamSearchInput.value = query;
-    }
-    if (teamSearchClear) {
-      teamSearchClear.hidden = !query;
+    // Sync header search input & clear button
+    if (searchInput && getActiveRoute() === 'team') {
+      if (searchInput.value !== query && document.activeElement !== searchInput) {
+        searchInput.value = query;
+      }
+      if (searchClear) {
+        searchClear.hidden = !query;
+      }
     }
 
     // Filter members
@@ -850,27 +850,14 @@
       return matchMember(m, query);
     });
 
-    // Update filter status bar & result count
+    // Update member count indicator in blue sub-header docked bar
     var teamMemberCount = document.getElementById('teamMemberCount');
-    var teamFilterPillWrap = document.getElementById('teamFilterPillWrap');
-    var teamFilteredMemberName = document.getElementById('teamFilteredMemberName');
     var teamEmptyState = document.getElementById('teamEmptyState');
 
-    if (query) {
-      if (teamFilterPillWrap) teamFilterPillWrap.hidden = false;
-      if (teamFilteredMemberName) {
-        var exactMem = team.find(function (m) {
-          return (m.id || '').toLowerCase() === query.toLowerCase() ||
-            (m.nickname || '').toLowerCase() === query.toLowerCase();
-        });
-        teamFilteredMemberName.textContent = exactMem ? (exactMem.name + ' (' + (exactMem.nickname || exactMem.id) + ')') : query;
-      }
-      if (teamMemberCount) {
+    if (teamMemberCount) {
+      if (query) {
         teamMemberCount.textContent = t('team.search.showing', { count: filteredTeam.length, total: team.length });
-      }
-    } else {
-      if (teamFilterPillWrap) teamFilterPillWrap.hidden = true;
-      if (teamMemberCount) {
+      } else {
         teamMemberCount.textContent = t('team.search.allCount', { count: team.length });
       }
     }
@@ -895,15 +882,13 @@
       var flagsHtml = (member.languages || ['EN', 'MM']).map(getLanguageBadge).join(' ');
 
       var rawName = (member.name || nickname).replace(/\s*\([^)]*\)\s*$/, '').trim();
-      var roleText = (member.role && (member.role[lang] || member.role.en)) || '';
-      var plantText = member.plant || 'B150 ( PMA ) | PCB IT Team · F2 Software Team';
 
       // Auto-sync assigned systems from systems.json
       var assignedSys = allSystems.filter(function (s) { return s.handledBy === member.id; });
       var mainSys = (member.mainSystems || []).slice();
 
       assignedSys.forEach(function (s) {
-        var sName = (s.name && (s.name.en || s.name[lang])) || s.id;
+        var sName = (s.name && (s.name[lang] || s.name.en)) || s.id;
         var exists = mainSys.some(function (m) {
           return m.toLowerCase() === sName.toLowerCase() || m.toLowerCase() === s.id.toLowerCase();
         }) || (member.backupSystems || []).some(function (b) {
@@ -915,6 +900,7 @@
       });
 
       var backupSys = (member.backupSystems || []).slice();
+      var totalSystemsCount = mainSys.length + backupSys.length;
 
       function buildSysChipHtml(sysName) {
         var foundSys = allSystems.find(function (s) {
@@ -966,40 +952,30 @@
         });
       }
 
-      html += '<article class="ocp-card team-horizontal-card" style="--member-theme:' + color + '; border-color:' + color + '; box-shadow: 0 4px 20px ' + color + '1f;" data-member-id="' + escapeHtml(member.id) + '">';
+      html += '<article class="ocp-card team-horizontal-card" style="--member-theme:' + color + ';" data-member-id="' + escapeHtml(member.id) + '">';
 
-      // LEFT COLUMN: Photo + Languages
+      // LEFT COLUMN: Large Circular Profile Image + Languages
       html += '  <div class="team-card-left" style="background: linear-gradient(180deg, ' + colorTint + ' 0%, var(--surface-alt) 100%);">';
-      html += '    <div class="member-avatar-box" data-avatar="' + escapeHtml(avatarSrc) + '" data-name="' + escapeHtml(nickname) + '" data-sub="' + escapeHtml(rawName + ' (' + member.id + ') · ' + plantText) + '" title="Click to view full photo">';
-      html += '      <img src="' + escapeHtml(avatarSrc) + '" alt="' + escapeHtml(nickname) + '" class="member-avatar-img" onerror="this.src=\'assets/icons/it.png\'">';
+      html += '    <div class="member-avatar-box circular" data-avatar="' + escapeHtml(avatarSrc) + '" data-name="' + escapeHtml(nickname) + '" data-sub="' + escapeHtml(rawName + ' (' + member.id + ')') + '" title="Click to view full photo">';
+      html += '      <img src="' + escapeHtml(avatarSrc) + '" alt="' + escapeHtml(nickname) + '" class="member-avatar-img circular" onerror="this.src=\'assets/icons/it.png\'">';
       html += '      <div class="avatar-zoom-badge">🔍</div>';
       html += '    </div>';
       html += '    <div class="member-flags-strip" title="Spoken Languages">' + flagsHtml + '</div>';
       html += '  </div>';
 
-      // RIGHT COLUMN: Compact details, Contact Row, Systems
+      // RIGHT COLUMN: Member Name & Unique ID, Contact Row, Systems Sections
       html += '  <div class="team-card-right">';
 
-      // Identity Header
+      // Member Name and Unique ID prominently displayed (Job titles and plant text removed!)
       html += '    <div class="team-identity-bar">';
-      html += '      <div class="team-name-group">';
-      html += '        <div class="team-name-row">';
-      html += '          <h2 class="team-nickname" style="color:' + color + ';">' + escapeHtml(nickname) + '</h2>';
-      html += '          <span class="team-fullname">' + escapeHtml(rawName) + '</span>';
-      html += '          <span class="team-id-chip" title="Employee ID / SSO">' + escapeHtml(member.id) + '</span>';
-      html += '        </div>';
-      html += '        <div class="team-meta-row">';
-      if (roleText) {
-        html += '          <span class="team-role-pill" style="border-color:' + color + '; color:' + color + '; background:' + colorTint + ';">' + escapeHtml(roleText) + '</span>';
-      }
-      html += '          <span class="team-plant-pill" title="' + escapeHtml(plantText) + '">';
-      html += '            <span class="plant-icon">🏢</span> <span class="plant-name">' + escapeHtml(plantText) + '</span>';
-      html += '          </span>';
-      html += '        </div>';
+      html += '      <div class="team-name-row">';
+      html += '        <h2 class="team-member-name" style="color:' + color + ';">' + escapeHtml(nickname) + ' <span class="team-member-fullname">' + escapeHtml(rawName) + '</span></h2>';
+      html += '        <span class="team-id-chip" title="Unique Employee ID">' + escapeHtml(member.id) + '</span>';
+      html += '        <span class="team-total-badge" title="Total systems handled">total : ' + totalSystemsCount + '</span>';
       html += '      </div>';
       html += '    </div>';
 
-      // One Compact Horizontal Contact Row with Icons
+      // One clean horizontal contact row with icons (Phone, Email, Extension)
       html += '    <div class="team-contact-row">';
       var contactItems = [];
       if (member.mobile) {
@@ -1015,24 +991,34 @@
       html += contactItems.join('<span class="contact-sep" aria-hidden="true">•</span>');
       html += '    </div>';
 
-      // Systems Section (Clearly organized Main Systems & Backup Systems)
-      html += '    <div class="team-systems-grid">';
-      html += '      <div class="team-sys-column main">';
-      html += '        <div class="team-sys-column-title" style="color:' + color + ';">';
-      html += '          <span class="sys-title-icon">👑</span>';
-      html += '          <span class="sys-title-label">' + t('team.mainSystems') + ' (' + mainSys.length + ')</span>';
+      // Systems Section: Main Systems and Backup Support organized into two clearly separated sections with counts
+      html += '    <div class="team-systems-sections">';
+
+      // Main Systems Section
+      html += '      <div class="team-sys-section main-systems-sec">';
+      html += '        <div class="team-sys-section-header">';
+      html += '          <div class="sys-sec-title-wrap">';
+      html += '            <span class="sys-title-icon">👑</span>';
+      html += '            <span class="sys-sec-title" style="color:' + color + ';">' + t('team.mainSystems') + '</span>';
+      html += '          </div>';
+      html += '          <span class="sys-count-chip main-chip" style="color:' + color + '; background:' + colorTint + '; border-color:' + color + '40;">total : ' + mainSys.length + '</span>';
       html += '        </div>';
       html += '        <div class="team-sys-chips-wrap">' + mainSysHtml + '</div>';
       html += '      </div>';
 
-      html += '      <div class="team-sys-column backup">';
-      html += '        <div class="team-sys-column-title">';
-      html += '          <span class="sys-title-icon">👥</span>';
-      html += '          <span class="sys-title-label">' + t('team.backupSystems') + ' (' + backupSys.length + ')</span>';
+      // Backup Support Section
+      html += '      <div class="team-sys-section backup-systems-sec">';
+      html += '        <div class="team-sys-section-header">';
+      html += '          <div class="sys-sec-title-wrap">';
+      html += '            <span class="sys-title-icon">👥</span>';
+      html += '            <span class="sys-sec-title">' + t('team.backupSystems') + '</span>';
+      html += '          </div>';
+      html += '          <span class="sys-count-chip backup-chip">total : ' + backupSys.length + '</span>';
       html += '        </div>';
       html += '        <div class="team-sys-chips-wrap">' + backupSysHtml + '</div>';
       html += '      </div>';
-      html += '    </div>';
+
+      html += '    </div>'; // End team-systems-sections
 
       html += '  </div>'; // End team-card-right
       html += '</article>';
@@ -1109,7 +1095,18 @@
       if (memberParam) {
         teamSearchQuery = memberParam;
       }
+      if (searchInput) {
+        searchInput.value = teamSearchQuery;
+        searchInput.placeholder = t('team.search.placeholder');
+        if (searchClear) searchClear.hidden = !teamSearchQuery;
+      }
       renderTeamView();
+    } else if (route === 'gallery') {
+      if (searchInput) {
+        searchInput.value = searchQuery;
+        searchInput.placeholder = t('search.placeholder');
+        if (searchClear) searchClear.hidden = !searchQuery;
+      }
     }
 
     if (route === 'admin' && window.POUCHEN_ADMIN && window.POUCHEN_ADMIN.renderStandalone) {
@@ -1371,12 +1368,6 @@
         if (route === 'team') {
           teamSearchQuery = this.value;
           if (searchClear) searchClear.hidden = !this.value;
-          var tInput = document.getElementById('teamSearchInput');
-          if (tInput && tInput !== this) {
-            tInput.value = this.value;
-            var tClear = document.getElementById('teamSearchClear');
-            if (tClear) tClear.hidden = !this.value;
-          }
           renderTeamView();
           syncTeamUrlState();
         } else {
@@ -1425,43 +1416,15 @@
       });
     }
 
-    // Smart Member Finder Search & Clear in IT Team View
-    var teamSearchInput = document.getElementById('teamSearchInput');
-    var teamSearchClear = document.getElementById('teamSearchClear');
-    var teamClearFilterBtn = document.getElementById('teamClearFilterBtn');
+    // Team Empty State Show All button
     var teamEmptyClearBtn = document.getElementById('teamEmptyClearBtn');
-
-    if (teamSearchInput) {
-      teamSearchInput.addEventListener('input', function () {
-        teamSearchQuery = this.value;
-        if (teamSearchClear) teamSearchClear.hidden = !teamSearchQuery;
-        renderTeamView();
-        syncTeamUrlState();
-      });
-
-      teamSearchInput.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') {
-          clearTeamFilter();
-        }
-      });
-    }
-
-    if (teamSearchClear) {
-      teamSearchClear.addEventListener('click', function () {
-        clearTeamFilter();
-        if (teamSearchInput) teamSearchInput.focus();
-      });
-    }
-
-    if (teamClearFilterBtn) {
-      teamClearFilterBtn.addEventListener('click', function () {
-        clearTeamFilter();
-      });
-    }
-
     if (teamEmptyClearBtn) {
       teamEmptyClearBtn.addEventListener('click', function () {
         clearTeamFilter();
+        if (searchInput) {
+          searchInput.value = '';
+          searchInput.focus();
+        }
       });
     }
 
