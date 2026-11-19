@@ -1,6 +1,10 @@
+# Use the internal Pouchen proxy for the Node image
+image: repo.pouchen.com/docker-proxy-group/library/node:22-alpine
+
 pages:
   stage: deploy
-  image: alpine:3.19
+  tags:
+    - SGP-Test-K8s
   script:
     - mkdir -p public
     - cp -r index.html css js locales assets data config.example.js public/
@@ -14,5 +18,7 @@ pages:
   artifacts:
     paths:
       - public
-  only:
-    - main
+  rules:
+    # This ensures that only pushes to the default branch will trigger
+    # a pages deploy
+    - if: $CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH
