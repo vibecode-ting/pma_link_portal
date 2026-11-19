@@ -158,6 +158,60 @@
         "my": "ကန့်သတ်ဝင်ရောက်ခွင့်",
         "zh-TW": "權限控管"
       }
+    },
+    {
+      "id": "mes",
+      "key": "tag.mes",
+      "label": {
+        "en": "MES",
+        "my": "MES",
+        "zh-TW": "MES"
+      }
+    },
+    {
+      "id": "mps",
+      "key": "tag.mps",
+      "label": {
+        "en": "MPS",
+        "my": "MPS",
+        "zh-TW": "MPS"
+      }
+    },
+    {
+      "id": "pma",
+      "key": "tag.pma",
+      "label": {
+        "en": "PMA",
+        "my": "PMA",
+        "zh-TW": "PMA"
+      }
+    },
+    {
+      "id": "it",
+      "key": "tag.it",
+      "label": {
+        "en": "IT",
+        "my": "IT",
+        "zh-TW": "IT"
+      }
+    },
+    {
+      "id": "servers",
+      "key": "tag.servers",
+      "label": {
+        "en": "SERVERS",
+        "my": "SERVERS",
+        "zh-TW": "SERVERS"
+      }
+    },
+    {
+      "id": "other",
+      "key": "tag.other",
+      "label": {
+        "en": "OTHER",
+        "my": "OTHER",
+        "zh-TW": "OTHER"
+      }
     }
   ],
   "systems": [
@@ -178,7 +232,9 @@
       "tags": [
         "prd",
         "b150",
-        "all-factories"
+        "all-factories",
+        "mes",
+        "pma"
       ],
       "status": "active",
       "icon": "assets/icons/mes.png",
@@ -204,7 +260,9 @@
       "category": "mes",
       "tags": [
         "prd",
-        "b150"
+        "b150",
+        "mps",
+        "pma"
       ],
       "status": "active",
       "icon": "assets/icons/mes.png",
@@ -255,7 +313,9 @@
       "category": "collaboration",
       "tags": [
         "prd",
-        "b150"
+        "b150",
+        "pma",
+        "other"
       ],
       "status": "active",
       "icon": "assets/icons/it.png",
@@ -303,7 +363,10 @@
       "category": "infrastructure",
       "tags": [
         "prd",
-        "all-factories"
+        "all-factories",
+        "servers",
+        "it",
+        "other"
       ],
       "status": "active",
       "icon": "assets/icons/it.png",
@@ -328,7 +391,9 @@
       "category": "mes",
       "tags": [
         "prd",
-        "b150"
+        "b150",
+        "mes",
+        "pma"
       ],
       "status": "active",
       "icon": "assets/icons/mes.png",
@@ -353,7 +418,9 @@
       "category": "mes",
       "tags": [
         "prd",
-        "b150"
+        "b150",
+        "mps",
+        "pma"
       ],
       "status": "active",
       "icon": "assets/icons/mes.png",
@@ -472,7 +539,8 @@
       "category": "collaboration",
       "tags": [
         "prd",
-        "all-factories"
+        "all-factories",
+        "other"
       ],
       "status": "active",
       "icon": "assets/icons/it.png",
@@ -520,7 +588,10 @@
       "category": "infrastructure",
       "tags": [
         "prd",
-        "all-factories"
+        "all-factories",
+        "servers",
+        "it",
+        "other"
       ],
       "status": "active",
       "icon": "assets/icons/it.png",
@@ -545,7 +616,8 @@
       "category": "mes",
       "tags": [
         "prd",
-        "b150"
+        "b150",
+        "pma"
       ],
       "status": "active",
       "icon": "assets/icons/mes.png",

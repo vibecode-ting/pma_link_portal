@@ -113,8 +113,15 @@
     var tags = window.POUCHEN_TAGS || [];
     var allSystems = window.POUCHEN_SYSTEMS || [];
     var lang = getLocale();
+    var isAllActive = activeTags.size === 0;
     var html = '';
 
+    // First tab: [ All ] (matching reference screenshot)
+    html += '<button type="button" class="tag-tab' + (isAllActive ? ' active' : '') + '" data-tag="all" aria-pressed="' + (isAllActive ? 'true' : 'false') + '">';
+    html += '  <span class="tag-icon">🔗</span> All';
+    html += '</button>';
+
+    // Tag tabs
     tags.forEach(function (tag) {
       var isSelected = activeTags.has(tag.id);
       var label = t(tag.key);
@@ -126,11 +133,12 @@
         return (s.tags || []).indexOf(tag.id) !== -1;
       }).length;
 
-      html += '<button type="button" class="tag-tab' + (isSelected ? ' active' : '') + '" ' +
-        'data-tag="' + tag.id + '" ' +
-        'aria-pressed="' + (isSelected ? 'true' : 'false') + '">' +
-        escapeHtml(label) + ' <span class="tag-count">(' + count + ')</span>' +
-        '</button>';
+      // Don't render empty tags
+      if (count === 0 && !isSelected) return;
+
+      html += '<button type="button" class="tag-tab' + (isSelected ? ' active' : '') + '" data-tag="' + tag.id + '" aria-pressed="' + (isSelected ? 'true' : 'false') + '">';
+      html += '  <span class="tag-icon">🏷️</span> ' + escapeHtml(label.toUpperCase());
+      html += '</button>';
     });
 
     tagChipsEl.innerHTML = html;
@@ -138,10 +146,16 @@
     tagChipsEl.querySelectorAll('.tag-tab').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var tagId = this.getAttribute('data-tag');
-        if (activeTags.has(tagId)) {
-          activeTags.delete(tagId);
+        if (tagId === 'all') {
+          activeTags.clear();
+          activeCategory = 'all';
+          if (categorySelectEl) categorySelectEl.value = 'all';
         } else {
-          activeTags.add(tagId);
+          if (activeTags.has(tagId)) {
+            activeTags.delete(tagId);
+          } else {
+            activeTags.add(tagId);
+          }
         }
         renderTagTabs();
         updateGallery();
@@ -150,20 +164,29 @@
     });
   }
 
-  /* Density & View Mode Setup */
-  function applyDensity(cols) {
-    currentCols = parseInt(cols, 10) || 4;
+  /* Density & View Mode Setup *//* Density & View Mode Setup */
+  function applyDensity(density) {
+    var d = (density || 'l').toLowerCase();
+    if (d === '3' || d === 'l') d = 'l';
+    else if (d === '5' || d === 's') d = 's';
+    else d = 'm';
+
     try {
-      localStorage.setItem('pouchen.grid_cols', currentCols);
+      localStorage.setItem('pouchen.density', d);
     } catch (e) {}
 
     if (cardGridEl) {
-      cardGridEl.classList.remove('cols-3', 'cols-4', 'cols-5');
-      cardGridEl.classList.add('cols-' + currentCols);
+      cardGridEl.classList.remove('density-s', 'density-m', 'density-l', 'cols-3', 'cols-4', 'cols-5');
+      cardGridEl.classList.add('density-' + d);
+      if (d === 's') cardGridEl.classList.add('cols-5');
+      else if (d === 'm') cardGridEl.classList.add('cols-4');
+      else cardGridEl.classList.add('cols-4');
     }
 
-    densityButtons.forEach(function (btn) {
-      btn.classList.toggle('active', parseInt(btn.getAttribute('data-cols'), 10) === currentCols);
+    var btns = document.querySelectorAll('.density-btn');
+    btns.forEach(function (btn) {
+      var btnD = btn.getAttribute('data-density') || (btn.getAttribute('data-cols') === '5' ? 's' : btn.getAttribute('data-cols') === '3' ? 'l' : 'm');
+      btn.classList.toggle('active', btnD === d);
     });
   }
 
@@ -317,71 +340,114 @@
       filtered.forEach(function (sys) {
         var name = (sys.name && (sys.name[lang] || sys.name.en)) || sys.id;
         var desc = (sys.description && (sys.description[lang] || sys.description.en)) || '';
-        var statusKey = 'status.' + (sys.status || 'active');
-        var statusClass = 'badge-' + (sys.status || 'active');
         var catKey = 'category.' + sys.category;
         var catLabel = t(catKey);
-        if (catLabel === catKey) catLabel = sys.category.toUpperCase();
+        if (catLabel === catKey) catLabel = (sys.category || 'OTHER').toUpperCase();
+        var statusKey = 'status.' + (sys.status || 'active');
+        var statusClass = 'badge-' + (sys.status || 'active');
 
         var handler = teamList.find(function (m) { return m.id === sys.handledBy; });
 
-        gridHtml += '<article class="system-card" data-id="' + sys.id + '">';
-        
-        // Header: Category (larger font) & Status Badge
-        gridHtml += '  <div class="card-header">';
-        gridHtml += '    <span class="card-category">' + escapeHtml(catLabel) + '</span>';
-        gridHtml += '    <span class="badge ' + statusClass + '">' + t(statusKey) + '</span>';
-        gridHtml += '  </div>';
+        // Truncate display URL (clean e.g. pmapcmshmesdcs.pouche...)
+        var displayUrl = (sys.url || '').replace(/^https?:\/\//, '').replace(/\/$/, '');
+        if (displayUrl.length > 34) displayUrl = displayUrl.slice(0, 32) + '…';
 
-        // Hero Logo Box (Centered, prominent fit)
-        gridHtml += '  <div class="card-hero-icon" aria-hidden="true">' + renderSystemIcon(sys.icon) + '</div>';
-
-        // Body: Aligned inner text with fixed heights and hover tooltip expansion
-        gridHtml += '  <div class="card-body">';
-        gridHtml += '    <h2 class="card-title">';
-        gridHtml += '      <a href="' + sys.url + '" target="_blank" rel="noopener noreferrer" class="card-link" title="' + escapeHtml(name) + '">';
-        gridHtml +=          escapeHtml(name);
-        gridHtml += '        <svg class="external-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"/></svg>';
-        gridHtml += '      </a>';
-        gridHtml += '    </h2>';
-        gridHtml += '    <div class="card-desc-wrap" title="' + escapeHtml(desc) + '">';
-        gridHtml += '      <p class="card-desc">' + escapeHtml(desc) + '</p>';
-        gridHtml += '    </div>';
-        gridHtml += '  </div>';
-
-        // Footer: Neatly aligned tags row and support handler row
-        gridHtml += '  <div class="card-footer">';
-        gridHtml += '    <div class="card-tags">';
+        // Tag pills for top-right corner of card (e.g. [B150] [PRD])
+        var tagsHtml = '';
         (sys.tags || []).forEach(function (tagId) {
           var tagLabel = t('tag.' + tagId);
           if (tagLabel === 'tag.' + tagId) tagLabel = tagId;
-          gridHtml += '<button type="button" class="card-tag-btn" data-tag="' + tagId + '" title="Filter by ' + escapeHtml(tagLabel) + '">' +
-            escapeHtml(tagLabel) + '</button>';
+          // Capitalize tag label for badge
+          tagLabel = tagLabel.toUpperCase();
+          tagsHtml += '<button type="button" class="card-tag-pill" data-tag="' + tagId + '" title="Filter: ' + escapeHtml(tagLabel) + '">' + escapeHtml(tagLabel) + '</button>';
         });
+
+        // System Card Container (role=button, clickable to launch URL)
+        gridHtml += '<article class="system-card" data-id="' + sys.id + '" data-url="' + escapeHtml(sys.url) + '" role="button" tabindex="0" title="' + escapeHtml(name) + '">';
+
+        // Top-right corner tag badges
+        gridHtml += '  <div class="card-top-tags">' + tagsHtml + '</div>';
+
+        // Centered Hero Logo Box
+        gridHtml += '  <div class="card-hero-icon" aria-hidden="true">' + renderSystemIcon(sys.icon) + '</div>';
+
+        // Centered Content Info
+        gridHtml += '  <div class="card-info">';
+        gridHtml += '    <h2 class="card-title" title="' + escapeHtml(name) + '">' + escapeHtml(name) + '</h2>';
+        gridHtml += '    <p class="card-desc" title="' + escapeHtml(desc) + '">' + escapeHtml(desc) + '</p>';
+        gridHtml += '    <div class="card-url-row">';
+        gridHtml += '      <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"/></svg>';
+        gridHtml += '      <span class="card-url-text" title="' + escapeHtml(sys.url) + '">' + escapeHtml(displayUrl) + '</span>';
         gridHtml += '    </div>';
 
-        gridHtml += '    <div class="card-handler-row">';
-        gridHtml += '      <span class="card-handler-label">' + t('card.handledBy') + ':</span>';
+        // Assigned Support Member (Click navigates to IT Team page without opening URL)
         if (handler) {
-          gridHtml += '      <a href="#/team" class="card-handler-link" title="' + escapeHtml(handler.name) + ' (' + escapeHtml(handler.extension || handler.plant) + ')">';
-          gridHtml += '        <span>👤</span> ' + escapeHtml(handler.name.split(' ')[0]) + ' <small>(' + escapeHtml((handler.extension || '').replace('Ext. ', '')) + ')</small>';
+          var handlerName = handler.nickname || handler.name.split(' ')[0];
+          var handlerExt = handler.extension ? handler.extension.replace('Ext. ', '') : '';
+          gridHtml += '    <div class="card-handler-row">';
+          gridHtml += '      <a href="#/team" class="card-handler-chip" title="Support: ' + escapeHtml(handler.name) + (handlerExt ? ' (Ext. ' + escapeHtml(handlerExt) + ')' : '') + '" onclick="event.stopPropagation()">';
+          gridHtml += '        <span class="chip-avatar">👤</span>';
+          gridHtml += '        <span class="chip-name">' + escapeHtml(handlerName) + '</span>';
+          if (handlerExt) {
+            gridHtml += '        <span class="chip-ext">(' + escapeHtml(handlerExt) + ')</span>';
+          }
           gridHtml += '      </a>';
+          gridHtml += '    </div>';
         } else {
-          gridHtml += '      <a href="#/team" class="card-handler-link" style="opacity:0.75;" title="MM-IT PCB Team">';
-          gridHtml += '        <span>👥</span> MM-IT Team';
+          gridHtml += '    <div class="card-handler-row">';
+          gridHtml += '      <a href="#/team" class="card-handler-chip" title="MM-IT PCB Team Support" onclick="event.stopPropagation()">';
+          gridHtml += '        <span class="chip-avatar">👥</span> <span class="chip-name">MM-IT Team</span>';
           gridHtml += '      </a>';
+          gridHtml += '    </div>';
         }
-        gridHtml += '    </div>';
 
         gridHtml += '  </div>';
+
+        // Hover Overlay: Displays full details on mouse hover
+        gridHtml += '  <div class="card-hover-overlay" aria-hidden="true">';
+        gridHtml += '    <div class="hover-head">';
+        gridHtml += '      <span class="hover-category">' + escapeHtml(catLabel) + '</span>';
+        gridHtml += '      <span class="hover-status badge ' + statusClass + '">' + t(statusKey) + '</span>';
+        gridHtml += '    </div>';
+        gridHtml += '    <p class="hover-desc">' + escapeHtml(desc) + '</p>';
+        gridHtml += '    <div class="hover-footer">';
+        if (handler) {
+          gridHtml += '      <div class="hover-support">👤 Support: <strong>' + escapeHtml(handler.name) + '</strong>' + (handler.extension ? ' <small>(' + escapeHtml(handler.extension) + ')</small>' : '') + '</div>';
+        }
+        gridHtml += '      <div class="hover-hint">';
+        gridHtml += '        <span>Click to open</span>';
+        gridHtml += '        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"/></svg>';
+        gridHtml += '      </div>';
+        gridHtml += '    </div>';
+        gridHtml += '  </div>';
+
         gridHtml += '</article>';
       });
 
       cardGridEl.innerHTML = gridHtml;
 
-      cardGridEl.querySelectorAll('.card-tag-btn').forEach(function (btn) {
+      // Card click → open URL
+      cardGridEl.querySelectorAll('.system-card').forEach(function (card) {
+        card.addEventListener('click', function (e) {
+          // Don't navigate if clicking a tag pill or handler link
+          if (e.target.closest('.card-tag-pill') || e.target.closest('.card-handler-link')) return;
+          var url = this.getAttribute('data-url');
+          if (url) window.open(url, '_blank', 'noopener,noreferrer');
+        });
+        card.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            var url = this.getAttribute('data-url');
+            if (url) window.open(url, '_blank', 'noopener,noreferrer');
+          }
+        });
+      });
+
+      // Tag pill click filter
+      cardGridEl.querySelectorAll('.card-tag-pill').forEach(function (btn) {
         btn.addEventListener('click', function (e) {
           e.preventDefault();
+          e.stopPropagation();
           var tagId = this.getAttribute('data-tag');
           if (tagId) {
             activeTags.add(tagId);
@@ -497,7 +563,31 @@
     var q = searchParams.get('q');
     if (q) {
       searchQuery = q;
-      if (searchInput) {
+      // Gallery search box binding (syncs with header search)
+    var galSearch = document.getElementById('gallerySearchInput');
+    var galClear = document.getElementById('gallerySearchClear');
+
+    function syncSearch(query, source) {
+      searchQuery = query;
+      if (searchInput && source !== 'header') searchInput.value = query;
+      if (galSearch && source !== 'gallery') galSearch.value = query;
+      if (searchClear) searchClear.hidden = !query;
+      if (galClear) galClear.hidden = !query;
+      updateGallery();
+      syncUrlState();
+    }
+
+    if (galSearch) {
+      galSearch.addEventListener('input', function () { syncSearch(this.value, 'gallery'); });
+      galSearch.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') syncSearch('', 'gallery');
+      });
+    }
+    if (galClear) {
+      galClear.addEventListener('click', function () { syncSearch('', 'gallery'); if (galSearch) galSearch.focus(); });
+    }
+
+    if (searchInput) {
         searchInput.value = q;
         if (searchClear) searchClear.hidden = false;
       }
@@ -783,12 +873,170 @@
     }
   }
 
+
+  /* ── Request URL Modal (Teams Webhook + Telegram Bot) ── */
+  function initRequestUrlModal() {
+    var btn = document.getElementById('btnRequestUrl');
+    var modal = document.getElementById('requestUrlModal');
+    var closeBtn = document.getElementById('reqModalClose');
+    var cancelBtn = document.getElementById('reqModalCancel');
+    var form = document.getElementById('requestUrlForm');
+    var statusEl = document.getElementById('reqStatus');
+    var submitBtn = document.getElementById('reqSubmitBtn');
+
+    if (!btn || !modal) return;
+
+    function openModal() {
+      modal.hidden = false;
+      document.body.style.overflow = 'hidden';
+      var nameInput = document.getElementById('reqSystemName');
+      if (nameInput) setTimeout(function () { nameInput.focus(); }, 50);
+    }
+
+    function closeModal() {
+      modal.hidden = true;
+      document.body.style.overflow = '';
+      if (form) form.reset();
+      if (statusEl) { statusEl.hidden = true; statusEl.className = 'req-status'; }
+    }
+
+    btn.addEventListener('click', openModal);
+    if (closeBtn) closeBtn.addEventListener('click', closeModal);
+    if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
+    modal.addEventListener('click', function(e) { if (e.target === modal) closeModal(); });
+    document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && !modal.hidden) closeModal(); });
+
+    if (form) {
+      form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        var sysName = (document.getElementById('reqSystemName') || {}).value || '';
+        var sysUrl  = (document.getElementById('reqSystemUrl')  || {}).value || '';
+        var dept    = (document.getElementById('reqDepartment') || {}).value || '';
+        var desc    = (document.getElementById('reqDescription')|| {}).value || '';
+        var contact = (document.getElementById('reqContact')    || {}).value || '';
+
+        if (!sysName.trim() || !sysUrl.trim()) {
+          showReqStatus('Please fill in System Name and URL.', 'error');
+          return;
+        }
+
+        if (!/^https?:\/\//i.test(sysUrl.trim())) {
+          showReqStatus('URL must start with http:// or https://', 'error');
+          return;
+        }
+
+        var config = window.POUCHEN_CONFIG || {};
+        var webhookUrl = window.POUCHEN_WEBHOOK_URL ||
+          (config.teamsWebhookUrl || config.teamsWebhook ||
+          'https://default9417e3e0b05943b8938901df136425.6e.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/11/workflows/619045db728b4571bd5f01843af356f7/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=SbOATT_cfAplMfuWaZbGBKJskFEzuXz56XQqIuX_5d8');
+        var tg = config.telegram || {};
+
+        if (submitBtn) submitBtn.disabled = true;
+        showReqStatus('Sending request to IT team…', '');
+
+        var title = '✨ New System URL Request: ' + sysName;
+        var facts = [
+          { name: 'System Name', value: sysName },
+          { name: 'URL',         value: sysUrl  },
+          { name: 'Department',  value: dept    || '—' },
+          { name: 'Description', value: desc    || '—' },
+          { name: 'Requested By',value: contact || 'Anonymous' }
+        ];
+
+        var deliveries = [];
+
+        // 1. Teams Webhook (Power Automate endpoint)
+        if (webhookUrl) {
+          var payload = {
+            title: title,
+            type: 'proposal',
+            system: sysName,
+            contact: contact,
+            message: desc,
+            pageUrl: window.location.href,
+            timestamp: new Date().toISOString(),
+            facts: facts,
+            '@type': 'MessageCard',
+            '@context': 'https://schema.org/extensions',
+            summary: '[System Gallery] ' + title,
+            themeColor: '0B6BCB',
+            sections: [{ facts: facts, text: desc || 'No description provided.' }]
+          };
+
+          deliveries.push(
+            fetch(webhookUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            }).then(function(res) {
+              if (res.ok || res.status === 202) return 'teams';
+              throw new Error('Teams HTTP ' + res.status);
+            })
+          );
+        }
+
+        // 2. Telegram Bot
+        if (tg.botToken && tg.chatId) {
+          var tgLines = [
+            '<b>[Pouchen System Gallery] ↗ New System URL Request</b>',
+            '',
+            '<b>System:</b> ' + escapeHtml(sysName),
+            '<b>URL:</b> ' + escapeHtml(sysUrl),
+            '<b>Dept:</b> ' + escapeHtml(dept || '—'),
+            '<b>Requester:</b> ' + escapeHtml(contact || 'Anonymous'),
+            '',
+            '<b>Description:</b>',
+            escapeHtml(desc || 'No description provided.')
+          ];
+          var tgPayload = {
+            chat_id: tg.chatId,
+            parse_mode: 'HTML',
+            text: tgLines.join('\n')
+          };
+          deliveries.push(
+            fetch('https://api.telegram.org/bot' + tg.botToken + '/sendMessage', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(tgPayload)
+            }).then(function(res) {
+              if (res.ok) return 'telegram';
+              throw new Error('Telegram HTTP ' + res.status);
+            })
+          );
+        }
+
+        Promise.allSettled(deliveries).then(function(results) {
+          var successes = results.filter(function(r) { return r.status === 'fulfilled'; });
+          if (successes.length > 0) {
+            showReqStatus('✅ Request sent successfully to IT Team! We will review and add it.', 'success');
+            if (form) form.reset();
+            setTimeout(function() { closeModal(); }, 2200);
+          } else {
+            var firstErr = results.find(function(r) { return r.status === 'rejected'; });
+            var errMsg = firstErr ? firstErr.reason.message : 'Delivery error';
+            showReqStatus('❌ Failed to send: ' + errMsg + '. Please email ting.hah@pouchen.com.mm', 'error');
+          }
+        }).catch(function(err) {
+          showReqStatus('❌ Error: ' + err.message, 'error');
+        }).finally(function() {
+          if (submitBtn) submitBtn.disabled = false;
+        });
+      });
+    }
+
+    function showReqStatus(msg, type) {
+      if (!statusEl) return;
+      statusEl.textContent = msg;
+      statusEl.className = 'req-status' + (type ? ' ' + type : '');
+      statusEl.hidden = false;
+    }
+  }
+
   /* App Initialization */
   function init() {
     // Read persisted density and view mode
     try {
-      var savedCols = localStorage.getItem('pouchen.grid_cols');
-      if (savedCols) currentCols = parseInt(savedCols, 10);
+      var savedD = localStorage.getItem('pouchen.density') || (localStorage.getItem('pouchen.grid_cols') === '5' ? 's' : localStorage.getItem('pouchen.grid_cols') === '3' ? 'l' : 'm');
       var savedView = localStorage.getItem('pouchen.view_mode');
       if (savedView) currentViewMode = savedView;
     } catch (e) {}
@@ -802,7 +1050,7 @@
       readUrlState();
       renderCategoryDropdown();
       renderTagTabs();
-      applyDensity(currentCols);
+      applyDensity(savedD || 'l');
       applyViewMode(currentViewMode);
       updateGallery();
       populateFormSelects();
@@ -821,8 +1069,8 @@
     // Density toggle buttons
     densityButtons.forEach(function (btn) {
       btn.addEventListener('click', function () {
-        var cols = this.getAttribute('data-cols');
-        applyDensity(cols);
+        var d = this.getAttribute('data-density') || this.getAttribute('data-cols');
+        applyDensity(d);
       });
     });
 
@@ -841,10 +1089,7 @@
     // Search events
     if (searchInput) {
       searchInput.addEventListener('input', function () {
-        searchQuery = this.value;
-        if (searchClear) searchClear.hidden = !searchQuery;
-        updateGallery();
-        syncUrlState();
+        syncSearch(this.value, 'header');
       });
 
       searchInput.addEventListener('keydown', function (e) {
@@ -887,6 +1132,9 @@
         mobileNavEl.hidden = expanded;
       });
     }
+
+    // Request URL modal
+    initRequestUrlModal();
 
     // Hash routing
     window.addEventListener('hashchange', handleRoute);
