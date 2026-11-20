@@ -46,7 +46,13 @@
       </nav>
 
       <div class="header-tools">
-        <div class="search-box">
+        <a href="#/bookmarks" class="header-bookmarks-btn" id="headerBookmarksBtn" title="Export to Browser Bookmarks" aria-label="Export to Browser Bookmarks">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+          </svg>
+        </a>
+
+        <div class="search-box" id="headerSearchBox">
           <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none"
                stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
@@ -101,20 +107,12 @@
       <!-- Unified Gallery Filter & Actions Bar (Tightened vertical spacing, zero duplicate panels) -->
       <div class="gallery-filter-bar">
         <div class="filter-category-wrap">
-          <label for="categorySelect" class="filter-category-label">📂 Category:</label>
           <select id="categorySelect" class="filter-category-select" aria-label="Filter by Category"></select>
         </div>
         <div class="gallery-tags-strip">
           <div class="tags-tabs" id="tagChips" role="group" aria-label="Filter by tag"></div>
         </div>
         <div class="gallery-hero-actions">
-          <!-- Density Switcher (S=6, M=5, L=4 cards) -->
-          <div class="density-switch" id="densitySwitch" role="group" aria-label="Grid Density">
-            <button type="button" class="density-btn active" data-density="s" title="Dense (6 cards/row)">S</button>
-            <button type="button" class="density-btn" data-density="m" title="Medium (5 cards/row)">M</button>
-            <button type="button" class="density-btn" data-density="l" title="Comfortable (4 cards/row)">L</button>
-          </div>
-
           <!-- View Mode Toggle (Grid vs List) -->
           <div class="view-mode-switch" role="group" aria-label="View mode">
             <button type="button" class="view-mode-btn active" id="btnViewGrid" title="Grid View" aria-pressed="true">
@@ -125,21 +123,24 @@
             </button>
           </div>
 
-          <!-- Request URL Button -->
-          <button type="button" id="btnRequestUrl" class="btn-request-url" title="Request a new system to be added">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
-            <span data-i18n="gallery.requestUrl">Request URL</span>
-          </button>
+          <!-- Vertical Stacked Action Buttons (Up and Down for maximum space) -->
+          <div class="gallery-action-stack">
+            <!-- Request URL Button -->
+            <button type="button" id="btnRequestUrl" class="btn-request-url" title="Request a new system to be added">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+              <span data-i18n="gallery.requestUrl">Request URL</span>
+            </button>
 
-          <!-- Export to Browser Bookmarks Button -->
-          <button type="button" id="btnExportBookmarks" class="btn-export-bookmarks" title="Export all systems to browser bookmarks (.html)">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
-              <polyline points="9 10 12 13 15 10"/>
-              <line x1="12" y1="3" x2="12" y2="13"/>
-            </svg>
-            <span data-i18n="gallery.exportBookmarks">Export Bookmarks</span>
-          </button>
+            <!-- Export to Browser Bookmarks Button -->
+            <button type="button" id="btnExportBookmarks" class="btn-export-bookmarks" title="Export all systems to browser bookmarks (.html)">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+                <polyline points="9 10 12 13 15 10"/>
+                <line x1="12" y1="3" x2="12" y2="13"/>
+              </svg>
+              <span data-i18n="gallery.exportBookmarks">Export Bookmarks</span>
+            </button>
+          </div>
         </div>
       </div>
 

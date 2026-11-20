@@ -83,11 +83,13 @@
       '     It will be read and overwritten.',
       '     DO NOT EDIT! -->',
       '<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">',
-      '<TITLE>Pouchen Myanmar Adidas Systems Bookmarks</TITLE>',
+      '<TITLE>Bookmarks</TITLE>',
       '<H1>Bookmarks</H1>',
       '<DL><p>',
-      '    <DT><H3 ADD_DATE="' + timestamp + '" LAST_MODIFIED="' + timestamp + '" PERSONAL_TOOLBAR_FOLDER="true">' + escapeHtml(mainFolder) + '</H3>',
-      '    <DL><p>'
+      '    <DT><H3 ADD_DATE="' + timestamp + '" LAST_MODIFIED="' + timestamp + '" PERSONAL_TOOLBAR_FOLDER="true">Bookmarks bar</H3>',
+      '    <DL><p>',
+      '        <DT><H3 ADD_DATE="' + timestamp + '" LAST_MODIFIED="' + timestamp + '">' + escapeHtml(mainFolder) + '</H3>',
+      '        <DL><p>'
     ];
 
     if (groupByCategory) {
@@ -120,26 +122,27 @@
         var cat = catMap[catId];
         if (cat.systems.length === 0) return;
 
-        lines.push('        <DT><H3 ADD_DATE="' + timestamp + '" LAST_MODIFIED="' + timestamp + '">' + escapeHtml(cat.label) + '</H3>');
-        lines.push('        <DL><p>');
+        lines.push('            <DT><H3 ADD_DATE="' + timestamp + '" LAST_MODIFIED="' + timestamp + '">' + escapeHtml(cat.label) + '</H3>');
+        lines.push('            <DL><p>');
         cat.systems.forEach(function (s) {
-          lines.push('            <DT><A HREF="' + escapeHtml(s.url) + '" ADD_DATE="' + timestamp + '">' + escapeHtml(s.name) + '</A>');
+          lines.push('                <DT><A HREF="' + escapeHtml(s.url) + '" ADD_DATE="' + timestamp + '">' + escapeHtml(s.name) + '</A>');
           if (includeDesc && s.description) {
-            lines.push('            <DD>' + escapeHtml(s.description));
+            lines.push('                <DD>' + escapeHtml(s.description));
           }
         });
-        lines.push('        </DL><p>');
+        lines.push('            </DL><p>');
       });
     } else {
       // Flat list directly under mainFolder ('PMA')
       systems.forEach(function (s) {
-        lines.push('        <DT><A HREF="' + escapeHtml(s.url) + '" ADD_DATE="' + timestamp + '">' + escapeHtml(s.name) + '</A>');
+        lines.push('            <DT><A HREF="' + escapeHtml(s.url) + '" ADD_DATE="' + timestamp + '">' + escapeHtml(s.name) + '</A>');
         if (includeDesc && s.description) {
-          lines.push('        <DD>' + escapeHtml(s.description));
+          lines.push('            <DD>' + escapeHtml(s.description));
         }
       });
     }
 
+    lines.push('        </DL><p>');
     lines.push('    </DL><p>');
     lines.push('</DL><p>');
 

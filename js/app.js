@@ -395,8 +395,13 @@
         var pinnedCardClass = isPinned ? ' pinned-card' : '';
         gridHtml += '<article class="system-card' + pinnedCardClass + '" data-id="' + sys.id + '" data-url="' + escapeHtml(sys.url) + '" role="button" tabindex="0" title="' + escapeHtml(name) + '">';
 
-        // Pin button (top-left, z-index above card header)
-        gridHtml += '  <button class="card-pin-btn' + (isPinned ? ' pinned' : '') + '" data-id="' + sys.id + '" title="' + (isPinned ? 'Unpin' : 'Pin to top') + '" aria-label="' + (isPinned ? 'Unpin' : 'Pin to top') + '">⭐</button>';
+        // Without hover: small pinned icon instead of stars
+        if (isPinned) {
+          gridHtml += '  <span class="card-pinned-indicator" title="Pinned to top" aria-hidden="true">📌</span>';
+        }
+
+        // Mouse hover: Pin/Star icon area revealed at TOP CENTER of card
+        gridHtml += '  <button class="card-pin-btn' + (isPinned ? ' pinned' : '') + '" data-id="' + sys.id + '" title="' + (isPinned ? 'Unpin' : 'Pin to top') + '" aria-label="' + (isPinned ? 'Unpin' : 'Pin to top') + '"><span class="pin-star-icon">' + (isPinned ? '⭐' : '☆') + '</span></button>';
 
         // 1. TOP HEADER ROW: Category Badge on Left, Tag Pills on Right
         gridHtml += '  <div class="card-header-bar">';
@@ -582,7 +587,76 @@
           updateGallery();
         });
       });
+
+      // Init table drag & drop for resorting in list view
+      initTableDragDrop();
     }
+  }
+
+  /* Native HTML5 Drag and Drop Table Row Reordering with LocalStorage Persistence */
+  function initTableDragDrop() {
+    if (!tableBodyEl) return;
+    var rows = tableBodyEl.querySelectorAll('tr[data-id]');
+    var draggedRow = null;
+
+    rows.forEach(function (row) {
+      row.setAttribute('draggable', 'true');
+
+      row.addEventListener('dragstart', function (e) {
+        if (e.target.closest('a') || e.target.closest('button')) {
+          e.preventDefault();
+          return;
+        }
+        draggedRow = this;
+        this.classList.add('row-dragging');
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', this.getAttribute('data-id') || '');
+      });
+
+      row.addEventListener('dragend', function () {
+        this.classList.remove('row-dragging');
+        rows.forEach(function (r) { r.classList.remove('row-drag-over'); });
+        draggedRow = null;
+      });
+
+      row.addEventListener('dragover', function (e) {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        if (this !== draggedRow) {
+          this.classList.add('row-drag-over');
+        }
+      });
+
+      row.addEventListener('dragleave', function () {
+        this.classList.remove('row-drag-over');
+      });
+
+      row.addEventListener('drop', function (e) {
+        e.preventDefault();
+        this.classList.remove('row-drag-over');
+        if (!draggedRow || draggedRow === this) return;
+
+        var draggedId = draggedRow.getAttribute('data-id');
+        var targetId = this.getAttribute('data-id');
+
+        var currentIds = Array.from(tableBodyEl.querySelectorAll('tr[data-id]')).map(function (r) {
+          return r.getAttribute('data-id');
+        });
+
+        var fromIdx = currentIds.indexOf(draggedId);
+        var toIdx = currentIds.indexOf(targetId);
+
+        if (fromIdx !== -1 && toIdx !== -1) {
+          currentIds.splice(fromIdx, 1);
+          currentIds.splice(toIdx, 0, draggedId);
+          cardOrder = currentIds;
+          try {
+            localStorage.setItem('pouchen.card_order', JSON.stringify(cardOrder));
+          } catch (ex) {}
+          updateGallery();
+        }
+      });
+    });
   }
 
   /* Native HTML5 Drag and Drop Card Reordering with LocalStorage Persistence */
@@ -1089,75 +1163,72 @@
           '</a>';
       }
 
-      var mainVisible = mainSys.slice(0, 5);
-      var mainOverflow = mainSys.length - mainVisible.length;
       var mainSysHtml = '';
       if (mainSys.length === 0) {
         mainSysHtml = '<span class="sys-empty-note">— None assigned —</span>';
       } else {
-        mainVisible.forEach(function (sysName) {
+        mainSys.forEach(function (sysName) {
           mainSysHtml += buildSysChipHtml(sysName);
         });
-        if (mainOverflow > 0) {
-          var moreMain = mainSys.slice(5).map(escapeHtml).join(', ');
-          mainSysHtml += '<span class="team-sys-overflow" title="Other systems: ' + moreMain + '">+' + mainOverflow + ' more</span>';
-        }
       }
 
-      var backupVisible = backupSys.slice(0, 4);
-      var backupOverflow = backupSys.length - backupVisible.length;
       var backupSysHtml = '';
       if (backupSys.length === 0) {
         backupSysHtml = '<span class="sys-empty-note">— None assigned —</span>';
       } else {
-        backupVisible.forEach(function (sysName) {
+        backupSys.forEach(function (sysName) {
           backupSysHtml += buildSysChipHtml(sysName);
         });
-        if (backupOverflow > 0) {
-          var moreBackup = backupSys.slice(4).map(escapeHtml).join(', ');
-          backupSysHtml += '<span class="team-sys-overflow" title="Other systems: ' + moreBackup + '">+' + backupOverflow + ' more</span>';
-        }
       }
+
+      var teamsMail = member.teams || member.email || '';
 
       html += '<article class="ocp-card team-horizontal-card" style="--member-theme:' + color + ';" data-member-id="' + escapeHtml(member.id) + '">';
 
-      // LEFT COLUMN: Large Circular Profile Image + Languages + Vertical Contact Row
+      // LEFT COLUMN: Square Photo + Full Name moved under photo + Flags + Direct Contact Links (no copy function)
       html += '  <div class="team-card-left" style="background: linear-gradient(180deg, ' + colorTint + ' 0%, var(--surface-alt) 100%);">';
-      html += '    <div class="member-avatar-box circular" data-avatar="' + escapeHtml(avatarSrc) + '" data-name="' + escapeHtml(nickname) + '" data-sub="' + escapeHtml(rawName + ' (' + member.id + ')') + '" title="Click to view full photo">';
-      html += '      <img src="' + escapeHtml(avatarSrc) + '" alt="' + escapeHtml(nickname) + '" class="member-avatar-img circular" onerror="this.src=\'assets/icons/it.png\'">';
+      html += '    <div class="member-avatar-box square-frame" data-avatar="' + escapeHtml(avatarSrc) + '" data-name="' + escapeHtml(nickname) + '" data-sub="' + escapeHtml(rawName + ' (' + member.id + ')') + '" title="Click to view full photo">';
+      html += '      <img src="' + escapeHtml(avatarSrc) + '" alt="' + escapeHtml(nickname) + '" class="member-avatar-img square-img" onerror="this.src=\'assets/icons/it.png\'">';
       html += '      <div class="avatar-zoom-badge">🔍</div>';
       html += '    </div>';
+      html += '    <div class="member-fullname-left" title="' + escapeHtml(rawName) + '">' + escapeHtml(rawName) + '</div>';
       html += '    <div class="member-flags-strip" title="Spoken Languages">' + flagsHtml + '</div>';
 
-      // Vertical Contact with Icons under flag to fill spaces
+      // Vertical Contact Links
       html += '    <div class="team-left-contact">';
       if (member.mobile) {
-        html += '      <div class="left-contact-item" title="Click to copy mobile: ' + escapeHtml(member.mobile) + '">';
+        html += '      <div class="left-contact-item" title="Call: ' + escapeHtml(member.mobile) + '">';
         html += '        <svg class="contact-svg" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>';
-        html += '        <a href="tel:' + escapeHtml(member.mobile) + '" class="left-contact-link copyable-contact" data-copy="' + escapeHtml(member.mobile) + '" title="Click to copy: ' + escapeHtml(member.mobile) + '">' + escapeHtml(member.mobile) + '</a>';
+        html += '        <a href="tel:' + escapeHtml(member.mobile) + '" class="left-contact-link">' + escapeHtml(member.mobile) + '</a>';
         html += '      </div>';
       }
       if (member.email) {
-        html += '      <div class="left-contact-item" title="Click to copy email: ' + escapeHtml(member.email) + '">';
+        html += '      <div class="left-contact-item" title="Send Email: ' + escapeHtml(member.email) + '">';
         html += '        <svg class="contact-svg" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>';
-        html += '        <a href="mailto:' + escapeHtml(member.email) + '" class="left-contact-link copyable-contact" data-copy="' + escapeHtml(member.email) + '" title="Click to copy: ' + escapeHtml(member.email) + '">' + escapeHtml(member.email) + '</a>';
+        html += '        <a href="mailto:' + escapeHtml(member.email) + '" class="left-contact-link email-link" title="' + escapeHtml(member.email) + '">' + escapeHtml(member.email) + '</a>';
+        html += '      </div>';
+      }
+      if (teamsMail) {
+        html += '      <div class="left-contact-item teams-item" title="Chat on Microsoft Teams: ' + escapeHtml(teamsMail) + '">';
+        html += '        <svg class="contact-svg teams-svg" viewBox="0 0 24 24" width="13" height="13" fill="#6264a7"><path d="M19.5 7.5a2.5 2.5 0 0 1 2.5 2.5v7a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 17v-7a2.5 2.5 0 0 1 2.5-2.5h15zm-6 2.5h-5a.5.5 0 0 0-.5.5v1.5a.5.5 0 0 0 .5.5h1.75v5a.5.5 0 0 0 .5.5h1.5a.5.5 0 0 0 .5-.5v-5H13.5a.5.5 0 0 0 .5-.5V10.5a.5.5 0 0 0-.5-.5z"/></svg>';
+        html += '        <a href="https://teams.microsoft.com/l/chat/0/0?users=' + encodeURIComponent(teamsMail) + '" target="_blank" rel="noopener noreferrer" class="left-contact-link teams-link" title="Open Teams chat: ' + escapeHtml(teamsMail) + '">' + escapeHtml(teamsMail) + '</a>';
         html += '      </div>';
       }
       if (member.extension) {
         var cleanExt = member.extension.replace('Ext. ', '').replace('Ext: ', '').trim();
-        html += '      <div class="left-contact-item ext-item" title="Click to copy extension: ' + escapeHtml(cleanExt) + '">';
+        html += '      <div class="left-contact-item ext-item" title="Extension Phone">';
         html += '        <svg class="contact-svg" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/><polyline points="15 2 19 6 15 10"/></svg>';
-        html += '        <span class="left-ext-badge copyable-contact" data-copy="' + escapeHtml(cleanExt) + '" title="Click to copy extension: ' + escapeHtml(cleanExt) + '">Ext: ' + escapeHtml(cleanExt) + '</span>';
+        html += '        <span class="left-ext-badge">Ext: ' + escapeHtml(cleanExt) + '</span>';
         html += '      </div>';
       }
       html += '    </div>';
       html += '  </div>';
 
-      // RIGHT COLUMN: Member Name & Unique ID, System Counts [ 12 : Main : 8 , Support 4 ], Save Card Button, Systems Grid
+      // RIGHT COLUMN: Nickname on right + Unique ID, System Counts, Save Card Button, Two Columns Systems
       html += '  <div class="team-card-right">';
       html += '    <div class="team-identity-bar">';
       html += '      <div class="team-name-row">';
-      html += '        <h2 class="team-member-name" style="color:' + color + ';">' + escapeHtml(nickname) + ' <span class="team-member-fullname">' + escapeHtml(rawName) + '</span></h2>';
+      html += '        <h2 class="team-member-name" style="color:' + color + ';">' + escapeHtml(nickname) + '</h2>';
       html += '        <span class="team-id-chip" title="Unique Employee ID">' + escapeHtml(member.id) + '</span>';
       html += '      </div>';
       html += '      <div class="team-top-actions-row">';
@@ -1219,33 +1290,6 @@
         e.stopPropagation();
         var memId = this.getAttribute('data-member-id');
         if (memId) downloadMemberContactCard(memId);
-      });
-    });
-
-    // Contact click-to-copy with toast notification
-    teamGridEl.querySelectorAll('.copyable-contact').forEach(function (el) {
-      el.addEventListener('click', function (e) {
-        var text = this.getAttribute('data-copy');
-        if (!text) return;
-        e.preventDefault();
-        e.stopPropagation();
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(function () {
-            if (window.showToast) window.showToast('Copied to clipboard: ' + text);
-          }).catch(function () {
-            if (window.showToast) window.showToast('Copied: ' + text);
-          });
-        } else {
-          var ta = document.createElement('textarea');
-          ta.value = text;
-          ta.style.position = 'fixed';
-          ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.select();
-          try { document.execCommand('copy'); } catch (err) {}
-          document.body.removeChild(ta);
-          if (window.showToast) window.showToast('Copied to clipboard: ' + text);
-        }
       });
     });
   }
@@ -1539,12 +1583,12 @@
       if (navToggleBtn) navToggleBtn.setAttribute('aria-expanded', 'false');
     }
 
-    // Header Search box ONLY visible in Gallery & IT team page
-    var searchWrap = document.getElementById('headerSearchWrap') || document.querySelector('.search-wrap');
-    if (searchWrap) {
+    // Header Search box ONLY visible in Gallery & IT team page (Hidden on Feedback, About, Bookmarks, Admin)
+    var searchBox = document.getElementById('headerSearchBox') || document.querySelector('.search-box');
+    if (searchBox) {
       var isSearchVisible = (route === 'gallery' || route === 'team');
-      searchWrap.hidden = !isSearchVisible;
-      searchWrap.style.display = isSearchVisible ? '' : 'none';
+      searchBox.hidden = !isSearchVisible;
+      searchBox.style.display = isSearchVisible ? '' : 'none';
     }
 
     if (route === 'team') {

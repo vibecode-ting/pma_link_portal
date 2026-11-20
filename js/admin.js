@@ -515,6 +515,7 @@
         '  <td><strong>' + escapeHtml(cleanName) + '</strong><br><small><code>(' + escapeHtml(m.id) + ')</code></small></td>' +
         '  <td>' +
         '    <small>✉️ ' + escapeHtml(m.email || '—') + '</small><br>' +
+        (m.teams ? '    <small style="color:#6264a7;">💬 Teams: ' + escapeHtml(m.teams) + '</small><br>' : '') +
         '    <small>📞 ' + escapeHtml(m.mobile || '—') + ' ' + (m.extension ? '(' + escapeHtml(m.extension) + ')' : '') + '</small>' +
         '  </td>' +
         '  <td><small>' + escapeHtml(flags || '—') + '</small></td>' +
@@ -621,14 +622,22 @@
 
       '    <div class="form-row">' +
       '      <label class="field">' +
+      '        <span class="field-label">Microsoft Teams Email</span>' +
+      '        <input type="email" id="memTeams" value="' + (member ? escapeHtml(member.teams || member.email || '') : '') + '" placeholder="e.g. ting.hah@pouchen.com">' +
+      '        <span class="field-hint">Used for 1-click Microsoft Teams direct chat redirect</span>' +
+      '      </label>' +
+      '      <label class="field">' +
       '        <span class="field-label">Plant / Team Location</span>' +
       '        <input type="text" id="memPlant" value="' + (member ? escapeHtml(member.plant || '') : 'B150 ( PMA ) | PCB IT Team') + '">' +
       '      </label>' +
-      '      <label class="field">' +
+      '    </div>' +
+
+      '    <div class="form-row">' +
+      '      <label class="field" style="grid-column: 1 / -1;">' +
       '        <span class="field-label">Theme Color &amp; Avatar Path</span>' +
       '        <div style="display:flex; gap:8px;">' +
       '          <input type="color" id="memColor" style="width:48px; height:42px; padding:2px; border:1px solid var(--border); border-radius:6px;" value="' + (member ? escapeHtml(member.color || '#0b6bcb') : '#0b6bcb') + '">' +
-      '          <input type="text" id="memAvatar" style="flex:1;" value="' + (member ? escapeHtml(member.avatar || '') : 'assets/icons/avatar-ting.svg') + '" placeholder="e.g. assets/icons/avatar-ting.svg">' +
+      '          <input type="text" id="memAvatar" style="flex:1;" value="' + (member ? escapeHtml(member.avatar || '') : 'assets/icons/it.png') + '" placeholder="e.g. assets/icons/ting.png">' +
       '        </div>' +
       '      </label>' +
       '    </div>' +
@@ -710,6 +719,7 @@
       var nickname = document.getElementById('memNickname').value.trim();
       var name = document.getElementById('memName').value.trim().replace(/\s*\([^)]*\)\s*$/, '').trim();
       var email = document.getElementById('memEmail').value.trim();
+      var teams = document.getElementById('memTeams') ? document.getElementById('memTeams').value.trim() : '';
       var mobile = document.getElementById('memMobile').value.trim();
       var extension = document.getElementById('memExtension').value.trim();
       var plant = document.getElementById('memPlant').value.trim();
@@ -731,6 +741,7 @@
         nickname: nickname,
         name: name,
         email: email,
+        teams: teams || email,
         mobile: mobile,
         extension: extension,
         plant: plant,
