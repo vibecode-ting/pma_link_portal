@@ -377,7 +377,9 @@ button, input, select, textarea {
   position: relative;
   display: flex;
   align-items: center;
-  width: 260px;
+  width: 300px;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .search-icon {
@@ -923,7 +925,8 @@ button, input, select, textarea {
   align-items: center;
   gap: 4px;
   flex-wrap: nowrap;
-  overflow: hidden;
+  overflow: visible;
+  position: relative;
 }
 
 .card-tag-pill {
@@ -949,41 +952,102 @@ button, input, select, textarea {
   border-color: var(--accent);
 }
 
-/* LARGE FULL FIT HERO LOGO (Strictly below header bar, full fit, zero overlap) */
+/* +N Overflow badge with hover tooltip showing all tags */
+.card-tag-overflow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  padding: 2px 6px;
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+  line-height: 1.2;
+  flex-shrink: 0;
+  position: relative;
+  transition: all var(--transition-fast);
+}
+
+.card-tag-overflow:hover {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+}
+
+/* 2x1 Aspect-Ratio Standardized Thumbnail with 80% Blur Background */
 .card-hero-icon {
   width: 100%;
-  height: 140px;
-  margin: 0 0 10px 0;
+  aspect-ratio: 2 / 1;
+  height: auto;
+  min-height: 110px;
+  max-height: 130px;
+  margin: 0 0 8px 0;
   background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 8px 12px;
+  padding: 0;
   overflow: hidden;
+  position: relative;
   flex-shrink: 0;
   transition: transform 200ms ease-out, background 200ms ease-out;
 }
 
 [data-theme="light"] .card-hero-icon {
-  background: #ffffff;
+  background: #f1f5f9;
   border-color: rgba(0, 0, 0, 0.08);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
 
 .system-card:hover .card-hero-icon {
-  transform: scale(1.04);
+  transform: scale(1.02);
   background: rgba(255, 255, 255, 0.08);
 }
 
-.system-icon-png {
-  max-width: 100%;
-  max-height: 100%;
+.card-thumb-wrapper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.card-thumb-bg {
+  position: absolute;
+  inset: -20%;
+  width: 140%;
+  height: 140%;
+  object-fit: cover;
+  filter: blur(16px) brightness(0.7);
+  opacity: 0.8;
+  pointer-events: none;
+  user-select: none;
+  transform: scale(1.15);
+}
+
+[data-theme="light"] .card-thumb-bg {
+  filter: blur(16px) brightness(0.9);
+  opacity: 0.8;
+}
+
+.card-thumb-img {
+  position: relative;
+  z-index: 2;
+  max-width: 80%;
+  max-height: 80%;
   width: auto;
   height: auto;
   object-fit: contain;
   display: block;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.35));
 }
 
 .system-icon-svg {
@@ -994,11 +1058,11 @@ button, input, select, textarea {
 }
 
 .system-icon-svg svg {
-  width: 58px;
-  height: 58px;
+  width: 52px;
+  height: 52px;
 }
 
-/* Card Info Area (No description on card face - clean hierarchy) */
+/* Card Info Area: Flex column with mt-auto, guarantees aligned system names & footers */
 .card-info {
   width: 100%;
   display: flex;
@@ -1006,6 +1070,8 @@ button, input, select, textarea {
   align-items: center;
   gap: 3px;
   margin-top: auto;
+  flex: 1;
+  justify-content: flex-end;
 }
 
 .card-title {
@@ -1015,20 +1081,22 @@ button, input, select, textarea {
   line-height: 1.3;
   margin: 0;
   width: 100%;
+  min-height: 1.3em;
   display: -webkit-box;
   -webkit-line-clamp: 1;
   -webkit-box-orient: vertical;
   overflow: hidden;
   text-overflow: ellipsis;
+  text-align: center;
 }
 
 .card-url-row {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 5px;
   color: var(--accent);
-  opacity: 0.85;
+  opacity: 0.9;
   font-size: 0.73rem;
   font-family: var(--font-mono);
   max-width: 100%;
@@ -1040,12 +1108,46 @@ button, input, select, textarea {
   white-space: nowrap;
 }
 
-/* Assigned Support Member Chip */
+/* Live Server Status Dots (Active, Beta, Maintenance, Deprecated) */
+.status-dot {
+  width: 8px;
+  height: 8px;
+  min-width: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.status-dot-active {
+  background: #10b981;
+  box-shadow: 0 0 6px rgba(16, 185, 129, 0.75);
+}
+.status-dot-beta {
+  background: #3b82f6;
+  box-shadow: 0 0 6px rgba(59, 130, 246, 0.75);
+}
+.status-dot-maintenance {
+  background: #f59e0b;
+  box-shadow: 0 0 6px rgba(245, 158, 11, 0.75);
+}
+.status-dot-deprecated {
+  background: #ef4444;
+  box-shadow: 0 0 6px rgba(239, 68, 68, 0.75);
+}
+
+/* Assigned Support Member Chip & Consistent Empty Spacer */
 .card-handler-row {
   margin-top: 3px;
   display: flex;
   align-items: center;
   justify-content: center;
+  min-height: 24px;
+}
+
+.card-handler-placeholder {
+  min-height: 24px;
+  height: 24px;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .card-handler-chip {
@@ -3997,4 +4099,233 @@ button, input, select, textarea {
   color: var(--text-muted);
   margin: 0;
   line-height: 1.4;
+}
+
+/* ===================== Pin / Favorites & Drag-Drop ===================== */
+.card-pin-btn {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-size: 0.85rem;
+  z-index: 5;
+  opacity: 0.4;
+  transition: opacity 0.15s, transform 0.15s;
+  padding: 0;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+}
+.card-pin-btn:hover, .card-pin-btn.pinned {
+  opacity: 1;
+  transform: scale(1.15);
+}
+.system-card.pinned-card {
+  outline: 2px solid var(--accent, #3b82f6);
+  outline-offset: -2px;
+}
+.system-card.dragging {
+  opacity: 0.4;
+  cursor: grabbing !important;
+}
+.system-card[draggable="true"] {
+  cursor: grab;
+}
+.system-card.drag-over {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+  transform: scale(1.02);
+}
+
+/* List / Table Pin Column */
+.table-pin-col {
+  width: 38px;
+  text-align: center;
+}
+.table-pin-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 0.88rem;
+  opacity: 0.35;
+  transition: all var(--transition-fast);
+  padding: 2px 4px;
+  line-height: 1;
+}
+.table-pin-btn:hover, .table-pin-btn.pinned {
+  opacity: 1;
+  transform: scale(1.2);
+}
+
+/* ===================== Bookmarks Page Refactor Styles ===================== */
+.bm-folder-config-row {
+  margin-bottom: 12px;
+}
+.bm-folder-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text);
+  flex-wrap: wrap;
+}
+.bm-folder-input {
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.88rem;
+  font-weight: 700;
+  width: 140px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.bm-folder-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-tint);
+}
+.bm-checkbox-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bm-screenshot-wrap {
+  margin-top: 10px;
+  width: 100%;
+}
+.bm-step-screenshot {
+  width: 100%;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-1);
+  display: block;
+  object-fit: contain;
+  background: var(--surface);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+.bm-step-screenshot:hover {
+  transform: scale(1.01);
+  box-shadow: var(--shadow-2);
+}
+.bm-result-card {
+  margin-top: 24px;
+  background: var(--surface-alt);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+  box-shadow: var(--shadow-1);
+}
+.bm-result-header {
+  margin-bottom: 12px;
+}
+.bm-result-badge {
+  display: inline-block;
+  background: var(--success-bg);
+  color: var(--success);
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  margin-bottom: 6px;
+}
+.bm-result-title {
+  font-size: 1.15rem;
+  font-weight: 800;
+  margin: 0 0 4px 0;
+  color: var(--text);
+}
+.bm-result-desc {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin: 0;
+}
+.bm-result-screenshot {
+  max-height: 480px;
+}
+
+/* ===================== IT Team Page Overhaul Styles ===================== */
+.ocp-team-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-auto-rows: 1fr;
+  gap: 18px;
+  width: 100%;
+  align-items: stretch;
+}
+@media (max-width: 960px) {
+  .ocp-team-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.ocp-card {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.team-horizontal-card {
+  display: flex;
+  flex-direction: row;
+  height: 100%;
+}
+@media (max-width: 768px) {
+  .team-horizontal-card {
+    flex-direction: column;
+  }
+}
+.team-card-right {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.team-systems-sections {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.team-sys-overflow {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: var(--radius-full);
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  cursor: default;
+  white-space: nowrap;
+}
+.team-sys-overflow:hover {
+  color: var(--text);
+  border-color: var(--border-hover);
+}
+.copyable-contact {
+  cursor: pointer;
+  position: relative;
+  transition: color var(--transition-fast);
+}
+.copyable-contact:hover {
+  color: var(--accent) !important;
+  text-decoration: underline;
+}
+.system-card.target-highlight {
+  outline: 3px solid #0284c7;
+  box-shadow: 0 0 0 6px rgba(2, 132, 199, 0.35), var(--shadow-lg);
+  animation: cardPulse 1.5s ease-in-out infinite;
+}
+@keyframes cardPulse {
+  0%, 100% { outline-color: #0284c7; }
+  50% { outline-color: transparent; }
 }

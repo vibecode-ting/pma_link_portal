@@ -14,6 +14,9 @@
   var currentTeamClickMode = 'open'; // 'open' (default direct launch) or 'gallery' (filter in gallery)
   var urlStateTimer = null;
 
+  var pinnedSystems = [];
+  var cardOrder = [];
+
   try {
     var savedD = localStorage.getItem('pouchen.density');
     if (savedD) currentDensity = savedD;
@@ -21,6 +24,10 @@
     if (savedMode) currentTeamClickMode = savedMode;
     var savedView = localStorage.getItem('pouchen.view_mode');
     if (savedView) currentViewMode = savedView;
+    var savedPins = localStorage.getItem('pouchen.pins');
+    if (savedPins) pinnedSystems = JSON.parse(savedPins);
+    var savedOrder = localStorage.getItem('pouchen.card_order');
+    if (savedOrder) cardOrder = JSON.parse(savedOrder);
   } catch (e) {}
 
   var searchInput = document.getElementById('searchInput');
@@ -73,30 +80,34 @@
       iconPath.indexOf('http') === 0;
 
     if (isImage) {
-      return '<img src="' + escapeHtml(iconPath) + '" class="system-icon-png" alt="logo" loading="lazy" onerror="this.style.display=\'none\'; this.nextElementSibling.style.display=\'flex\';">' +
-        '<span style="display:none;" class="system-icon-svg-fallback">' + (ICONS.default) + '</span>';
+      return '<div class="card-thumb-wrapper">' +
+        '<img src="' + escapeHtml(iconPath) + '" class="card-thumb-bg" aria-hidden="true">' +
+        '<img src="' + escapeHtml(iconPath) + '" class="card-thumb-img" alt="logo" loading="lazy" onerror="this.style.display=\'none\'; this.nextSibling && (this.nextSibling.style.display=\'flex\');">' +
+        '</div>';
     }
 
     var svg = ICONS[iconPath] || ICONS.default;
     return '<span class="system-icon-svg">' + svg + '</span>';
   }
 
-  /* Render Category Dropdown (English only, counts) */
+  /* Render Category Dropdown (Localized labels, counts) */
   function renderCategoryDropdown() {
     if (!categorySelectEl) categorySelectEl = document.getElementById('categorySelect');
     if (!categorySelectEl) return;
     var categories = window.POUCHEN_CATEGORIES || [];
     var allSystems = window.POUCHEN_SYSTEMS || [];
     var totalCount = allSystems.length;
+    var lang = getLocale();
     var html = '';
 
     var isAllSelected = activeCategory === 'all';
-    html += '<option value="all"' + (isAllSelected ? ' selected' : '') + '>ALL CATEGORIES (' + totalCount + ')</option>';
+    var allLabel = t('gallery.filterAll') !== 'gallery.filterAll' ? t('gallery.filterAll') : 'ALL';
+    html += '<option value="all"' + (isAllSelected ? ' selected' : '') + '>' + escapeHtml(allLabel.toUpperCase()) + ' CATEGORIES (' + totalCount + ')</option>';
 
     categories.forEach(function (cat) {
       if (cat.id === 'all') return;
       var isSelected = activeCategory === cat.id;
-      var label = (cat.label && cat.label.en) || cat.id.toUpperCase();
+      var label = (cat.label && (cat.label[lang] || cat.label.en)) || (cat.key && t(cat.key)) || cat.id.toUpperCase();
       var count = allSystems.filter(function (s) { return s.category === cat.id; }).length;
       html += '<option value="' + cat.id + '"' + (isSelected ? ' selected' : '') + '>' +
         escapeHtml(label.toUpperCase()) + ' (' + count + ')' +
@@ -106,23 +117,25 @@
     categorySelectEl.innerHTML = html;
   }
 
-  /* Render Tag Filter Tabs (English only, zero overlapping, All first) */
+  /* Render Tag Filter Tabs (Localized labels, zero overlapping, All first) */
   function renderTagTabs() {
     if (!tagChipsEl) tagChipsEl = document.getElementById('tagChips');
     if (!tagChipsEl) return;
     var tags = window.POUCHEN_TAGS || [];
     var allSystems = window.POUCHEN_SYSTEMS || [];
+    var lang = getLocale();
     var isAllActive = activeTags.size === 0;
     var html = '';
 
+    var allTagText = t('gallery.filterAll') !== 'gallery.filterAll' ? t('gallery.filterAll') : 'ALL';
     // First tab: [ ALL ]
     html += '<button type="button" class="tag-tab' + (isAllActive ? ' active' : '') + '" data-tag="all" aria-pressed="' + (isAllActive ? 'true' : 'false') + '">';
-    html += '  <span class="tag-icon">🔗</span> ALL';
+    html += '  <span class="tag-icon">🔗</span> ' + escapeHtml(allTagText.toUpperCase());
     html += '</button>';
 
     tags.forEach(function (tag) {
       var isSelected = activeTags.has(tag.id);
-      var label = (tag.label && tag.label.en) || tag.id.toUpperCase();
+      var label = (tag.label && (tag.label[lang] || tag.label.en)) || (tag.key && t(tag.key)) || tag.id.toUpperCase();
       var count = allSystems.filter(function (s) {
         return (s.tags || []).indexOf(tag.id) !== -1;
       }).length;
@@ -267,53 +280,33 @@
   /* Render Gallery (Grid and Table Views) */
   function updateGallery(options) {
     options = options || {};
-    var isLangChangeOnly = options.langOnly === true;
     var allSystems = window.POUCHEN_SYSTEMS || [];
     var teamList = window.POUCHEN_TEAM || [];
     var lang = getLocale();
 
-    // Fast in-place localization update for grid cards without wiping or flickering tag DOM
-    if (isLangChangeOnly && cardGridEl && currentViewMode === 'grid') {
-      var cards = cardGridEl.querySelectorAll('.system-card');
-      if (cards.length > 0) {
-        cards.forEach(function (card) {
-          var sysId = card.getAttribute('data-id');
-          var sys = allSystems.find(function (s) { return s.id === sysId; });
-          if (!sys) return;
-          var name = (sys.name && (sys.name[lang] || sys.name.en)) || sys.id;
-          var desc = (sys.description && (sys.description[lang] || sys.description.en)) || '';
-          var statusKey = 'status.' + (sys.status || 'active');
+    var filtered = getFilteredSystems();
 
-          var titleEl = card.querySelector('.card-title');
-          if (titleEl) {
-            titleEl.textContent = name;
-            titleEl.title = name;
-          }
-          card.title = name;
-
-          var hoverDesc = card.querySelector('.hover-desc');
-          if (hoverDesc) hoverDesc.textContent = desc || 'No detailed description available.';
-
-          var hoverStatus = card.querySelector('.hover-status');
-          if (hoverStatus) hoverStatus.textContent = t(statusKey);
-
-          var handler = teamList.find(function (m) { return m.id === sys.handledBy; });
-          if (handler) {
-            var handlerName = handler.nickname || handler.name.split(' ')[0];
-            var itLabel = t('card.systemIt', { name: handlerName });
-            if (itLabel === 'card.systemIt') itLabel = 'System IT : ' + handlerName;
-            var chipName = card.querySelector('.card-handler-chip .chip-name');
-            if (chipName) chipName.textContent = itLabel;
-
-            var hoverSupport = card.querySelector('.hover-support-link strong');
-            if (hoverSupport) hoverSupport.textContent = itLabel;
-          }
-        });
-        return;
-      }
+    // Apply custom card order (intersect saved order with filtered)
+    if (cardOrder.length > 0) {
+      filtered.sort(function (a, b) {
+        var ai = cardOrder.indexOf(a.id);
+        var bi = cardOrder.indexOf(b.id);
+        if (ai === -1 && bi === -1) return 0;
+        if (ai === -1) return 1;
+        if (bi === -1) return -1;
+        return ai - bi;
+      });
     }
 
-    var filtered = getFilteredSystems();
+    // Pinned systems float to top
+    if (pinnedSystems.length > 0) {
+      filtered.sort(function (a, b) {
+        var ap = pinnedSystems.indexOf(a.id) !== -1 ? 0 : 1;
+        var bp = pinnedSystems.indexOf(b.id) !== -1 ? 0 : 1;
+        return ap - bp;
+      });
+    }
+
     var hasFilters = activeCategory !== 'all' || activeTags.size > 0 || searchQuery.trim() !== '';
 
     if (clearFiltersBtn) {
@@ -383,15 +376,27 @@
         var displayUrl = (sys.url || '').replace(/^https?:\/\//, '').replace(/\/$/, '');
         if (displayUrl.length > 28) displayUrl = displayUrl.slice(0, 26) + '…';
 
-        // Tag pills for top-right of header row
+        // Tag pills for top-right of header row (max 2 visible, +N overflow badge)
         var tagsHtml = '';
-        (sys.tags || []).forEach(function (tagId) {
+        var allTags = sys.tags || [];
+        var visibleTags = allTags.slice(0, 2);
+        var overflowCount = allTags.length - visibleTags.length;
+        visibleTags.forEach(function (tagId) {
           var tagLabel = tagId.toUpperCase();
           tagsHtml += '<button type="button" class="card-tag-pill" data-tag="' + tagId + '" title="Filter: ' + escapeHtml(tagLabel) + '">' + escapeHtml(tagLabel) + '</button>';
         });
+        if (overflowCount > 0) {
+          var allTagLabels = allTags.map(function(t) { return t.toUpperCase(); }).join(', ');
+          tagsHtml += '<span class="card-tag-overflow" title="' + escapeHtml(allTagLabels) + '">+' + overflowCount + '</span>';
+        }
 
         // Main Card (role=button, clickable to launch URL)
-        gridHtml += '<article class="system-card" data-id="' + sys.id + '" data-url="' + escapeHtml(sys.url) + '" role="button" tabindex="0" title="' + escapeHtml(name) + '">';
+        var isPinned = pinnedSystems.indexOf(sys.id) !== -1;
+        var pinnedCardClass = isPinned ? ' pinned-card' : '';
+        gridHtml += '<article class="system-card' + pinnedCardClass + '" data-id="' + sys.id + '" data-url="' + escapeHtml(sys.url) + '" role="button" tabindex="0" title="' + escapeHtml(name) + '">';
+
+        // Pin button (top-left, z-index above card header)
+        gridHtml += '  <button class="card-pin-btn' + (isPinned ? ' pinned' : '') + '" data-id="' + sys.id + '" title="' + (isPinned ? 'Unpin' : 'Pin to top') + '" aria-label="' + (isPinned ? 'Unpin' : 'Pin to top') + '">⭐</button>';
 
         // 1. TOP HEADER ROW: Category Badge on Left, Tag Pills on Right
         gridHtml += '  <div class="card-header-bar">';
@@ -408,6 +413,7 @@
         gridHtml += '  <div class="card-info">';
         gridHtml += '    <h2 class="card-title" title="' + escapeHtml(name) + '">' + escapeHtml(name) + '</h2>';
         gridHtml += '    <div class="card-url-row">';
+        gridHtml += '      <span class="status-dot status-dot-' + (sys.status || 'active') + '" title="' + t(statusKey) + '"></span>';
         gridHtml += '      <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"/></svg>';
         gridHtml += '      <span class="card-url-text" title="' + escapeHtml(sys.url) + '">' + escapeHtml(displayUrl) + '</span>';
         gridHtml += '    </div>';
@@ -428,6 +434,8 @@
           }
           gridHtml += '      </a>';
           gridHtml += '    </div>';
+        } else {
+          gridHtml += '    <div class="card-handler-row card-handler-placeholder"> </div>';
         }
 
         gridHtml += '  </div>';
@@ -464,7 +472,7 @@
       // Card click → open URL (with strict isolation for Support chip & tags)
       cardGridEl.querySelectorAll('.system-card').forEach(function (card) {
         card.addEventListener('click', function (e) {
-          if (e.target.closest('.card-tag-pill') || e.target.closest('.card-handler-chip') || e.target.closest('.hover-support-link') || e.target.closest('a')) {
+          if (e.target.closest('.card-tag-pill') || e.target.closest('.card-handler-chip') || e.target.closest('.hover-support-link') || e.target.closest('a') || e.target.closest('.card-pin-btn')) {
             return;
           }
           var url = this.getAttribute('data-url');
@@ -472,13 +480,33 @@
         });
         card.addEventListener('keydown', function (e) {
           if (e.key === 'Enter' || e.key === ' ') {
-            if (e.target.closest('.card-tag-pill') || e.target.closest('.card-handler-chip')) return;
+            if (e.target.closest('.card-tag-pill') || e.target.closest('.card-handler-chip') || e.target.closest('.card-pin-btn')) return;
             e.preventDefault();
             var url = this.getAttribute('data-url');
             if (url) window.open(url, '_blank', 'noopener,noreferrer');
           }
         });
       });
+
+      // Pin button click handlers (grid)
+      cardGridEl.querySelectorAll('.card-pin-btn').forEach(function (btn) {
+        btn.addEventListener('click', function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          var sysId = this.getAttribute('data-id');
+          var idx = pinnedSystems.indexOf(sysId);
+          if (idx !== -1) {
+            pinnedSystems.splice(idx, 1);
+          } else {
+            pinnedSystems.push(sysId);
+          }
+          try { localStorage.setItem('pouchen.pins', JSON.stringify(pinnedSystems)); } catch (ex) {}
+          updateGallery();
+        });
+      });
+
+      // Init drag & drop
+      initCardDragDrop();
 
       // Tag pill click filter
       cardGridEl.querySelectorAll('.card-tag-pill').forEach(function (btn) {
@@ -506,12 +534,14 @@
         var statusKey = 'status.' + (sys.status || 'active');
         var statusClass = 'badge-' + (sys.status || 'active');
         var catLabel = (sys.category || 'OTHER').toUpperCase();
+        var isPinned = pinnedSystems.indexOf(sys.id) !== -1;
 
         var handler = teamList.find(function (m) { return m.id === sys.handledBy; });
 
-        tableHtml += '<tr>';
+        tableHtml += '<tr data-id="' + sys.id + '">';
+        tableHtml += '  <td class="table-pin-col"><button type="button" class="table-pin-btn' + (isPinned ? ' pinned' : '') + '" data-id="' + sys.id + '" title="' + (isPinned ? 'Unpin' : 'Pin to top') + '">' + (isPinned ? '⭐' : '☆') + '</button></td>';
         tableHtml += '  <td><div class="table-icon-wrap">' + renderSystemIcon(sys.icon) + '</div></td>';
-        tableHtml += '  <td class="table-name-cell"><a href="' + escapeHtml(sys.url) + '" target="_blank" rel="noopener noreferrer" class="table-sys-name" title="Open ' + escapeHtml(name) + '">' + escapeHtml(name) + ' ↗</a><br><small class="table-sys-url" title="' + escapeHtml(sys.url) + '">' + escapeHtml(sys.url) + '</small></td>';
+        tableHtml += '  <td class="table-name-cell"><a href="' + escapeHtml(sys.url) + '" target="_blank" rel="noopener noreferrer" class="table-sys-name" title="Open ' + escapeHtml(name) + '">' + escapeHtml(name) + ' ↗</a><br><small class="table-sys-url" title="' + escapeHtml(sys.url) + '"><span class="status-dot status-dot-' + (sys.status || 'active') + '" title="' + t(statusKey) + '"></span> ' + escapeHtml(sys.url) + '</small></td>';
         tableHtml += '  <td><span class="card-category">' + escapeHtml(catLabel) + '</span></td>';
         tableHtml += '  <td class="table-desc-cell" title="' + escapeHtml(desc) + '">' + escapeHtml(desc) + '</td>';
         tableHtml += '  <td>';
@@ -535,8 +565,112 @@
       });
 
       tableBodyEl.innerHTML = tableHtml;
+
+      // Table pin button click handler
+      tableBodyEl.querySelectorAll('.table-pin-btn').forEach(function (btn) {
+        btn.addEventListener('click', function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          var sysId = this.getAttribute('data-id');
+          var idx = pinnedSystems.indexOf(sysId);
+          if (idx !== -1) {
+            pinnedSystems.splice(idx, 1);
+          } else {
+            pinnedSystems.push(sysId);
+          }
+          try { localStorage.setItem('pouchen.pins', JSON.stringify(pinnedSystems)); } catch (ex) {}
+          updateGallery();
+        });
+      });
     }
   }
+
+  /* Native HTML5 Drag and Drop Card Reordering with LocalStorage Persistence */
+  function initCardDragDrop() {
+    if (!cardGridEl) return;
+    var cards = cardGridEl.querySelectorAll('.system-card');
+    var draggedCard = null;
+
+    cards.forEach(function (card) {
+      card.setAttribute('draggable', 'true');
+
+      card.addEventListener('dragstart', function (e) {
+        if (e.target.closest('.card-tag-pill') || e.target.closest('.card-handler-chip') || e.target.closest('.card-pin-btn') || e.target.closest('a')) {
+          e.preventDefault();
+          return;
+        }
+        draggedCard = this;
+        this.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', this.getAttribute('data-id') || '');
+      });
+
+      card.addEventListener('dragend', function () {
+        this.classList.remove('dragging');
+        cards.forEach(function (c) { c.classList.remove('drag-over'); });
+        draggedCard = null;
+      });
+
+      card.addEventListener('dragover', function (e) {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        if (this !== draggedCard) {
+          this.classList.add('drag-over');
+        }
+      });
+
+      card.addEventListener('dragleave', function () {
+        this.classList.remove('drag-over');
+      });
+
+      card.addEventListener('drop', function (e) {
+        e.preventDefault();
+        this.classList.remove('drag-over');
+        if (!draggedCard || draggedCard === this) return;
+
+        var draggedId = draggedCard.getAttribute('data-id');
+        var targetId = this.getAttribute('data-id');
+
+        var currentCards = Array.from(cardGridEl.querySelectorAll('.system-card')).map(function (c) {
+          return c.getAttribute('data-id');
+        });
+
+        var fromIdx = currentCards.indexOf(draggedId);
+        var toIdx = currentCards.indexOf(targetId);
+
+        if (fromIdx !== -1 && toIdx !== -1) {
+          currentCards.splice(fromIdx, 1);
+          currentCards.splice(toIdx, 0, draggedId);
+          cardOrder = currentCards;
+          try {
+            localStorage.setItem('pouchen.card_order', JSON.stringify(cardOrder));
+          } catch (ex) {}
+          updateGallery();
+        }
+      });
+    });
+  }
+
+  /* Universal Toast Notification */
+  function showToast(message, duration) {
+    duration = duration || 2500;
+    var region = document.getElementById('toastRegion');
+    if (!region) return;
+    var toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.textContent = message;
+    region.appendChild(toast);
+    setTimeout(function () {
+      toast.classList.add('show');
+    }, 10);
+    setTimeout(function () {
+      toast.classList.remove('show');
+      setTimeout(function () {
+        if (toast.parentNode) toast.parentNode.removeChild(toast);
+      }, 300);
+    }, duration);
+  }
+  window.showToast = showToast;
 
   function escapeHtml(str) {
     return (str || '')
@@ -849,8 +983,14 @@
       }
     }
 
+    // Filter out dummy/test data (e.g. "TEST NEW EMPLOYEE", "erer", "test")
+    var realTeam = team.filter(function (m) {
+      var s = ((m.name || '') + ' ' + (m.nickname || '') + ' ' + (m.id || '')).toLowerCase();
+      return s.indexOf('test') === -1 && s.indexOf('dummy') === -1 && s.indexOf('erer') === -1;
+    });
+
     // Filter members
-    var filteredTeam = team.filter(function (m) {
+    var filteredTeam = realTeam.filter(function (m) {
       return matchMember(m, query);
     });
 
@@ -860,9 +1000,9 @@
 
     if (teamMemberCount) {
       if (query) {
-        teamMemberCount.textContent = t('team.search.showing', { count: filteredTeam.length, total: team.length });
+        teamMemberCount.textContent = t('team.search.showing', { count: filteredTeam.length, total: realTeam.length });
       } else {
-        teamMemberCount.textContent = t('team.search.allCount', { count: team.length });
+        teamMemberCount.textContent = t('team.search.allCount', { count: realTeam.length });
       }
     }
 
@@ -904,6 +1044,17 @@
       });
 
       var backupSys = (member.backupSystems || []).slice();
+
+      // Filter out dummy chips (e.g. "erer" or "test")
+      mainSys = mainSys.filter(function (s) {
+        var sl = (s || '').toLowerCase().trim();
+        return sl && sl !== 'erer' && sl.indexOf('test') === -1;
+      });
+      backupSys = backupSys.filter(function (s) {
+        var sl = (s || '').toLowerCase().trim();
+        return sl && sl !== 'erer' && sl.indexOf('test') === -1;
+      });
+
       var totalSystemsCount = mainSys.length + backupSys.length;
 
       function buildSysChipHtml(sysName) {
@@ -915,11 +1066,11 @@
           return sId === target || nEn === target || nLoc === target || target.indexOf(nEn) !== -1 || (nEn && nEn.indexOf(target) !== -1);
         });
 
-        var href = '#/gallery?q=' + encodeURIComponent(sysName);
+        var href = '#/gallery?q=' + encodeURIComponent(foundSys ? (foundSys.name.en || foundSys.id) : sysName);
         var targetAttr = '';
         var relAttr = '';
         var badgeIcon = '🔍';
-        var actionTitle = 'Filter in Gallery: ' + sysName;
+        var actionTitle = 'View & highlight in Gallery: ' + sysName;
 
         if (currentTeamClickMode === 'open') {
           if (foundSys && foundSys.url) {
@@ -938,22 +1089,34 @@
           '</a>';
       }
 
+      var mainVisible = mainSys.slice(0, 5);
+      var mainOverflow = mainSys.length - mainVisible.length;
       var mainSysHtml = '';
       if (mainSys.length === 0) {
         mainSysHtml = '<span class="sys-empty-note">— None assigned —</span>';
       } else {
-        mainSys.forEach(function (sysName) {
+        mainVisible.forEach(function (sysName) {
           mainSysHtml += buildSysChipHtml(sysName);
         });
+        if (mainOverflow > 0) {
+          var moreMain = mainSys.slice(5).map(escapeHtml).join(', ');
+          mainSysHtml += '<span class="team-sys-overflow" title="Other systems: ' + moreMain + '">+' + mainOverflow + ' more</span>';
+        }
       }
 
+      var backupVisible = backupSys.slice(0, 4);
+      var backupOverflow = backupSys.length - backupVisible.length;
       var backupSysHtml = '';
       if (backupSys.length === 0) {
         backupSysHtml = '<span class="sys-empty-note">— None assigned —</span>';
       } else {
-        backupSys.forEach(function (sysName) {
+        backupVisible.forEach(function (sysName) {
           backupSysHtml += buildSysChipHtml(sysName);
         });
+        if (backupOverflow > 0) {
+          var moreBackup = backupSys.slice(4).map(escapeHtml).join(', ');
+          backupSysHtml += '<span class="team-sys-overflow" title="Other systems: ' + moreBackup + '">+' + backupOverflow + ' more</span>';
+        }
       }
 
       html += '<article class="ocp-card team-horizontal-card" style="--member-theme:' + color + ';" data-member-id="' + escapeHtml(member.id) + '">';
@@ -969,22 +1132,22 @@
       // Vertical Contact with Icons under flag to fill spaces
       html += '    <div class="team-left-contact">';
       if (member.mobile) {
-        html += '      <div class="left-contact-item" title="Phone: ' + escapeHtml(member.mobile) + '">';
+        html += '      <div class="left-contact-item" title="Click to copy mobile: ' + escapeHtml(member.mobile) + '">';
         html += '        <svg class="contact-svg" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>';
-        html += '        <a href="tel:' + escapeHtml(member.mobile) + '" class="left-contact-link">' + escapeHtml(member.mobile) + '</a>';
+        html += '        <a href="tel:' + escapeHtml(member.mobile) + '" class="left-contact-link copyable-contact" data-copy="' + escapeHtml(member.mobile) + '" title="Click to copy: ' + escapeHtml(member.mobile) + '">' + escapeHtml(member.mobile) + '</a>';
         html += '      </div>';
       }
       if (member.email) {
-        html += '      <div class="left-contact-item" title="Email: ' + escapeHtml(member.email) + '">';
+        html += '      <div class="left-contact-item" title="Click to copy email: ' + escapeHtml(member.email) + '">';
         html += '        <svg class="contact-svg" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>';
-        html += '        <a href="mailto:' + escapeHtml(member.email) + '" class="left-contact-link" title="' + escapeHtml(member.email) + '">' + escapeHtml(member.email) + '</a>';
+        html += '        <a href="mailto:' + escapeHtml(member.email) + '" class="left-contact-link copyable-contact" data-copy="' + escapeHtml(member.email) + '" title="Click to copy: ' + escapeHtml(member.email) + '">' + escapeHtml(member.email) + '</a>';
         html += '      </div>';
       }
       if (member.extension) {
-        var cleanExt = member.extension.replace('Ext. ', '').replace('Ext: ', '');
-        html += '      <div class="left-contact-item ext-item" title="Extension Phone">';
+        var cleanExt = member.extension.replace('Ext. ', '').replace('Ext: ', '').trim();
+        html += '      <div class="left-contact-item ext-item" title="Click to copy extension: ' + escapeHtml(cleanExt) + '">';
         html += '        <svg class="contact-svg" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/><polyline points="15 2 19 6 15 10"/></svg>';
-        html += '        <span class="left-ext-badge">Ext: ' + escapeHtml(cleanExt) + '</span>';
+        html += '        <span class="left-ext-badge copyable-contact" data-copy="' + escapeHtml(cleanExt) + '" title="Click to copy extension: ' + escapeHtml(cleanExt) + '">Ext: ' + escapeHtml(cleanExt) + '</span>';
         html += '      </div>';
       }
       html += '    </div>';
@@ -1056,6 +1219,33 @@
         e.stopPropagation();
         var memId = this.getAttribute('data-member-id');
         if (memId) downloadMemberContactCard(memId);
+      });
+    });
+
+    // Contact click-to-copy with toast notification
+    teamGridEl.querySelectorAll('.copyable-contact').forEach(function (el) {
+      el.addEventListener('click', function (e) {
+        var text = this.getAttribute('data-copy');
+        if (!text) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            if (window.showToast) window.showToast('Copied to clipboard: ' + text);
+          }).catch(function () {
+            if (window.showToast) window.showToast('Copied: ' + text);
+          });
+        } else {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); } catch (err) {}
+          document.body.removeChild(ta);
+          if (window.showToast) window.showToast('Copied to clipboard: ' + text);
+        }
       });
     });
   }
@@ -1369,10 +1559,24 @@
       }
       renderTeamView();
     } else if (route === 'gallery') {
+      readUrlState();
       if (searchInput) {
         searchInput.value = searchQuery;
         searchInput.placeholder = t('search.placeholder');
         if (searchClear) searchClear.hidden = !searchQuery;
+      }
+      renderCategoryDropdown();
+      renderTagTabs();
+      updateGallery();
+      if (searchQuery.trim() && cardGridEl) {
+        setTimeout(function () {
+          var matching = cardGridEl.querySelector('.system-card');
+          if (matching) {
+            matching.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            matching.classList.add('target-highlight');
+            setTimeout(function () { matching.classList.remove('target-highlight'); }, 3000);
+          }
+        }, 150);
       }
     } else if (route === 'bookmarks') {
       if (window.POUCHEN_BOOKMARKS && window.POUCHEN_BOOKMARKS.render) {
@@ -1752,7 +1956,7 @@
           window.POUCHEN_BOOKMARKS.render();
         }
       } else if (route === 'gallery') {
-        updateGallery({ langOnly: true });
+        updateGallery();
       }
     });
 

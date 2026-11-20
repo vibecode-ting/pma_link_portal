@@ -100,7 +100,7 @@
   "team.backupCount": "total : {count}",
   "team.contact": "Contact Information",
   "team.plant": "Location",
-  "team.search.placeholder": "Search members by name, email, ID, SSO, phone, extension…",
+  "team.search.placeholder": "Search members (name, ID, ext, email)…",
   "team.search.filterActive": "Filtered by:",
   "team.search.clear": "Clear filter / Show all",
   "team.search.showing": "Showing {count} of {total} members",

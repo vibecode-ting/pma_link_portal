@@ -98,21 +98,23 @@
 
     <!-- ============ GALLERY VIEW ============ -->
     <section class="view" id="view-gallery" data-view="gallery">
-      <!-- Gallery Hero Header (matching reference layout) -->
-      <div class="gallery-hero-header">
-        <div class="gallery-hero-left">
-          <div class="gallery-hero-title-row">
-            <svg class="gallery-hero-icon" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
-              <line x1="8" y1="21" x2="16" y2="21"/>
-              <line x1="12" y1="17" x2="12" y2="21"/>
-            </svg>
-            <h1 class="gallery-hero-title" data-i18n="gallery.title">System Gallery</h1>
-          </div>
-          <p class="gallery-hero-sub" data-i18n="gallery.subtitle">Direct directory for production apps, internal portals, and linked URLs</p>
+      <!-- Unified Gallery Filter & Actions Bar (Tightened vertical spacing, zero duplicate panels) -->
+      <div class="gallery-filter-bar">
+        <div class="filter-category-wrap">
+          <label for="categorySelect" class="filter-category-label">📂 Category:</label>
+          <select id="categorySelect" class="filter-category-select" aria-label="Filter by Category"></select>
         </div>
-
+        <div class="gallery-tags-strip">
+          <div class="tags-tabs" id="tagChips" role="group" aria-label="Filter by tag"></div>
+        </div>
         <div class="gallery-hero-actions">
+          <!-- Density Switcher (S=6, M=5, L=4 cards) -->
+          <div class="density-switch" id="densitySwitch" role="group" aria-label="Grid Density">
+            <button type="button" class="density-btn active" data-density="s" title="Dense (6 cards/row)">S</button>
+            <button type="button" class="density-btn" data-density="m" title="Medium (5 cards/row)">M</button>
+            <button type="button" class="density-btn" data-density="l" title="Comfortable (4 cards/row)">L</button>
+          </div>
+
           <!-- View Mode Toggle (Grid vs List) -->
           <div class="view-mode-switch" role="group" aria-label="View mode">
             <button type="button" class="view-mode-btn active" id="btnViewGrid" title="Grid View" aria-pressed="true">
@@ -141,17 +143,6 @@
         </div>
       </div>
 
-      <!-- Filter Bar: Category Dropdown on Left, Wrapping Tag Strip on Right -->
-      <div class="gallery-filter-bar">
-        <div class="filter-category-wrap">
-          <label for="categorySelect" class="filter-category-label">📂 Category:</label>
-          <select id="categorySelect" class="filter-category-select" aria-label="Filter by Category"></select>
-        </div>
-        <div class="gallery-tags-strip">
-          <div class="tags-tabs" id="tagChips" role="group" aria-label="Filter by tag"></div>
-        </div>
-      </div>
-
       <!-- Result Counter & Clear Filter notice (subtle) -->
       <div class="gallery-sub-bar">
         <span class="result-count" id="resultCount" role="status" aria-live="polite"></span>
@@ -168,6 +159,7 @@
         <table class="systems-table">
           <thead>
             <tr>
+              <th class="table-pin-col" title="Pinned">⭐</th>
               <th style="width: 48px;" data-i18n="table.col.icon">Icon</th>
               <th style="width: 180px;" data-i18n="table.col.name">System Name</th>
               <th style="width: 120px;" data-i18n="table.col.category">Category</th>
@@ -491,10 +483,22 @@
       <!-- Export Options & Action -->
       <div class="bookmarks-section-card bookmarks-action-card">
         <div class="bm-options-wrap">
-          <label class="bookmark-checkbox-label">
-            <input type="checkbox" id="chkGroupByCategory" checked>
-            <span data-i18n="bookmarks.groupByCategory">Group bookmarks into folders by Category</span>
-          </label>
+          <div class="bm-folder-config-row">
+            <label for="bmMainFolderName" class="bm-folder-label">
+              <span>📁 Main Folder Name on Bookmark Bar:</span>
+              <input type="text" id="bmMainFolderName" class="bm-folder-input" value="PMA" placeholder="PMA" maxlength="30" title="Main folder name that will be created on your browser's bookmarks bar">
+            </label>
+          </div>
+          <div class="bm-checkbox-group">
+            <label class="bookmark-checkbox-label">
+              <input type="checkbox" id="chkGroupByCategory" checked>
+              <span data-i18n="bookmarks.groupByCategory">Organize bookmarks into SUB folders by Category (e.g. PMA → MES, ERP, Quality...)</span>
+            </label>
+            <label class="bookmark-checkbox-label">
+              <input type="checkbox" id="chkIncludeDesc" checked>
+              <span>Include System Descriptions in bookmark entries</span>
+            </label>
+          </div>
         </div>
         <div class="bm-export-btn-wrap">
           <button type="button" id="btnDownloadBookmarks" class="btn btn-primary btn-lg bookmark-main-dl-btn">
@@ -508,7 +512,7 @@
         </div>
       </div>
 
-      <!-- Step by Step Universal Import Guide -->
+      <!-- Step by Step Universal Import Guide with Screenshots -->
       <div class="bookmarks-section-card bookmarks-guide-card">
         <h2 class="bm-guide-title" data-i18n="bookmarks.guideTitle">How to Import into Your Browser (3 Simple Steps)</h2>
         <div class="bm-guide-steps">
@@ -517,6 +521,9 @@
             <div class="bm-step-content">
               <h3 data-i18n="bookmarks.step1">1. Click the button above to download PMA_System_Bookmarks.html.</h3>
               <p>Standard RFC HTML bookmark package ready for instant one-click import.</p>
+              <div class="bm-screenshot-wrap">
+                <img src="ss/bookmark_1.png" alt="Step 1: Download bookmarks file" class="bm-step-screenshot" loading="lazy">
+              </div>
             </div>
           </div>
           <div class="bm-guide-step-card">
@@ -524,6 +531,9 @@
             <div class="bm-step-content">
               <h3 data-i18n="bookmarks.step2">2. Press Ctrl + Shift + O in your browser (or Cmd + Option + B on Mac) to open Bookmark Manager.</h3>
               <p>Works uniformly across Google Chrome, Microsoft Edge, Mozilla Firefox, and Safari.</p>
+              <div class="bm-screenshot-wrap">
+                <img src="ss/bookmark_2.png" alt="Step 2: Open Bookmark Manager" class="bm-step-screenshot" loading="lazy">
+              </div>
             </div>
           </div>
           <div class="bm-guide-step-card">
@@ -531,7 +541,22 @@
             <div class="bm-step-content">
               <h3 data-i18n="bookmarks.step3">3. Click Menu (⋮) or Organize → Select 'Import Bookmarks' → Choose PMA_System_Bookmarks.html.</h3>
               <p>All internal systems instantly appear neatly on your bookmarks toolbar!</p>
+              <div class="bm-screenshot-wrap">
+                <img src="ss/bookmark_3.png" alt="Step 3: Select Import Bookmarks" class="bm-step-screenshot" loading="lazy">
+              </div>
             </div>
+          </div>
+        </div>
+
+        <!-- Result Screenshot Preview -->
+        <div class="bm-result-card">
+          <div class="bm-result-header">
+            <span class="bm-result-badge">🎉 Result Preview</span>
+            <h3 class="bm-result-title">PMA Bookmarks Toolbar Folder</h3>
+            <p class="bm-result-desc">All applications are neatly arranged under your browser's <strong>PMA</strong> main folder with categorized sub-folders!</p>
+          </div>
+          <div class="bm-screenshot-wrap bm-result-screenshot-wrap">
+            <img src="ss/bookmark_4.png" alt="Result: PMA bookmarks organized in browser bookmarks bar" class="bm-step-screenshot bm-result-screenshot" loading="lazy">
           </div>
         </div>
       </div>

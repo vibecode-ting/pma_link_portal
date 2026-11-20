@@ -100,7 +100,7 @@
   "team.backupCount": "總計 : {count}",
   "team.contact": "聯絡方式",
   "team.plant": "駐點廠區",
-  "team.search.placeholder": "依姓名、信箱、工號/ID、SSO、電話或分機搜尋成員…",
+  "team.search.placeholder": "搜尋團隊成員 (姓名、ID、分機、信箱)…",
   "team.search.filterActive": "已篩選條件:",
   "team.search.clear": "清除篩選 / 顯示全部",
   "team.search.showing": "顯示 {count} / {total} 位成員",

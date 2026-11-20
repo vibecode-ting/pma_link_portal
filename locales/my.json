@@ -100,7 +100,7 @@
   "team.backupCount": "စုစုပေါင်း : {count}",
   "team.contact": "ဆက်သွယ်ရန် အချက်အလက်များ",
   "team.plant": "တာဝန်ကျရာ နေရာ",
-  "team.search.placeholder": "အမည်၊ အီးမေးလ်၊ ID၊ SSO၊ ဖုန်း သို့မဟုတ် လိုင်းခွဲဖြင့် အဖွဲ့ဝင်များကို ရှာဖွေပါ…",
+  "team.search.placeholder": "အဖွဲ့ဝင်များကို ရှာဖွေပါ (အမည်၊ ID၊ လိုင်းခွဲ၊ အီးမေးလ်)…",
   "team.search.filterActive": "စစ်ထုတ်ထားသည် -",
   "team.search.clear": "စစ်ထုတ်မှု ရှင်းလင်းရန် / အားလုံးပြရန်",
   "team.search.showing": "အဖွဲ့ဝင် {total} ဦးအနက် {count} ဦးကို ပြသနေသည်",

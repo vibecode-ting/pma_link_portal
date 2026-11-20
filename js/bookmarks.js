@@ -67,7 +67,9 @@
    */
   function generateNetscapeHtml(options) {
     options = options || {};
+    var mainFolder = (options.mainFolder || 'PMA').trim() || 'PMA';
     var groupByCategory = options.groupByCategory !== false;
+    var includeDesc = options.includeDesc !== false;
     var catIds = options.categories || (selectedCategories.size > 0 ? Array.from(selectedCategories) : null);
     var data = getSystemsData(catIds);
     var systems = data.systems;
@@ -84,12 +86,12 @@
       '<TITLE>Pouchen Myanmar Adidas Systems Bookmarks</TITLE>',
       '<H1>Bookmarks</H1>',
       '<DL><p>',
-      '    <DT><H3 ADD_DATE="' + timestamp + '" LAST_MODIFIED="' + timestamp + '" PERSONAL_TOOLBAR_FOLDER="true">Pouchen Systems</H3>',
+      '    <DT><H3 ADD_DATE="' + timestamp + '" LAST_MODIFIED="' + timestamp + '" PERSONAL_TOOLBAR_FOLDER="true">' + escapeHtml(mainFolder) + '</H3>',
       '    <DL><p>'
     ];
 
     if (groupByCategory) {
-      // Group systems by category
+      // Group systems by category into SUB folders
       var catMap = {};
       categories.forEach(function (cat) {
         if (cat.id !== 'all') {
@@ -113,7 +115,7 @@
         catMap[c].systems.push(sys);
       });
 
-      // Output each populated category
+      // Output each populated category as a SUB folder under mainFolder ('PMA')
       Object.keys(catMap).forEach(function (catId) {
         var cat = catMap[catId];
         if (cat.systems.length === 0) return;
@@ -122,17 +124,17 @@
         lines.push('        <DL><p>');
         cat.systems.forEach(function (s) {
           lines.push('            <DT><A HREF="' + escapeHtml(s.url) + '" ADD_DATE="' + timestamp + '">' + escapeHtml(s.name) + '</A>');
-          if (s.description) {
+          if (includeDesc && s.description) {
             lines.push('            <DD>' + escapeHtml(s.description));
           }
         });
         lines.push('        </DL><p>');
       });
     } else {
-      // Flat list
+      // Flat list directly under mainFolder ('PMA')
       systems.forEach(function (s) {
         lines.push('        <DT><A HREF="' + escapeHtml(s.url) + '" ADD_DATE="' + timestamp + '">' + escapeHtml(s.name) + '</A>');
-        if (s.description) {
+        if (includeDesc && s.description) {
           lines.push('        <DD>' + escapeHtml(s.description));
         }
       });
@@ -148,12 +150,15 @@
    * Triggers download of generated bookmark HTML
    */
   function downloadBookmarks(options) {
+    options = options || {};
+    var mainFolder = (options.mainFolder || 'PMA').trim() || 'PMA';
+    var fileName = mainFolder.replace(/[^a-zA-Z0-9_-]/g, '_') + '_System_Bookmarks.html';
     var html = generateNetscapeHtml(options);
     var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
     a.href = url;
-    a.download = 'PMA_System_Bookmarks.html';
+    a.download = fileName;
     document.body.appendChild(a);
     a.click();
     setTimeout(function () {
@@ -296,15 +301,22 @@
     var btnDownload = document.getElementById('btnDownloadBookmarks');
     if (btnDownload) {
       btnDownload.addEventListener('click', function () {
+        var folderInput = document.getElementById('bmMainFolderName');
+        var mainFolder = folderInput ? (folderInput.value.trim() || 'PMA') : 'PMA';
         var chkGroup = document.getElementById('chkGroupByCategory');
         var groupByCategory = chkGroup ? chkGroup.checked : true;
+        var chkDesc = document.getElementById('chkIncludeDesc');
+        var includeDesc = chkDesc ? chkDesc.checked : true;
+
         downloadBookmarks({
+          mainFolder: mainFolder,
           categories: Array.from(selectedCategories),
-          groupByCategory: groupByCategory
+          groupByCategory: groupByCategory,
+          includeDesc: includeDesc
         });
 
         if (window.showToast) {
-          window.showToast('PMA_System_Bookmarks.html downloaded successfully!');
+          window.showToast(mainFolder + '_System_Bookmarks.html downloaded successfully!');
         }
       });
     }
