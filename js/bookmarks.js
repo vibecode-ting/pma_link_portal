@@ -31,13 +31,29 @@
   }
 
   /**
+   * Ensures default categories are selected if empty
+   */
+  function ensureCategoriesSelected() {
+    var rawSystems = window.POUCHEN_SYSTEMS || [];
+    var categories = window.POUCHEN_CATEGORIES || [];
+    if (selectedCategories.size === 0) {
+      categories.forEach(function (c) {
+        if (c.id && c.id !== 'all') selectedCategories.add(c.id);
+      });
+      rawSystems.forEach(function (s) {
+        if (s.category && s.category !== 'all') selectedCategories.add(s.category);
+      });
+    }
+  }
+
+  /**
    * Retrieves clean systems data catalog filtered by category
    */
   function getSystemsData(filterCatIds) {
     var rawSystems = window.POUCHEN_SYSTEMS || [];
     var categories = window.POUCHEN_CATEGORIES || [];
     var lang = getLocale();
-    var filterSet = filterCatIds ? new Set(filterCatIds) : null;
+    var filterSet = (filterCatIds && filterCatIds.length > 0) ? new Set(filterCatIds) : null;
 
     var filtered = rawSystems.filter(function (sys) {
       if (!filterSet) return true;
@@ -46,8 +62,8 @@
 
     return {
       systems: filtered.map(function (sys) {
-        var name = (sys.name && (sys.name[lang] || sys.name.en)) || sys.id || 'System';
-        var desc = (sys.description && (sys.description[lang] || sys.description.en)) || '';
+        var name = (sys.name && sys.name.en) || (sys.name && sys.name[lang]) || sys.id || 'System';
+        var desc = (sys.description && (sys.description.en || sys.description[lang])) || '';
         var category = sys.category || 'other';
         return {
           id: sys.id,
@@ -64,13 +80,19 @@
 
   /**
    * Generates Netscape Bookmark HTML
+   * Conforms exactly to standard RFC format matching test.html:
+   * Bookmarks bar -> PMA (Root) -> Category (Subfolder) -> System Links
    */
   function generateNetscapeHtml(options) {
     options = options || {};
     var mainFolder = (options.mainFolder || 'PMA').trim() || 'PMA';
     var groupByCategory = options.groupByCategory !== false;
-    var includeDesc = options.includeDesc !== false;
-    var catIds = options.categories || (selectedCategories.size > 0 ? Array.from(selectedCategories) : null);
+    
+    ensureCategoriesSelected();
+    var catIds = (options.categories && options.categories.length > 0)
+      ? options.categories
+      : (selectedCategories.size > 0 ? Array.from(selectedCategories) : null);
+    
     var data = getSystemsData(catIds);
     var systems = data.systems;
     var categories = data.categories;
@@ -86,7 +108,7 @@
       '<TITLE>Bookmarks</TITLE>',
       '<H1>Bookmarks</H1>',
       '<DL><p>',
-      '    <DT><H3 ADD_DATE="' + timestamp + '" LAST_MODIFIED="' + timestamp + '" PERSONAL_TOOLBAR_FOLDER="true">Bookmarks bar</H3>',
+      '    <DT><H3 ADD_DATE="' + timestamp + '" LAST_MODIFIED="0" PERSONAL_TOOLBAR_FOLDER="true">Bookmarks bar</H3>',
       '    <DL><p>',
       '        <DT><H3 ADD_DATE="' + timestamp + '" LAST_MODIFIED="' + timestamp + '">' + escapeHtml(mainFolder) + '</H3>',
       '        <DL><p>'
@@ -99,7 +121,7 @@
         if (cat.id !== 'all') {
           catMap[cat.id] = {
             id: cat.id,
-            label: (cat.label && (cat.label[lang] || cat.label.en)) || cat.id.toUpperCase(),
+            label: (cat.label && cat.label.en) || cat.id.toUpperCase(),
             systems: []
           };
         }
@@ -126,9 +148,6 @@
         lines.push('            <DL><p>');
         cat.systems.forEach(function (s) {
           lines.push('                <DT><A HREF="' + escapeHtml(s.url) + '" ADD_DATE="' + timestamp + '">' + escapeHtml(s.name) + '</A>');
-          if (includeDesc && s.description) {
-            lines.push('                <DD>' + escapeHtml(s.description));
-          }
         });
         lines.push('            </DL><p>');
       });
@@ -136,9 +155,6 @@
       // Flat list directly under mainFolder ('PMA')
       systems.forEach(function (s) {
         lines.push('            <DT><A HREF="' + escapeHtml(s.url) + '" ADD_DATE="' + timestamp + '">' + escapeHtml(s.name) + '</A>');
-        if (includeDesc && s.description) {
-          lines.push('            <DD>' + escapeHtml(s.description));
-        }
       });
     }
 
@@ -154,10 +170,36 @@
    */
   function downloadBookmarks(options) {
     options = options || {};
+    ensureCategoriesSelected();
+
+    var exportCats = (options.categories && options.categories.length > 0)
+      ? options.categories
+      : Array.from(selectedCategories);
+
+    if (exportCats.length === 0) {
+      if (window.showToast) {
+        window.showToast('Please select at least one category to export bookmarks.');
+      } else {
+        alert('Please select at least one category to export bookmarks.');
+      }
+      return;
+    }
+
     var mainFolder = (options.mainFolder || 'PMA').trim() || 'PMA';
     var fileName = mainFolder.replace(/[^a-zA-Z0-9_-]/g, '_') + '_System_Bookmarks.html';
     var html = generateNetscapeHtml(options);
     var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () {
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 150);
+  }
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
     a.href = url;
@@ -206,21 +248,11 @@
     var grid = document.getElementById('bmCategoriesGrid');
     if (!grid) return;
 
+    ensureCategoriesSelected();
+
     var categories = window.POUCHEN_CATEGORIES || [];
     var allSystems = window.POUCHEN_SYSTEMS || [];
     var lang = getLocale();
-
-    // Default select all if empty
-    if (selectedCategories.size === 0 && !isInitialized) {
-      categories.forEach(function (c) {
-        if (c.id !== 'all') selectedCategories.add(c.id);
-      });
-      // also add any categories from systems
-      allSystems.forEach(function (s) {
-        if (s.category) selectedCategories.add(s.category);
-      });
-      isInitialized = true;
-    }
 
     var html = '';
     categories.forEach(function (cat) {
@@ -261,11 +293,72 @@
   }
 
   /**
+   * Initializes screenshot zoom lightbox popup
+   */
+  function initScreenshotLightbox() {
+    var modal = document.getElementById('bmImageModal');
+    var modalImg = document.getElementById('bmLightboxImg');
+    var modalCaption = document.getElementById('bmLightboxCaption');
+    var closeBtn = document.getElementById('bmLightboxClose');
+    var backdrop = document.getElementById('bmLightboxBackdrop');
+
+    if (!modal) return;
+
+    function openLightbox(src, alt) {
+      if (modalImg) modalImg.src = src;
+      if (modalCaption) modalCaption.textContent = alt || 'Import Guide Screenshot';
+      modal.hidden = false;
+      modal.classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeLightbox() {
+      modal.classList.remove('open');
+      modal.hidden = true;
+      if (modalImg) modalImg.src = '';
+      document.body.style.overflow = '';
+    }
+
+    // Attach click to all step screenshots
+    document.querySelectorAll('.bm-step-screenshot, .bm-screenshot-wrap').forEach(function (el) {
+      el.style.cursor = 'zoom-in';
+      el.addEventListener('click', function (e) {
+        e.preventDefault();
+        var img = this.tagName === 'IMG' ? this : this.querySelector('img');
+        if (img && img.src) {
+          openLightbox(img.src, img.alt);
+        }
+      });
+    });
+
+    // Close on click outside (backdrop or container)
+    if (backdrop) {
+      backdrop.addEventListener('click', closeLightbox);
+    }
+    modal.addEventListener('click', function (e) {
+      if (e.target === modal || e.target.classList.contains('bm-lightbox-container')) {
+        closeLightbox();
+      }
+    });
+
+    if (closeBtn) {
+      closeBtn.addEventListener('click', closeLightbox);
+    }
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !modal.hidden) {
+        closeLightbox();
+      }
+    });
+  }
+
+  /**
    * Initializes and renders the standalone Bookmarks view
    */
   function render() {
     renderCategories();
     updateCountBadge();
+    initScreenshotLightbox();
   }
 
   function init() {
@@ -308,14 +401,11 @@
         var mainFolder = folderInput ? (folderInput.value.trim() || 'PMA') : 'PMA';
         var chkGroup = document.getElementById('chkGroupByCategory');
         var groupByCategory = chkGroup ? chkGroup.checked : true;
-        var chkDesc = document.getElementById('chkIncludeDesc');
-        var includeDesc = chkDesc ? chkDesc.checked : true;
 
         downloadBookmarks({
           mainFolder: mainFolder,
           categories: Array.from(selectedCategories),
-          groupByCategory: groupByCategory,
-          includeDesc: includeDesc
+          groupByCategory: groupByCategory
         });
 
         if (window.showToast) {
@@ -324,8 +414,19 @@
       });
     }
 
+    initScreenshotLightbox();
+
     // Re-render on locale change if on bookmarks page
     window.addEventListener('pouchen:localechange', function () {
+      var view = document.getElementById('view-bookmarks');
+      if (view && !view.hidden) {
+        render();
+      }
+    });
+
+    // Re-render on data change
+    window.addEventListener('pouchen:datachange', function () {
+      ensureCategoriesSelected();
       var view = document.getElementById('view-bookmarks');
       if (view && !view.hidden) {
         render();

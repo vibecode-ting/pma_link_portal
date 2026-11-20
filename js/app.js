@@ -12,6 +12,7 @@
   var currentDensity = 'l'; // Default L (4 cards)
   var currentViewMode = 'grid'; // 'grid' or 'list'
   var currentTeamClickMode = 'open'; // 'open' (default direct launch) or 'gallery' (filter in gallery)
+  var currentTeamPlant = 'all'; // 'all' or specific plant like 'B150 ( PMA )'
   var urlStateTimer = null;
 
   var pinnedSystems = [];
@@ -1032,6 +1033,26 @@
     };
   }
 
+  function renderPlantFilterButtons(plantList) {
+    var container = document.getElementById('teamPlantFilters');
+    if (!container) return;
+
+    var html = '<button type="button" class="team-plant-btn' + (currentTeamPlant === 'all' ? ' active' : '') + '" data-plant="all">All</button>';
+    plantList.forEach(function (p) {
+      var isAct = currentTeamPlant.toLowerCase() === p.toLowerCase();
+      html += '<button type="button" class="team-plant-btn' + (isAct ? ' active' : '') + '" data-plant="' + escapeHtml(p) + '">' + escapeHtml(p) + '</button>';
+    });
+
+    container.innerHTML = html;
+
+    container.querySelectorAll('.team-plant-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        currentTeamPlant = this.getAttribute('data-plant');
+        renderTeamView();
+      });
+    });
+  }
+
   /* Render IT Team Directory */
   function renderTeamView() {
     var teamGridEl = document.getElementById('teamGrid');
@@ -1063,9 +1084,25 @@
       return s.indexOf('test') === -1 && s.indexOf('dummy') === -1 && s.indexOf('erer') === -1;
     });
 
-    // Filter members
+    // Collect available unique plant values from realTeam
+    var plantSet = [];
+    realTeam.forEach(function (m) {
+      var p = m.plant ? m.plant.split('|')[0].trim() : 'PMA';
+      if (p && plantSet.indexOf(p) === -1) {
+        plantSet.push(p);
+      }
+    });
+    renderPlantFilterButtons(plantSet);
+
+    // Filter members by query and plant
     var filteredTeam = realTeam.filter(function (m) {
-      return matchMember(m, query);
+      var queryMatch = matchMember(m, query);
+      if (!queryMatch) return false;
+      if (currentTeamPlant && currentTeamPlant !== 'all') {
+        var p = m.plant ? m.plant.split('|')[0].trim() : 'PMA';
+        return p.toLowerCase() === currentTeamPlant.toLowerCase();
+      }
+      return true;
     });
 
     // Update member count indicator in blue sub-header docked bar
@@ -1073,7 +1110,7 @@
     var teamEmptyState = document.getElementById('teamEmptyState');
 
     if (teamMemberCount) {
-      if (query) {
+      if (query || (currentTeamPlant && currentTeamPlant !== 'all')) {
         teamMemberCount.textContent = t('team.search.showing', { count: filteredTeam.length, total: realTeam.length });
       } else {
         teamMemberCount.textContent = t('team.search.allCount', { count: realTeam.length });
@@ -1102,11 +1139,12 @@
       var rawName = (member.name || nickname).replace(/\s*\([^)]*\)\s*$/, '').trim();
 
       // Auto-sync assigned systems from systems.json
+      // ALWAYS use raw English system name, NO translations in Member card
       var assignedSys = allSystems.filter(function (s) { return s.handledBy === member.id; });
       var mainSys = (member.mainSystems || []).slice();
 
       assignedSys.forEach(function (s) {
-        var sName = (s.name && (s.name[lang] || s.name.en)) || s.id;
+        var sName = (s.name && s.name.en) || (typeof s.name === 'string' ? s.name : s.id);
         var exists = mainSys.some(function (m) {
           return m.toLowerCase() === sName.toLowerCase() || m.toLowerCase() === s.id.toLowerCase();
         }) || (member.backupSystems || []).some(function (b) {
@@ -1129,22 +1167,20 @@
         return sl && sl !== 'erer' && sl.indexOf('test') === -1;
       });
 
-      var totalSystemsCount = mainSys.length + backupSys.length;
-
       function buildSysChipHtml(sysName) {
         var foundSys = allSystems.find(function (s) {
           var nEn = (s.name && s.name.en) ? s.name.en.toLowerCase() : '';
-          var nLoc = (s.name && s.name[lang]) ? s.name[lang].toLowerCase() : '';
           var sId = (s.id || '').toLowerCase();
           var target = sysName.toLowerCase();
-          return sId === target || nEn === target || nLoc === target || target.indexOf(nEn) !== -1 || (nEn && nEn.indexOf(target) !== -1);
+          return sId === target || nEn === target || target.indexOf(nEn) !== -1 || (nEn && nEn.indexOf(target) !== -1);
         });
 
-        var href = '#/gallery?q=' + encodeURIComponent(foundSys ? (foundSys.name.en || foundSys.id) : sysName);
+        var displayName = foundSys ? ((foundSys.name && foundSys.name.en) || foundSys.id) : sysName;
+        var href = '#/gallery?q=' + encodeURIComponent(displayName);
         var targetAttr = '';
         var relAttr = '';
         var badgeIcon = '🔍';
-        var actionTitle = 'View & highlight in Gallery: ' + sysName;
+        var actionTitle = 'View & highlight in Gallery: ' + displayName;
 
         if (currentTeamClickMode === 'open') {
           if (foundSys && foundSys.url) {
@@ -1152,13 +1188,13 @@
             targetAttr = ' target="_blank"';
             relAttr = ' rel="noopener noreferrer"';
             badgeIcon = '↗';
-            actionTitle = 'Direct Open: ' + sysName + ' (opens in new tab)';
+            actionTitle = 'Direct Open: ' + displayName + ' (opens in new tab)';
           }
         }
 
         return '<a href="' + href + '"' + targetAttr + relAttr + ' class="team-sys-pill" title="' + escapeHtml(actionTitle) + '">' +
-          '<span class="sys-pill-icon">' + getSystemIconEmoji(sysName) + '</span>' +
-          '<span class="sys-pill-name">' + escapeHtml(sysName) + '</span>' +
+          '<span class="sys-pill-icon">' + getSystemIconEmoji(displayName) + '</span>' +
+          '<span class="sys-pill-name">' + escapeHtml(displayName) + '</span>' +
           '<small class="sys-pill-arrow">' + badgeIcon + '</small>' +
           '</a>';
       }
@@ -1181,61 +1217,76 @@
         });
       }
 
-      var teamsMail = member.teams || member.email || '';
+      var teamsMail = (member.teams || '').trim();
+      var plantDisplay = member.plant ? member.plant.split('|')[0].trim() : 'PMA';
+
+      // Download file name format: {name}_{yyyymmdd}.png
+      var now = new Date();
+      var yyyymmdd = '' + now.getFullYear() + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0');
+      var cardFileName = (nickname || member.id).replace(/[^a-zA-Z0-9_-]/g, '_') + '_' + yyyymmdd + '.png';
 
       html += '<article class="ocp-card team-horizontal-card" style="--member-theme:' + color + ';" data-member-id="' + escapeHtml(member.id) + '">';
 
-      // LEFT COLUMN: Square Photo + Full Name moved under photo + Flags + Direct Contact Links (no copy function)
+      // LEFT COLUMN: Plant Value above photo (centered) + Square Photo Frame + Full Name under photo + Direct Contact Links
       html += '  <div class="team-card-left" style="background: linear-gradient(180deg, ' + colorTint + ' 0%, var(--surface-alt) 100%);">';
+      html += '    <div class="member-plant-badge" title="Factory Plant: ' + escapeHtml(member.plant || plantDisplay) + '">🏭 ' + escapeHtml(plantDisplay) + '</div>';
       html += '    <div class="member-avatar-box square-frame" data-avatar="' + escapeHtml(avatarSrc) + '" data-name="' + escapeHtml(nickname) + '" data-sub="' + escapeHtml(rawName + ' (' + member.id + ')') + '" title="Click to view full photo">';
       html += '      <img src="' + escapeHtml(avatarSrc) + '" alt="' + escapeHtml(nickname) + '" class="member-avatar-img square-img" onerror="this.src=\'assets/icons/it.png\'">';
       html += '      <div class="avatar-zoom-badge">🔍</div>';
       html += '    </div>';
       html += '    <div class="member-fullname-left" title="' + escapeHtml(rawName) + '">' + escapeHtml(rawName) + '</div>';
-      html += '    <div class="member-flags-strip" title="Spoken Languages">' + flagsHtml + '</div>';
 
-      // Vertical Contact Links
+      // Vertical Contact Links: Merged Extension + Mobile Phone (same phone icon, Ext first)
       html += '    <div class="team-left-contact">';
-      if (member.mobile) {
-        html += '      <div class="left-contact-item" title="Call: ' + escapeHtml(member.mobile) + '">';
-        html += '        <svg class="contact-svg" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>';
-        html += '        <a href="tel:' + escapeHtml(member.mobile) + '" class="left-contact-link">' + escapeHtml(member.mobile) + '</a>';
+      var extClean = member.extension ? member.extension.replace('Ext. ', '').replace('Ext: ', '').trim() : '';
+      var mobileClean = member.mobile ? member.mobile.trim() : '';
+      if (extClean || mobileClean) {
+        html += '      <div class="left-contact-item phone-item" title="Phone Contacts">';
+        html += '        <svg class="contact-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>';
+        html += '        <div class="left-contact-phone-wrap">';
+        if (extClean) {
+          html += '          <span class="contact-ext-badge">Ext: ' + escapeHtml(extClean) + '</span>';
+        }
+        if (extClean && mobileClean) {
+          html += '          <span class="contact-phone-sep">·</span>';
+        }
+        if (mobileClean) {
+          html += '          <a href="tel:' + escapeHtml(mobileClean) + '" class="left-contact-link mobile-link">' + escapeHtml(mobileClean) + '</a>';
+        }
+        html += '        </div>';
         html += '      </div>';
       }
+
       if (member.email) {
         html += '      <div class="left-contact-item" title="Send Email: ' + escapeHtml(member.email) + '">';
         html += '        <svg class="contact-svg" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>';
         html += '        <a href="mailto:' + escapeHtml(member.email) + '" class="left-contact-link email-link" title="' + escapeHtml(member.email) + '">' + escapeHtml(member.email) + '</a>';
         html += '      </div>';
       }
+
       if (teamsMail) {
         html += '      <div class="left-contact-item teams-item" title="Chat on Microsoft Teams: ' + escapeHtml(teamsMail) + '">';
-        html += '        <svg class="contact-svg teams-svg" viewBox="0 0 24 24" width="13" height="13" fill="#6264a7"><path d="M19.5 7.5a2.5 2.5 0 0 1 2.5 2.5v7a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 17v-7a2.5 2.5 0 0 1 2.5-2.5h15zm-6 2.5h-5a.5.5 0 0 0-.5.5v1.5a.5.5 0 0 0 .5.5h1.75v5a.5.5 0 0 0 .5.5h1.5a.5.5 0 0 0 .5-.5v-5H13.5a.5.5 0 0 0 .5-.5V10.5a.5.5 0 0 0-.5-.5z"/></svg>';
+        html += '        <svg class="contact-svg teams-svg" viewBox="0 0 24 24" width="14" height="14" fill="#6264a7"><path d="M19.5 7.5a2.5 2.5 0 0 1 2.5 2.5v7a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 17v-7a2.5 2.5 0 0 1 2.5-2.5h15zm-6 2.5h-5a.5.5 0 0 0-.5.5v1.5a.5.5 0 0 0 .5.5h1.75v5a.5.5 0 0 0 .5.5h1.5a.5.5 0 0 0 .5-.5v-5H13.5a.5.5 0 0 0 .5-.5V10.5a.5.5 0 0 0-.5-.5z"/></svg>';
         html += '        <a href="https://teams.microsoft.com/l/chat/0/0?users=' + encodeURIComponent(teamsMail) + '" target="_blank" rel="noopener noreferrer" class="left-contact-link teams-link" title="Open Teams chat: ' + escapeHtml(teamsMail) + '">' + escapeHtml(teamsMail) + '</a>';
-        html += '      </div>';
-      }
-      if (member.extension) {
-        var cleanExt = member.extension.replace('Ext. ', '').replace('Ext: ', '').trim();
-        html += '      <div class="left-contact-item ext-item" title="Extension Phone">';
-        html += '        <svg class="contact-svg" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/><polyline points="15 2 19 6 15 10"/></svg>';
-        html += '        <span class="left-ext-badge">Ext: ' + escapeHtml(cleanExt) + '</span>';
         html += '      </div>';
       }
       html += '    </div>';
       html += '  </div>';
 
-      // RIGHT COLUMN: Nickname on right + Unique ID, System Counts, Save Card Button, Two Columns Systems
+      // RIGHT COLUMN: Nickname + ID on left, Flags + Bigger Download Icon on right, Two Columns Systems
       html += '  <div class="team-card-right">';
       html += '    <div class="team-identity-bar">';
       html += '      <div class="team-name-row">';
       html += '        <h2 class="team-member-name" style="color:' + color + ';">' + escapeHtml(nickname) + '</h2>';
-      html += '        <span class="team-id-chip" title="Unique Employee ID">' + escapeHtml(member.id) + '</span>';
+      html += '        <span class="team-id-chip" title="Unique Employee ID">(' + escapeHtml(member.id) + ')</span>';
       html += '      </div>';
-      html += '      <div class="team-top-actions-row">';
-      html += '        <span class="team-counts-summary-badge" title="Total systems handled">[ ' + totalSystemsCount + ' : Main : ' + mainSys.length + ' , Support ' + backupSys.length + ' ]</span>';
-      html += '        <button type="button" class="btn-save-contact-card" data-member-id="' + escapeHtml(member.id) + '" title="Download contact card (' + escapeHtml(nickname) + '.png)">';
-      html += '          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><line x1="15" y1="8" x2="17" y2="8"/><line x1="15" y1="12" x2="17" y2="12"/><line x1="7" y1="16" x2="17" y2="16"/></svg>';
-      html += '          <span>' + escapeHtml(t('team.saveCard')) + '</span>';
+      html += '      <div class="team-top-right-bar">';
+      html += '        <div class="member-flags-strip" title="Spoken Languages">' + flagsHtml + '</div>';
+      html += '        <button type="button" class="btn-download-card" data-member-id="' + escapeHtml(member.id) + '" title="Download Contact Card (' + escapeHtml(cardFileName) + ')" aria-label="Download Contact Card">';
+      html += '          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+      html += '            <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>';
+      html += '            <line x1="12" y1="9" x2="12" y2="15"/><polyline points="9 12 12 15 15 12"/>';
+      html += '          </svg>';
       html += '        </button>';
       html += '      </div>';
       html += '    </div>';
@@ -1284,8 +1335,8 @@
       });
     });
 
-    // Save contact card buttons
-    teamGridEl.querySelectorAll('.btn-save-contact-card').forEach(function (btn) {
+    // Download contact card buttons
+    teamGridEl.querySelectorAll('.btn-download-card').forEach(function (btn) {
       btn.addEventListener('click', function (e) {
         e.stopPropagation();
         var memId = this.getAttribute('data-member-id');
@@ -1307,12 +1358,17 @@
     var assignedSys = allSystems.filter(function (s) { return s.handledBy === member.id; });
     var mainSys = (member.mainSystems || []).slice();
     assignedSys.forEach(function (s) {
-      var sName = (s.name && (s.name.en || s.name[getLocale()])) || s.id;
+      var sName = (s.name && s.name.en) || (typeof s.name === 'string' ? s.name : s.id);
       if (!mainSys.some(function (m) { return m.toLowerCase() === sName.toLowerCase() || m.toLowerCase() === s.id.toLowerCase(); })) {
         mainSys.push(sName);
       }
     });
     var backupSys = (member.backupSystems || []).slice();
+
+    var plantDisp = member.plant ? member.plant.split('|')[0].trim() : 'PMA';
+    var extClean = member.extension ? member.extension.replace('Ext. ', '').replace('Ext: ', '').trim() : '';
+    var mobileClean = member.mobile ? member.mobile.trim() : '';
+    var teamsMail = (member.teams || '').trim();
 
     var W = 900;
     var H = 540;
@@ -1352,59 +1408,78 @@
       ctx.lineTo(270, H - 55);
       ctx.stroke();
 
-      // Avatar (130x130 circular)
-      var avX = 70;
-      var avY = 40;
-      var avR = 65;
+      // Plant Badge above photo
+      var avX = 65;
+      var avY = 65;
+      var avS = 140;
+
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.5)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(avX, avY - 35, avS, 26, 6);
+      else ctx.rect(avX, avY - 35, avS, 26);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('🏭 ' + plantDisp, avX + avS / 2, avY - 18);
+
+      // Square Avatar with rounded corners
+      var avR = 14;
       ctx.save();
       ctx.beginPath();
-      ctx.arc(avX + avR, avY + avR, avR, 0, Math.PI * 2);
+      if (ctx.roundRect) ctx.roundRect(avX, avY, avS, avS, avR);
+      else ctx.rect(avX, avY, avS, avS);
       ctx.closePath();
       ctx.clip();
       if (img && img.naturalWidth) {
-        ctx.drawImage(img, avX, avY, avR * 2, avR * 2);
+        ctx.drawImage(img, avX, avY, avS, avS);
       } else {
         ctx.fillStyle = color;
-        ctx.fillRect(avX, avY, avR * 2, avR * 2);
+        ctx.fillRect(avX, avY, avS, avS);
         ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 44px sans-serif';
+        ctx.font = 'bold 50px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(nickname.charAt(0).toUpperCase(), avX + avR, avY + avR);
+        ctx.fillText(nickname.charAt(0).toUpperCase(), avX + avS / 2, avY + avS / 2);
       }
       ctx.restore();
 
-      // Avatar circle border
+      // Avatar square border
       ctx.strokeStyle = color;
       ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.arc(avX + avR, avY + avR, avR, 0, Math.PI * 2);
+      if (ctx.roundRect) ctx.roundRect(avX, avY, avS, avS, avR);
+      else ctx.rect(avX, avY, avS, avS);
       ctx.stroke();
 
-      // Left Column Contact Details
-      var contactY = 205;
-      ctx.fillStyle = '#e2e8f0';
-      ctx.font = 'bold 15px monospace';
+      // Full Name under avatar
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 16px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('ID: ' + member.id, avX + avR, contactY);
+      ctx.fillText(rawName, avX + avS / 2, avY + avS + 26);
 
-      contactY += 28;
-      ctx.font = '13px sans-serif';
-      ctx.fillStyle = '#94a3b8';
-      ctx.fillText('Langs: ' + (member.languages || ['EN', 'MM']).join(' · '), avX + avR, contactY);
-
-      contactY += 34;
+      // Left Column Contact Details
+      var contactY = avY + avS + 58;
       ctx.textAlign = 'left';
-      var textLeft = 35;
+      var textLeft = 32;
 
-      if (member.mobile) {
+      // Merged Phone (Ext first, then Mobile)
+      if (extClean || mobileClean) {
         ctx.fillStyle = color;
         ctx.font = '14px sans-serif';
-        ctx.fillText('📱', textLeft, contactY);
+        ctx.fillText('📞', textLeft, contactY);
         ctx.fillStyle = '#f8fafc';
-        ctx.font = 'bold 13px sans-serif';
-        ctx.fillText(member.mobile, textLeft + 24, contactY);
-        contactY += 28;
+        ctx.font = 'bold 12px sans-serif';
+        var phoneStr = '';
+        if (extClean) phoneStr += 'Ext: ' + extClean;
+        if (extClean && mobileClean) phoneStr += ' · ';
+        if (mobileClean) phoneStr += mobileClean;
+        ctx.fillText(phoneStr, textLeft + 24, contactY);
+        contactY += 26;
       }
 
       if (member.email) {
@@ -1412,38 +1487,41 @@
         ctx.font = '14px sans-serif';
         ctx.fillText('✉️', textLeft, contactY);
         ctx.fillStyle = '#cbd5e1';
-        ctx.font = '12px sans-serif';
+        ctx.font = '11.5px sans-serif';
         var em = member.email;
         if (em.length > 25) em = em.slice(0, 23) + '…';
         ctx.fillText(em, textLeft + 24, contactY);
-        contactY += 28;
+        contactY += 26;
       }
 
-      if (member.extension) {
-        ctx.fillStyle = color;
+      if (teamsMail) {
+        ctx.fillStyle = '#6264a7';
         ctx.font = '14px sans-serif';
-        ctx.fillText('☎️', textLeft, contactY);
-        ctx.fillStyle = '#f8fafc';
-        ctx.font = 'bold 13px sans-serif';
-        ctx.fillText(member.extension, textLeft + 24, contactY);
+        ctx.fillText('💬', textLeft, contactY);
+        ctx.fillStyle = '#a5b4fc';
+        ctx.font = '11.5px sans-serif';
+        var tm = teamsMail;
+        if (tm.length > 25) tm = tm.slice(0, 23) + '…';
+        ctx.fillText(tm, textLeft + 24, contactY);
+        contactY += 26;
       }
 
-      // Right Column Header: Member Name & Counts
+      // Right Column Header: Member Name & Languages (No system count badge)
       ctx.textAlign = 'left';
       ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 30px sans-serif';
+      ctx.font = 'bold 28px sans-serif';
       ctx.fillText(nickname, 300, 68);
 
       ctx.fillStyle = '#94a3b8';
-      ctx.font = '17px sans-serif';
-      ctx.fillText('(' + rawName + ')', 300 + ctx.measureText(nickname).width + 12, 68);
+      ctx.font = '17px monospace';
+      ctx.fillText('(' + member.id + ')', 300 + ctx.measureText(nickname).width + 12, 68);
 
-      // Counts summary badge: [ 12 : Main : 8 , Support 4 ]
-      var countsText = '[ ' + (mainSys.length + backupSys.length) + ' : Main : ' + mainSys.length + ' , Support ' + backupSys.length + ' ]';
+      // Spoken Languages on right header
+      var flagsText = (member.languages || ['EN', 'MM']).join(' · ');
       ctx.textAlign = 'right';
-      ctx.fillStyle = color;
-      ctx.font = 'bold 15px monospace';
-      ctx.fillText(countsText, W - 40, 68);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.fillText('🗣️ ' + flagsText, W - 40, 68);
 
       // Two columns for Main Systems & Backup Support
       var col1X = 300;
@@ -1502,8 +1580,11 @@
       ctx.textAlign = 'right';
       ctx.fillText('Generated: ' + new Date().toLocaleDateString(), W - 35, H - 18);
 
-      // Download [name.png]
-      var fileName = (nickname || 'member').replace(/[^a-zA-Z0-9_-]/g, '_') + '.png';
+      // Download [name_yyyymmdd.png]
+      var nowD = new Date();
+      var yyyymmdd = '' + nowD.getFullYear() + String(nowD.getMonth() + 1).padStart(2, '0') + String(nowD.getDate()).padStart(2, '0');
+      var fileName = (nickname || member.id).replace(/[^a-zA-Z0-9_-]/g, '_') + '_' + yyyymmdd + '.png';
+
       canvas.toBlob(function (blob) {
         if (!blob) return;
         var url = URL.createObjectURL(blob);

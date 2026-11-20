@@ -337,6 +337,13 @@
             <span id="teamMemberCount" class="team-member-count" role="status" aria-live="polite">All members</span>
           </div>
 
+          <div class="team-plant-filter-wrap">
+            <span class="team-plant-filter-label">🏭 Plant:</span>
+            <div class="team-plant-filters" id="teamPlantFilters" role="group" aria-label="Filter by Factory Plant">
+              <!-- Dynamically populated buttons for each plant -->
+            </div>
+          </div>
+
           <div class="team-action-container">
             <span class="team-toggle-label" data-i18n="team.clickMode.label">System Click Action:</span>
             <div class="team-click-toggle" id="teamClickToggle" role="group" aria-label="System click behavior">
@@ -622,6 +629,18 @@
         </div>
         <p id="reqStatus" class="req-status" hidden></p>
       </form>
+    </div>
+  </div>
+
+  <!-- Bookmarks Screenshot Zoom Lightbox Modal -->
+  <div id="bmImageModal" class="bm-lightbox-modal" role="dialog" aria-modal="true" aria-label="Screenshot Preview" hidden>
+    <div class="bm-lightbox-backdrop" id="bmLightboxBackdrop"></div>
+    <div class="bm-lightbox-container">
+      <button type="button" class="bm-lightbox-close" id="bmLightboxClose" title="Close (Esc)" aria-label="Close">✕</button>
+      <div class="bm-lightbox-img-wrap">
+        <img id="bmLightboxImg" src="" alt="Screenshot Preview" class="bm-lightbox-img">
+      </div>
+      <div id="bmLightboxCaption" class="bm-lightbox-caption"></div>
     </div>
   </div>
 

@@ -604,31 +604,32 @@
       '        <span class="field-hint">Note: <code>(id)</code> is taken automatically from Member ID</span>' +
       '      </label>' +
       '      <label class="field">' +
-      '        <span class="field-label">Email Address</span>' +
+      '        <span class="field-label">Email Address (Company Email)</span>' +
       '        <input type="email" id="memEmail" required value="' + (member ? escapeHtml(member.email || '') : '') + '" placeholder="e.g. ting.hah@pouchen.com.mm">' +
       '      </label>' +
       '    </div>' +
 
       '    <div class="form-row">' +
       '      <label class="field">' +
-      '        <span class="field-label">Mobile Number</span>' +
-      '        <input type="text" id="memMobile" value="' + (member ? escapeHtml(member.mobile || '') : '+959 ') + '" placeholder="e.g. +959 786579514">' +
+      '        <span class="field-label">Plant / Factory Location</span>' +
+      '        <input type="text" id="memPlant" value="' + (member ? escapeHtml(member.plant || '') : 'B150 ( PMA ) | PCB IT Team') + '" placeholder="e.g. B150 ( PMA ) or B160">' +
+      '        <span class="field-hint">Used for Plant filter buttons in Team banner</span>' +
       '      </label>' +
       '      <label class="field">' +
-      '        <span class="field-label">Extension / Desk Phone</span>' +
-      '        <input type="text" id="memExtension" value="' + (member ? escapeHtml(member.extension || '') : 'Ext: ') + '" placeholder="e.g. Ext: 2093">' +
+      '        <span class="field-label">Microsoft Teams Email</span>' +
+      '        <input type="email" id="memTeams" value="' + (member ? escapeHtml(member.teams || '') : '') + '" placeholder="e.g. ting.hah@pouchen.com">' +
+      '        <span class="field-hint">Redirects to: https://teams.microsoft.com/l/chat/0/0?users={teams}</span>' +
       '      </label>' +
       '    </div>' +
 
       '    <div class="form-row">' +
       '      <label class="field">' +
-      '        <span class="field-label">Microsoft Teams Email</span>' +
-      '        <input type="email" id="memTeams" value="' + (member ? escapeHtml(member.teams || member.email || '') : '') + '" placeholder="e.g. ting.hah@pouchen.com">' +
-      '        <span class="field-hint">Used for 1-click Microsoft Teams direct chat redirect</span>' +
+      '        <span class="field-label">Extension / Desk Phone (Shows First)</span>' +
+      '        <input type="text" id="memExtension" value="' + (member ? escapeHtml(member.extension || '') : 'Ext: ') + '" placeholder="e.g. Ext: 2093">' +
       '      </label>' +
       '      <label class="field">' +
-      '        <span class="field-label">Plant / Team Location</span>' +
-      '        <input type="text" id="memPlant" value="' + (member ? escapeHtml(member.plant || '') : 'B150 ( PMA ) | PCB IT Team') + '">' +
+      '        <span class="field-label">Mobile Number</span>' +
+      '        <input type="text" id="memMobile" value="' + (member ? escapeHtml(member.mobile || '') : '+959 ') + '" placeholder="e.g. +959 786579514">' +
       '      </label>' +
       '    </div>' +
 
@@ -741,7 +742,7 @@
         nickname: nickname,
         name: name,
         email: email,
-        teams: teams || email,
+        teams: teams || '',
         mobile: mobile,
         extension: extension,
         plant: plant,
