@@ -242,32 +242,76 @@
   };
 
   /**
+   * Fallback categories catalog if data is loading
+   */
+  var FALLBACK_CATEGORIES = [
+    { id: 'mes', label: { en: 'MES' } },
+    { id: 'erp', label: { en: 'ERP' } },
+    { id: 'quality', label: { en: 'Quality' } },
+    { id: 'warehouse', label: { en: 'Warehouse' } },
+    { id: 'reporting', label: { en: 'Reporting & BI' } },
+    { id: 'collaboration', label: { en: 'Collaboration' } },
+    { id: 'infrastructure', label: { en: 'Infrastructure & IT' } },
+    { id: 'hr', label: { en: 'HR' } }
+  ];
+
+  /**
    * Renders the category selection cards in the standalone Bookmarks view
+   * Displays all categories and lists all included systems (English only)
    */
   function renderCategories() {
     var grid = document.getElementById('bmCategoriesGrid');
     if (!grid) return;
 
-    ensureCategoriesSelected();
-
     var categories = window.POUCHEN_CATEGORIES || [];
     var allSystems = window.POUCHEN_SYSTEMS || [];
-    var lang = getLocale();
 
+    // If data not loaded yet, trigger loadData and re-render
+    if ((categories.length <= 1 || allSystems.length === 0) && window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.loadData) {
+      window.POUCHEN_DATA_MANAGER.loadData().then(function () {
+        renderCategories();
+        updateCountBadge();
+      });
+    }
+
+    if (categories.length <= 1) {
+      categories = FALLBACK_CATEGORIES;
+    }
+
+    ensureCategoriesSelected();
+
+    var lang = getLocale();
     var html = '';
+
     categories.forEach(function (cat) {
       if (cat.id === 'all') return;
       var catId = cat.id;
-      var label = (cat.label && (cat.label[lang] || cat.label.en)) || catId.toUpperCase();
-      var count = allSystems.filter(function (s) { return s.category === catId; }).length;
+      var label = (cat.label && (cat.label.en || cat.label[lang])) || catId.toUpperCase();
+      var catSystems = allSystems.filter(function (s) { return s.category === catId; });
       var isChecked = selectedCategories.has(catId);
       var icon = CAT_ICONS[catId] || '🏷️';
 
-      html += '<label class="bm-cat-card' + (isChecked ? ' checked' : '') + '">';
-      html += '  <input type="checkbox" class="bm-cat-chk" data-cat="' + escapeHtml(catId) + '"' + (isChecked ? ' checked' : '') + '>';
-      html += '  <span class="bm-cat-icon">' + icon + '</span>';
-      html += '  <span class="bm-cat-name">' + escapeHtml(label) + '</span>';
-      html += '  <span class="bm-cat-count">' + count + '</span>';
+      // English-only systems list inside each category
+      var sysPillsHtml = '';
+      if (catSystems.length > 0) {
+        sysPillsHtml += '<div class="bm-cat-systems-list">';
+        catSystems.forEach(function (s) {
+          var sName = (s.name && s.name.en) || (typeof s.name === 'string' ? s.name : s.id);
+          sysPillsHtml += '<span class="bm-cat-sys-item">' + escapeHtml(sName) + '</span>';
+        });
+        sysPillsHtml += '</div>';
+      } else {
+        sysPillsHtml += '<div class="bm-cat-systems-list empty"><span class="bm-cat-sys-empty">— No systems in catalog —</span></div>';
+      }
+
+      html += '<label class="bm-cat-card' + (isChecked ? ' checked' : '') + '" data-cat="' + escapeHtml(catId) + '">';
+      html += '  <div class="bm-cat-card-header">';
+      html += '    <input type="checkbox" class="bm-cat-chk" data-cat="' + escapeHtml(catId) + '"' + (isChecked ? ' checked' : '') + '>';
+      html += '    <span class="bm-cat-icon">' + icon + '</span>';
+      html += '    <span class="bm-cat-name">' + escapeHtml(label) + '</span>';
+      html += '    <span class="bm-cat-count">' + catSystems.length + ' systems</span>';
+      html += '  </div>';
+      html += sysPillsHtml;
       html += '</label>';
     });
 

@@ -1078,10 +1078,12 @@
       }
     }
 
-    // Filter out dummy/test data (e.g. "TEST NEW EMPLOYEE", "erer", "test")
+    // Filter out specific dummy/test placeholders only (do not filter out admin created members)
     var realTeam = team.filter(function (m) {
-      var s = ((m.name || '') + ' ' + (m.nickname || '') + ' ' + (m.id || '')).toLowerCase();
-      return s.indexOf('test') === -1 && s.indexOf('dummy') === -1 && s.indexOf('erer') === -1;
+      var name = (m.name || '').trim();
+      var id = (m.id || '').trim();
+      if (name === 'TEST NEW EMPLOYEE' || id === 'erer') return false;
+      return true;
     });
 
     // Collect available unique plant values from realTeam
@@ -1218,6 +1220,7 @@
       }
 
       var teamsMail = (member.teams || '').trim();
+      var fullPlant = (member.plant || 'B150 ( PMA ) | PCB IT Team · F2 Software Team').trim();
       var plantDisplay = member.plant ? member.plant.split('|')[0].trim() : 'PMA';
 
       // Download file name format: {name}_{yyyymmdd}.png
@@ -1229,7 +1232,7 @@
 
       // LEFT COLUMN: Plant Value above photo (centered) + Square Photo Frame + Full Name under photo + Direct Contact Links
       html += '  <div class="team-card-left" style="background: linear-gradient(180deg, ' + colorTint + ' 0%, var(--surface-alt) 100%);">';
-      html += '    <div class="member-plant-badge" title="Factory Plant: ' + escapeHtml(member.plant || plantDisplay) + '">🏭 ' + escapeHtml(plantDisplay) + '</div>';
+      html += '    <div class="member-plant-badge" title="Factory Plant: ' + escapeHtml(fullPlant) + '">🏭 ' + escapeHtml(fullPlant) + '</div>';
       html += '    <div class="member-avatar-box square-frame" data-avatar="' + escapeHtml(avatarSrc) + '" data-name="' + escapeHtml(nickname) + '" data-sub="' + escapeHtml(rawName + ' (' + member.id + ')') + '" title="Click to view full photo">';
       html += '      <img src="' + escapeHtml(avatarSrc) + '" alt="' + escapeHtml(nickname) + '" class="member-avatar-img square-img" onerror="this.src=\'assets/icons/it.png\'">';
       html += '      <div class="avatar-zoom-badge">🔍</div>';
@@ -1301,7 +1304,6 @@
       html += '            <span class="sys-title-icon">👑</span>';
       html += '            <span class="sys-sec-title" style="color:' + color + ';">' + t('team.mainSystems') + '</span>';
       html += '          </div>';
-      html += '          <span class="sys-count-chip main-chip" style="color:' + color + '; background:' + colorTint + '; border-color:' + color + '40;">total : ' + mainSys.length + '</span>';
       html += '        </div>';
       html += '        <div class="team-sys-chips-wrap">' + mainSysHtml + '</div>';
       html += '      </div>';
@@ -1313,7 +1315,6 @@
       html += '            <span class="sys-title-icon">👥</span>';
       html += '            <span class="sys-sec-title">' + t('team.backupSystems') + '</span>';
       html += '          </div>';
-      html += '          <span class="sys-count-chip backup-chip">total : ' + backupSys.length + '</span>';
       html += '        </div>';
       html += '        <div class="team-sys-chips-wrap">' + backupSysHtml + '</div>';
       html += '      </div>';
@@ -1408,24 +1409,30 @@
       ctx.lineTo(270, H - 55);
       ctx.stroke();
 
-      // Plant Badge above photo
+      // Plant Badge above photo (Full Plant Display)
       var avX = 65;
       var avY = 65;
       var avS = 140;
+
+      var plantDispFull = member.plant ? member.plant.trim() : 'PMA | MM-IT Team';
+      var badgeW = 210;
+      var badgeX = avX + (avS - badgeW) / 2;
 
       ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
       ctx.strokeStyle = 'rgba(56, 189, 248, 0.5)';
       ctx.lineWidth = 1;
       ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(avX, avY - 35, avS, 26, 6);
-      else ctx.rect(avX, avY - 35, avS, 26);
+      if (ctx.roundRect) ctx.roundRect(badgeX, avY - 35, badgeW, 26, 6);
+      else ctx.rect(badgeX, avY - 35, badgeW, 26);
       ctx.fill();
       ctx.stroke();
 
       ctx.fillStyle = '#38bdf8';
-      ctx.font = 'bold 12px sans-serif';
+      ctx.font = 'bold 11px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('🏭 ' + plantDisp, avX + avS / 2, avY - 18);
+      var plantTextCanvas = plantDispFull;
+      if (plantTextCanvas.length > 28) plantTextCanvas = plantTextCanvas.slice(0, 26) + '…';
+      ctx.fillText('🏭 ' + plantTextCanvas, badgeX + badgeW / 2, avY - 18);
 
       // Square Avatar with rounded corners
       var avR = 14;
@@ -1487,10 +1494,10 @@
         ctx.font = '14px sans-serif';
         ctx.fillText('✉️', textLeft, contactY);
         ctx.fillStyle = '#cbd5e1';
-        ctx.font = '11.5px sans-serif';
+        ctx.font = '11px sans-serif';
         var em = member.email;
-        if (em.length > 25) em = em.slice(0, 23) + '…';
-        ctx.fillText(em, textLeft + 24, contactY);
+        if (em.length > 32) em = em.slice(0, 30) + '…';
+        ctx.fillText(em, textLeft + 22, contactY);
         contactY += 26;
       }
 
@@ -1499,29 +1506,47 @@
         ctx.font = '14px sans-serif';
         ctx.fillText('💬', textLeft, contactY);
         ctx.fillStyle = '#a5b4fc';
-        ctx.font = '11.5px sans-serif';
+        ctx.font = '11px sans-serif';
         var tm = teamsMail;
-        if (tm.length > 25) tm = tm.slice(0, 23) + '…';
-        ctx.fillText(tm, textLeft + 24, contactY);
+        if (tm.length > 32) tm = tm.slice(0, 30) + '…';
+        ctx.fillText(tm, textLeft + 22, contactY);
         contactY += 26;
       }
 
-      // Right Column Header: Member Name & Languages (No system count badge)
+      // Right Column Header: Member Name & Languages (No overlap between nickname and ID)
       ctx.textAlign = 'left';
       ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 28px sans-serif';
+      ctx.font = 'bold 26px sans-serif';
       ctx.fillText(nickname, 300, 68);
 
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '17px monospace';
-      ctx.fillText('(' + member.id + ')', 300 + ctx.measureText(nickname).width + 12, 68);
+      var nickWidth = ctx.measureText(nickname).width;
+      var idOffset = Math.max(300 + nickWidth + 14, 320 + nickWidth);
 
-      // Spoken Languages on right header
-      var flagsText = (member.languages || ['EN', 'MM']).join(' · ');
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '16px monospace';
+      ctx.fillText('(' + member.id + ')', idOffset, 68);
+
+      // Spoken Languages on right header with flags alongside keywords
+      var langLabelMap = {
+        'EN': '🇬🇧 English (EN)',
+        'MM': '🇲🇲 Burmese (MM)',
+        'MY': '🇲🇲 Burmese (MM)',
+        'ZH': '🇹🇼 Chinese (ZH)',
+        'TW': '🇹🇼 Chinese (ZH)',
+        'CN': '🇨🇳 Chinese (ZH)',
+        'TH': '🇹🇭 Thai (TH)',
+        'VN': '🇻🇳 Vietnamese (VN)'
+      };
+      var memberLangs = (member.languages && member.languages.length) ? member.languages : ['EN', 'MM'];
+      var flagsText = memberLangs.map(function (code) {
+        var c = (code || '').toUpperCase().trim();
+        return langLabelMap[c] || (c + ' (Spoken)');
+      }).join(' · ');
+
       ctx.textAlign = 'right';
       ctx.fillStyle = '#94a3b8';
-      ctx.font = 'bold 13px sans-serif';
-      ctx.fillText('🗣️ ' + flagsText, W - 40, 68);
+      ctx.font = 'bold 12.5px sans-serif';
+      ctx.fillText('🗣️ ' + flagsText, W - 35, 68);
 
       // Two columns for Main Systems & Backup Support
       var col1X = 300;
@@ -1919,6 +1944,9 @@
       : Promise.resolve();
 
     dataPromise.then(function () {
+      if (!window.location.hash || window.location.hash === '#' || window.location.hash === '#/') {
+        window.location.hash = '#/gallery';
+      }
       readUrlState();
       renderCategoryDropdown();
       renderTagTabs();
@@ -2064,6 +2092,15 @@
     // Modals
     initRequestUrlModal();
     initAvatarPreviewModal();
+
+    // Export Bookmarks button trigger
+    var btnExportBookmarks = document.getElementById('btnExportBookmarks');
+    if (btnExportBookmarks) {
+      btnExportBookmarks.addEventListener('click', function (e) {
+        e.preventDefault();
+        window.location.hash = '#/bookmarks';
+      });
+    }
 
     // Hash routing
     window.addEventListener('hashchange', handleRoute);

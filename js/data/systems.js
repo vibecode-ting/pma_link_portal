@@ -66,6 +66,19 @@
       var saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         catalogData = JSON.parse(saved);
+        if (!catalogData.team || catalogData.team.length === 0) {
+          return fetch('data/members.json')
+            .then(function (r) { return r.json(); })
+            .then(function (m) {
+              catalogData.team = m.members || [];
+              syncGlobals();
+              return catalogData;
+            })
+            .catch(function () {
+              syncGlobals();
+              return catalogData;
+            });
+        }
         syncGlobals();
         return Promise.resolve(catalogData);
       }
@@ -130,10 +143,49 @@
       });
   }
 
+  // Bidirectional Synchronization Helpers
+  function syncSystemsForMember(memberId, mainSystemsList) {
+    if (!catalogData.systems || !memberId) return;
+    var targets = (mainSystemsList || []).map(function (s) { return String(s || '').toLowerCase().trim(); });
+    catalogData.systems.forEach(function (sys) {
+      var nEn = ((sys.name && sys.name.en) || (typeof sys.name === 'string' ? sys.name : '') || sys.id || '').toLowerCase().trim();
+      var sId = (sys.id || '').toLowerCase().trim();
+      var isTarget = targets.some(function (t) { return t && (t === nEn || t === sId); });
+      if (isTarget) {
+        sys.handledBy = memberId;
+      } else if (sys.handledBy === memberId) {
+        // Was unassigned or removed from this member's main systems
+        sys.handledBy = '';
+      }
+    });
+  }
+
+  function syncMemberForSystem(sysId, newHandlerId, sysName) {
+    if (!catalogData.team) return;
+    var nameToMatch = (sysName || sysId || '').trim();
+    if (!nameToMatch) return;
+    catalogData.team.forEach(function (m) {
+      if (!m.mainSystems) m.mainSystems = [];
+      if (newHandlerId && m.id === newHandlerId) {
+        var exists = m.mainSystems.some(function (n) { return n.toLowerCase() === nameToMatch.toLowerCase(); });
+        if (!exists) m.mainSystems.push(nameToMatch);
+      } else {
+        // Remove from previous handlers
+        m.mainSystems = m.mainSystems.filter(function (n) {
+          var nl = n.toLowerCase();
+          return nl !== nameToMatch.toLowerCase() && nl !== sysId.toLowerCase();
+        });
+      }
+    });
+  }
+
   // Admin mutation helpers
   function addSystem(sys) {
     if (!sys.id) sys.id = 'sys-' + Date.now();
     catalogData.systems.push(sys);
+    if (sys.handledBy) {
+      syncMemberForSystem(sys.id, sys.handledBy, sys.name && (sys.name.en || sys.name));
+    }
     persistData();
   }
 
@@ -141,6 +193,11 @@
     var idx = catalogData.systems.findIndex(function (s) { return s.id === id; });
     if (idx !== -1) {
       catalogData.systems[idx] = Object.assign({}, catalogData.systems[idx], newSys);
+      if (newSys.handledBy !== undefined) {
+        var sObj = catalogData.systems[idx];
+        var sName = sObj.name && (sObj.name.en || sObj.name);
+        syncMemberForSystem(id, newSys.handledBy, sName);
+      }
       persistData();
       return true;
     }
@@ -202,7 +259,9 @@
   function addTeamMember(member) {
     if (!catalogData.team) catalogData.team = [];
     if (!member.id) member.id = (member.nickname || 'member').toLowerCase().replace(/[^a-z0-9]/g, '') || ('m-' + Date.now());
+    if (!member.avatar) member.avatar = 'assets/icons/avatar.svg';
     catalogData.team.push(member);
+    syncSystemsForMember(member.id, member.mainSystems);
     persistData();
   }
 
@@ -211,6 +270,7 @@
     var idx = catalogData.team.findIndex(function (m) { return m.id === id; });
     if (idx !== -1) {
       catalogData.team[idx] = Object.assign({}, catalogData.team[idx], member);
+      syncSystemsForMember(id, member.mainSystems);
       persistData();
       return true;
     }

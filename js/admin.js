@@ -638,7 +638,7 @@
       '        <span class="field-label">Theme Color &amp; Avatar Path</span>' +
       '        <div style="display:flex; gap:8px;">' +
       '          <input type="color" id="memColor" style="width:48px; height:42px; padding:2px; border:1px solid var(--border); border-radius:6px;" value="' + (member ? escapeHtml(member.color || '#0b6bcb') : '#0b6bcb') + '">' +
-      '          <input type="text" id="memAvatar" style="flex:1;" value="' + (member ? escapeHtml(member.avatar || '') : 'assets/icons/it.png') + '" placeholder="e.g. assets/icons/ting.png">' +
+      '          <input type="text" id="memAvatar" style="flex:1;" value="' + (member ? escapeHtml(member.avatar || '') : 'assets/icons/avatar.svg') + '" placeholder="e.g. assets/icons/avatar.svg">' +
       '        </div>' +
       '      </label>' +
       '    </div>' +
@@ -747,7 +747,7 @@
         extension: extension,
         plant: plant,
         color: color,
-        avatar: avatar,
+        avatar: avatar || 'assets/icons/avatar.svg',
         languages: langs,
         role: member && member.role ? member.role : { en: 'Systems & Support Specialist', my: 'စနစ်နှင့် ပံ့ပိုးကူညီမှု အထူးပြု', 'zh-TW': '系統與技術支援專員' },
         mainSystems: mainLines,

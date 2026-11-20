@@ -12,8 +12,7 @@
     /* Theme + language applied before first paint to avoid FOUC */
     (function () {
       try {
-        var t = localStorage.getItem('pouchen.theme');
-        if (!t) t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        var t = localStorage.getItem('pouchen.theme') || 'light';
         document.documentElement.setAttribute('data-theme', t);
         var l = localStorage.getItem('pouchen.lang');
         if (l) document.documentElement.setAttribute('lang', l);
@@ -132,14 +131,14 @@
             </button>
 
             <!-- Export to Browser Bookmarks Button -->
-            <button type="button" id="btnExportBookmarks" class="btn-export-bookmarks" title="Export all systems to browser bookmarks (.html)">
+            <a href="#/bookmarks" id="btnExportBookmarks" class="btn-export-bookmarks" role="button" title="Export all systems to browser bookmarks (.html)">
               <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
                 <polyline points="9 10 12 13 15 10"/>
                 <line x1="12" y1="3" x2="12" y2="13"/>
               </svg>
               <span data-i18n="gallery.exportBookmarks">Export Bookmarks</span>
-            </button>
+            </a>
           </div>
         </div>
       </div>
@@ -409,7 +408,7 @@
           <div class="modern-card-body">
             <h2 data-i18n="about.card2.title">About Developer</h2>
             <div class="contact-dev-box">
-              <div class="dev-name" data-i18n="about.card2.devName">Htet Aung Hlaing (Ting)</div>
+              <a href="#/team?member=tinghah" class="dev-name dev-profile-link" data-i18n="about.card2.devName" title="View Ting's profile in Team Directory">Htet Aung Hlaing (Ting) ↗</a>
               <div class="dev-role" data-i18n="about.card2.devRole">Web App Developer &amp; Maintainer · MM-IT PCB Team</div>
               <div class="dev-meta">
                 <a href="mailto:ting.hah@pouchen.com.mm" class="dev-link">✉️ ting.hah@pouchen.com.mm</a>
@@ -427,12 +426,15 @@
         <article class="modern-card tech-card">
           <div class="modern-card-icon">⚡</div>
           <div class="modern-card-body">
-            <h2 data-i18n="about.card3.title">Technical Architecture</h2>
-            <p data-i18n="about.card3.desc">100% Client-side static single-page application with zero external cookie tracking or server-side session dependencies. Instant load, localized offline persistence, and automated GitLab CI/CD auto-deployment pipeline.</p>
+            <h2 data-i18n="about.card3.title">Technical Architecture &amp; Enterprise Features</h2>
+            <p data-i18n="about.card3.desc">100% Client-side static single-page application with zero external cookie tracking or server-side session dependencies. Instant load, localized offline persistence, and automated GitLab CI/CD deployment pipeline.</p>
             <ul class="modern-features-list">
-              <li data-i18n="about.card3.f1">⚡ Sub-millisecond instant search and multi-tag filtering</li>
-              <li data-i18n="about.card3.f2">🛡️ Encrypted Teams Webhook &amp; Telegram Bot push alerts</li>
-              <li data-i18n="about.card3.f3">📱 Responsive cross-device UI with dark/light theme persistence</li>
+              <li>📑 <strong>RFC Netscape Bookmarks Exporter:</strong> Automatic <code>PMA</code> root folder on Bookmarks Bar with categorized sub-folders (MES, ERP, Quality, etc.)</li>
+              <li>📌 <strong>Pin / Star &amp; Drag-Drop Sorting:</strong> LocalStorage persistent app starring &amp; custom card ordering across both Grid and List views</li>
+              <li>🟢 <strong>Live Server Status:</strong> Visual health indicator (Active, Beta, Maintenance, Deprecated) for all factory links</li>
+              <li>🏭 <strong>Factory Plant Filtering:</strong> Real-time plant directory filtering with dynamic discovery from member profiles</li>
+              <li>🔄 <strong>Bidirectional Admin Sync:</strong> Real-time two-way synchronization between system assignments and IT Team directory</li>
+              <li>💬 <strong>Microsoft Teams Integration:</strong> 1-Click direct chat launcher &amp; high-resolution Retina 2x canvas contact card export</li>
             </ul>
           </div>
         </article>
