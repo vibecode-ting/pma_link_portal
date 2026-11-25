@@ -621,7 +621,7 @@
       ],
       "status": "active",
       "icon": "assets/icons/mes.png",
-      "handledBy": "tinghah"
+      "handledBy": ""
     },
     {
       "id": "wms-system",
@@ -701,7 +701,6 @@
       ]
     }
   ],
-  "gitlabRepo": "https://pcggit.pouchen.com/pmait/link_portal",
   "team": [
     {
       "id": "tinghah",
@@ -709,8 +708,9 @@
       "name": "Htet Aung Hlaing",
       "mobile": "+959 786579514",
       "email": "ting.hah@pouchen.com.mm",
+      "teams": "ting.hah@pouchen.com",
       "extension": "Ext: 2093",
-      "plant": "IT SAY",
+      "plant": "PCB IT",
       "role": {
         "en": "Lead Systems & MES Specialist",
         "my": "ဦးဆောင် စနစ်များနှင့် MES အထူးပြု",
@@ -718,7 +718,8 @@
       },
       "languages": [
         "EN",
-        "MM"
+        "MM",
+        "TW"
       ],
       "color": "#0b6bcb",
       "avatar": "assets/icons/ting.png",
@@ -739,8 +740,7 @@
         "Dashboard QM",
         "Grafana (SOLE)",
         "Icutting SYSTEM"
-      ],
-      "teams": "ting.hah@pouchen.com"
+      ]
     },
     {
       "id": "harrylihhz",
@@ -748,8 +748,9 @@
       "name": "Hein Htet Zaw",
       "mobile": "+959 762112723",
       "email": "heinhtetzaw@pouchen.com.mm",
+      "teams": "heinhtetzaw@pouchen.com",
       "extension": "Ext: 2056",
-      "plant": "ssssss",
+      "plant": "PCB IT",
       "role": {
         "en": "Sole MES & Integration Engineer",
         "my": "Sole MES နှင့် စနစ်ချိတ်ဆက်မှု အင်ဂျင်နီယာ",
@@ -780,29 +781,29 @@
         "Shoe Legacy report",
         "Dashboard SHOES",
         "Grafana (Shoes)"
-      ],
-      "teams": "heinhtetzaw@pouchen.com"
+      ]
     },
     {
       "id": "sawdayechan",
       "nickname": "DD",
-      "name": "Saw D Aye Chan (sawdayechan)",
+      "name": "Saw D Aye Chan",
       "mobile": "+959 789685963",
       "email": "sawdayechan.sdac@pouchen.com.mm",
+      "teams": "sawdayechan.sdac@pouchen.com",
       "extension": "Ext: 2007",
-      "plant": "B150 ( PMA ) | PCB IT Team",
+      "plant": "PCB IT",
       "role": {
         "en": "WMS & Quality Systems Specialist",
         "my": "ဂိုဒေါင်နှင့် အရည်အသွေးထိန်းစနစ် အထူးပြု",
         "zh-TW": "倉儲物流與品管系統工程師"
       },
       "languages": [
-        "TW",
         "EN",
-        "MM"
+        "MM",
+        "TW"
       ],
       "color": "#7c3aed",
-      "avatar": "assets/icons/avatar-dd.svg",
+      "avatar": "assets/icons/dd.png",
       "mainSystems": [
         "WMS",
         "QMgt",
@@ -814,6 +815,29 @@
         "SHOE MPS SYSTEM",
         "SERP"
       ]
+    },
+    {
+      "id": "lamyatoo",
+      "nickname": "La Myat",
+      "name": "La Myat Oo",
+      "email": "lamyatoo@pouchen.com.mm",
+      "teams": "lamyatoo037@gmail.com",
+      "mobile": "+959 751442167",
+      "extension": "Ext: 2006",
+      "plant": "OA IT Team",
+      "color": "#0b6bcb",
+      "avatar": "assets/icons/avatar.svg",
+      "languages": [
+        "EN",
+        "MM"
+      ],
+      "role": {
+        "en": "Systems & Support Specialist",
+        "my": "စနစ်နှင့် ပံ့ပိုးကူညီမှု အထူးပြု",
+        "zh-TW": "系統與技術支援專員"
+      },
+      "mainSystems": [],
+      "backupSystems": []
     }
   ]
 }
