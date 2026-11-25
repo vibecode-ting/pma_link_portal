@@ -1,0 +1,85 @@
+{
+  "categories": [
+    {
+      "id": "all",
+      "key": "category.all",
+      "label": {
+        "en": "All",
+        "my": "အားလုံး",
+        "zh-TW": "全部"
+      }
+    },
+    {
+      "id": "erp",
+      "key": "category.erp",
+      "label": {
+        "en": "ERP",
+        "my": "ERP စနစ်",
+        "zh-TW": "ERP 系統"
+      }
+    },
+    {
+      "id": "mes",
+      "key": "category.mes",
+      "label": {
+        "en": "MES",
+        "my": "MES စနစ်",
+        "zh-TW": "MES 製造"
+      }
+    },
+    {
+      "id": "quality",
+      "key": "category.quality",
+      "label": {
+        "en": "Quality",
+        "my": "အရည်အသွေး (Quality)",
+        "zh-TW": "品質管理"
+      }
+    },
+    {
+      "id": "warehouse",
+      "key": "category.warehouse",
+      "label": {
+        "en": "Warehouse",
+        "my": "ဂိုဒေါင် (Warehouse)",
+        "zh-TW": "倉儲物流"
+      }
+    },
+    {
+      "id": "hr",
+      "key": "category.hr",
+      "label": {
+        "en": "HR & Admin",
+        "my": "လူ့စွမ်းအားအရင်းအမြစ် (HR)",
+        "zh-TW": "人資行政"
+      }
+    },
+    {
+      "id": "reporting",
+      "key": "category.reporting",
+      "label": {
+        "en": "Reporting & BI",
+        "my": "အစီရင်ခံစာနှင့် BI",
+        "zh-TW": "報表與 BI"
+      }
+    },
+    {
+      "id": "collaboration",
+      "key": "category.collaboration",
+      "label": {
+        "en": "Collaboration",
+        "my": "ပူးပေါင်းဆောင်ရွက်မှု",
+        "zh-TW": "協同合作"
+      }
+    },
+    {
+      "id": "infrastructure",
+      "key": "category.infrastructure",
+      "label": {
+        "en": "Infrastructure & IT",
+        "my": "အခြေခံအဆောက်အအုံနှင့် IT",
+        "zh-TW": "基礎建設與 IT"
+      }
+    }
+  ]
+}

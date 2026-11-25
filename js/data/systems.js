@@ -86,32 +86,48 @@
       console.warn('[Data] Failed reading localStorage:', e);
     }
 
-    // 2. Fetch data/systems.json
-    return fetch('data/systems.json')
-      .then(function (res) {
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return res.json();
+    // 2. Fetch all split JSON files in parallel
+    return Promise.all([
+      fetch('data/systems.json'),
+      fetch('data/categories.json'),
+      fetch('data/tags.json'),
+      fetch('data/meta.json')
+    ])
+      .then(function (responses) {
+        return Promise.all(responses.map(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + r.url);
+          return r.json();
+        }));
       })
-      .then(function (json) {
-        catalogData = json;
-        if (!catalogData.team || catalogData.team.length === 0) {
-          return fetch('data/members.json')
-            .then(function (r) { return r.json(); })
-            .then(function (m) {
-              catalogData.team = m.members || [];
-              syncGlobals();
-              return catalogData;
-            })
-            .catch(function () {
-              syncGlobals();
-              return catalogData;
-            });
-        }
-        syncGlobals();
-        return catalogData;
+      .then(function (jsons) {
+        var sysData = jsons[0];
+        var catData = jsons[1];
+        var tagData = jsons[2];
+        var metaData = jsons[3];
+        catalogData = {
+          version: metaData.version,
+          updatedAt: metaData.updatedAt,
+          webhookUrl: metaData.webhookUrl,
+          contactEmail: metaData.contactEmail,
+          categories: catData.categories,
+          tags: tagData.tags,
+          systems: sysData.systems,
+          team: []
+        };
+        return fetch('data/members.json')
+          .then(function (r) { return r.json(); })
+          .then(function (m) {
+            catalogData.team = m.members || [];
+            syncGlobals();
+            return catalogData;
+          })
+          .catch(function () {
+            syncGlobals();
+            return catalogData;
+          });
       })
       .catch(function (err) {
-        console.warn('[Data] Fetch data/systems.json failed, using defaults', err);
+        console.warn('[Data] Fetch split JSON files failed, using defaults', err);
         syncGlobals();
         return catalogData;
       });
@@ -133,10 +149,36 @@
       localStorage.removeItem(WEBHOOK_STORAGE_KEY);
     } catch (e) {}
 
-    return fetch('data/systems.json')
-      .then(function (r) { return r.json(); })
-      .then(function (d) {
-        catalogData = d;
+    return Promise.all([
+      fetch('data/systems.json'),
+      fetch('data/categories.json'),
+      fetch('data/tags.json'),
+      fetch('data/meta.json')
+    ])
+      .then(function (responses) {
+        return Promise.all(responses.map(function (r) { return r.json(); }));
+      })
+      .then(function (jsons) {
+        var sysData = jsons[0];
+        var catData = jsons[1];
+        var tagData = jsons[2];
+        var metaData = jsons[3];
+        catalogData = {
+          version: metaData.version,
+          updatedAt: metaData.updatedAt,
+          webhookUrl: metaData.webhookUrl,
+          contactEmail: metaData.contactEmail,
+          categories: catData.categories,
+          tags: tagData.tags,
+          systems: sysData.systems,
+          team: []
+        };
+        return fetch('data/members.json')
+          .then(function (r) { return r.json(); })
+          .then(function (m) { catalogData.team = m.members || []; })
+          .catch(function () {});
+      })
+      .then(function () {
         syncGlobals();
         window.dispatchEvent(new CustomEvent('pouchen:datachange', { detail: catalogData }));
         return catalogData;
@@ -313,6 +355,27 @@
     return JSON.stringify(catalogData, null, 2);
   }
 
+  function exportSystemsOnlyJson() {
+    return JSON.stringify({ systems: catalogData.systems }, null, 2);
+  }
+
+  function exportCategoriesJson() {
+    return JSON.stringify({ categories: catalogData.categories }, null, 2);
+  }
+
+  function exportTagsJson() {
+    return JSON.stringify({ tags: catalogData.tags }, null, 2);
+  }
+
+  function exportMetaJson() {
+    return JSON.stringify({
+      version: catalogData.version,
+      updatedAt: new Date().toISOString().split('T')[0],
+      webhookUrl: catalogData.webhookUrl,
+      contactEmail: catalogData.contactEmail
+    }, null, 2);
+  }
+
   function exportMembersJson() {
     var out = {
       version: catalogData.version || '1.1.0',
@@ -344,6 +407,10 @@
     setWebhookUrl: setWebhookUrl,
     getRawData: getRawData,
     exportJson: exportJson,
+    exportSystemsOnlyJson: exportSystemsOnlyJson,
+    exportCategoriesJson: exportCategoriesJson,
+    exportTagsJson: exportTagsJson,
+    exportMetaJson: exportMetaJson,
     exportMembersJson: exportMembersJson
   };
 

@@ -103,7 +103,7 @@
 
     var isAllSelected = activeCategory === 'all';
     var allLabel = t('gallery.filterAll') !== 'gallery.filterAll' ? t('gallery.filterAll') : 'ALL';
-    html += '<option value="all"' + (isAllSelected ? ' selected' : '') + '>' + escapeHtml(allLabel.toUpperCase()) + ' CATEGORIES (' + totalCount + ')</option>';
+    html += '<option value="all"' + (isAllSelected ? ' selected' : '') + '>All</option>';
 
     categories.forEach(function (cat) {
       if (cat.id === 'all') return;
@@ -131,7 +131,7 @@
     var allTagText = t('gallery.filterAll') !== 'gallery.filterAll' ? t('gallery.filterAll') : 'ALL';
     // First tab: [ ALL ]
     html += '<button type="button" class="tag-tab' + (isAllActive ? ' active' : '') + '" data-tag="all" aria-pressed="' + (isAllActive ? 'true' : 'false') + '">';
-    html += '  <span class="tag-icon">🔗</span> ' + escapeHtml(allTagText.toUpperCase());
+    html += escapeHtml(allTagText.toUpperCase());
     html += '</button>';
 
     tags.forEach(function (tag) {
@@ -141,10 +141,9 @@
         return (s.tags || []).indexOf(tag.id) !== -1;
       }).length;
 
-      if (count === 0 && !isSelected) return;
 
       html += '<button type="button" class="tag-tab' + (isSelected ? ' active' : '') + '" data-tag="' + tag.id + '" aria-pressed="' + (isSelected ? 'true' : 'false') + '">';
-      html += '  <span class="tag-icon">🏷️</span> ' + escapeHtml(label.toUpperCase());
+      html += escapeHtml(label.toUpperCase()) + ' (' + count + ')';
       html += '</button>';
     });
 
@@ -424,6 +423,10 @@
         gridHtml += '      <span class="card-url-text" title="' + escapeHtml(sys.url) + '">' + escapeHtml(displayUrl) + '</span>';
         gridHtml += '    </div>';
 
+        if (desc) {
+          gridHtml += '    <p class="card-desc" title="' + escapeHtml(desc) + '">' + escapeHtml(desc) + '</p>';
+        }
+
         // Only show the Main System Handler as System IT : xx (no backup persons)
         if (handler) {
           var handlerName = handler.nickname || handler.name.split(' ')[0];
@@ -433,7 +436,6 @@
 
           gridHtml += '    <div class="card-handler-row">';
           gridHtml += '      <a href="#/team?member=' + encodeURIComponent(handler.id) + '" class="card-handler-chip lead" data-handler-id="' + escapeHtml(handler.id) + '" title="System IT: ' + escapeHtml(handler.name) + (handlerExt ? ' (Ext: ' + escapeHtml(handlerExt) + ')' : '') + '" onclick="event.stopPropagation(); window.location.hash=\'#/team?member=' + encodeURIComponent(handler.id) + '\';">';
-          gridHtml += '        <span class="chip-avatar">💻</span>';
           gridHtml += '        <span class="chip-name">' + escapeHtml(itLabel) + '</span>';
           if (handlerExt) {
             gridHtml += '        <span class="chip-ext">(' + escapeHtml(handlerExt) + ')</span>';
@@ -446,27 +448,25 @@
 
         gridHtml += '  </div>';
 
-        // 4. HOVER OVERLAY: Full description, Category, and Main System IT Handler (NO backup persons)
+        // 4. HOVER OVERLAY: IT Handler contact info
         gridHtml += '  <div class="card-hover-overlay" aria-hidden="true">';
         gridHtml += '    <div class="hover-head">';
         gridHtml += '      <span class="hover-category">' + escapeHtml(catLabel) + '</span>';
-        gridHtml += '      <span class="hover-status badge ' + statusClass + '">' + t(statusKey) + '</span>';
+        gridHtml += '      <span class="hover-status badge ' + statusClass + '" style="color:var(--status-' + (sys.status||'active') + '-color, inherit);">' + t(statusKey) + '</span>';
         gridHtml += '    </div>';
-        gridHtml += '    <p class="hover-desc">' + escapeHtml(desc || 'No detailed description available.') + '</p>';
-        gridHtml += '    <div class="hover-footer">';
         if (handler) {
-          var itLabelFull = t('card.systemIt', { name: handler.name });
-          if (itLabelFull === 'card.systemIt') itLabelFull = 'System IT : ' + handler.name;
-          gridHtml += '      <div class="hover-support-group">';
-          gridHtml += '        <a href="#/team?member=' + encodeURIComponent(handler.id) + '" class="hover-support-link lead" onclick="event.stopPropagation(); window.location.hash=\'#/team?member=' + encodeURIComponent(handler.id) + '\';" title="View ' + escapeHtml(handler.name) + ' in IT Team">';
-          gridHtml += '          💻 <strong>' + escapeHtml(itLabelFull) + '</strong>' + (handler.extension ? ' <small>(' + escapeHtml(handler.extension) + ')</small>' : '') + ' ↗';
-          gridHtml += '        </a>';
-          gridHtml += '      </div>';
+          gridHtml += '    <div class="hover-contact-block">';
+          gridHtml += '      <div class="hover-contact-row"><span class="hcr-label">IT Handler</span><a href="#/team?member=' + encodeURIComponent(handler.id) + '" class="hcr-val hcr-link" onclick="event.stopPropagation();">' + escapeHtml(handler.name || handler.nickname || '') + '</a></div>';
+          if (handler.extension) gridHtml += '      <div class="hover-contact-row"><span class="hcr-label">Ext</span><span class="hcr-val">' + escapeHtml(handler.extension.replace('Ext. ','').replace('Ext: ','')) + '</span></div>';
+          if (handler.mobile) gridHtml += '      <div class="hover-contact-row"><span class="hcr-label">Phone</span><span class="hcr-val">' + escapeHtml(handler.mobile) + '</span></div>';
+          if (handler.email) gridHtml += '      <div class="hover-contact-row"><span class="hcr-label">Email</span><a href="mailto:' + escapeHtml(handler.email) + '" class="hcr-val hcr-link" onclick="event.stopPropagation();">' + escapeHtml(handler.email) + '</a></div>';
+          if (handler.teamsEmail) gridHtml += '      <div class="hover-contact-row"><span class="hcr-label">Teams</span><a href="https://teams.microsoft.com/l/chat/0/0?users=' + encodeURIComponent(handler.teamsEmail) + '" target="_blank" class="hcr-val hcr-link" onclick="event.stopPropagation();">' + escapeHtml(handler.teamsEmail) + '</a></div>';
+          gridHtml += '    </div>';
+        } else {
+          gridHtml += '    <div class="hover-contact-block hover-no-handler"><span>No IT handler assigned</span></div>';
         }
-        gridHtml += '      <div class="hover-hint">';
-        gridHtml += '        <span>Open</span>';
-        gridHtml += '        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"/></svg>';
-        gridHtml += '      </div>';
+        gridHtml += '    <div class="hover-footer">';
+        gridHtml += '      <div class="hover-hint"><span>Open</span><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"/></svg></div>';
         gridHtml += '    </div>';
         gridHtml += '  </div>';
 
@@ -561,7 +561,7 @@
           var handlerExt = handler.extension ? handler.extension.replace('Ext. ', '').replace('Ext: ', '') : '';
           var itLabel = t('card.systemIt', { name: handlerName });
           if (itLabel === 'card.systemIt') itLabel = 'System IT : ' + handlerName;
-          tableHtml += '<a href="#/team?member=' + encodeURIComponent(handler.id) + '" class="table-handler-pill lead" title="System IT: ' + escapeHtml(handler.name) + '" onclick="event.stopPropagation(); window.location.hash=\'#/team?member=' + encodeURIComponent(handler.id) + '\';">💻 ' + escapeHtml(itLabel) + (handlerExt ? ' (' + escapeHtml(handlerExt) + ')' : '') + '</a>';
+          tableHtml += '<a href="#/team?member=' + encodeURIComponent(handler.id) + '" class="table-handler-pill lead" title="System IT: ' + escapeHtml(handler.name) + '" onclick="event.stopPropagation(); window.location.hash=\'#/team?member=' + encodeURIComponent(handler.id) + '\';">' + escapeHtml(itLabel) + (handlerExt ? ' (' + escapeHtml(handlerExt) + ')' : '') + '</a>';
         } else {
           tableHtml += '<span style="opacity:0.4; font-size:0.78rem;">—</span>';
         }

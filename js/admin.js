@@ -159,8 +159,8 @@
       '    <button type="button" class="admin-tab ' + (currentTab === 'systems' ? 'active' : '') + '" data-tab="systems">Systems (' + sysCount + ')</button>' +
       '    <button type="button" class="admin-tab ' + (currentTab === 'team' ? 'active' : '') + '" data-tab="team">👥 Team Members (' + teamCount + ')</button>' +
       '    <button type="button" class="admin-tab ' + (currentTab === 'gitlab' ? 'active' : '') + '" data-tab="gitlab">🚀 Git Push &amp; Auto-Deploy</button>' +
-      '    <button type="button" class="admin-tab ' + (currentTab === 'categories' ? 'active' : '') + '" data-tab="categories">Categories</button>' +
-      '    <button type="button" class="admin-tab ' + (currentTab === 'tags' ? 'active' : '') + '" data-tab="tags">Tags</button>' +
+      '    <button type="button" class="admin-tab ' + (currentTab === 'categories' ? 'active' : '') + '" data-tab="categories">Categories (' + ((window.POUCHEN_CATEGORIES||[]).filter(function(c){return c.id!=='all';}).length) + ')</button>' +
+      '    <button type="button" class="admin-tab ' + (currentTab === 'tags' ? 'active' : '') + '" data-tab="tags">Tags (' + (window.POUCHEN_TAGS||[]).length + ')</button>' +
       '    <button type="button" class="admin-tab ' + (currentTab === 'webhook' ? 'active' : '') + '" data-tab="webhook">Webhook &amp; Alerts</button>' +
       '    <button type="button" class="admin-tab ' + (currentTab === 'export' ? 'active' : '') + '" data-tab="export">Sync &amp; Export JSON</button>' +
       '  </div>' +
@@ -1259,10 +1259,12 @@
       '    This allows automated GitLab CI/CD cron jobs or pipelines to publish your latest changes across all factories.' +
       '  </p>' +
       '  <div style="display:flex; gap:12px; margin-bottom:16px; flex-wrap:wrap;">' +
-      '    <button type="button" class="btn btn-primary" id="btnDownloadJson">⬇ Download systems.json</button>' +
-      '    <button type="button" class="btn btn-primary" id="btnDownloadMembersJson" style="background:#0284c7; border-color:#0284c7;">⬇ Download members.json</button>' +
-      '    <button type="button" class="btn btn-ghost" id="btnCopyJson">📋 Copy JSON to Clipboard</button>' +
-      '    <button type="button" class="btn btn-ghost" style="color:var(--danger);" id="btnResetDefaults">↺ Reset to Original Defaults</button>' +
+      '    <button type="button" class="btn btn-primary" id="btnDownloadJson">Download systems.json</button>' +
+      '    <button type="button" class="btn btn-primary" id="btnDownloadCategoriesJson" style="background:#0284c7; border-color:#0284c7;">Download categories.json</button>' +
+      '    <button type="button" class="btn btn-primary" id="btnDownloadTagsJson" style="background:#0369a1; border-color:#0369a1;">Download tags.json</button>' +
+      '    <button type="button" class="btn btn-primary" id="btnDownloadMembersJson" style="background:#047857; border-color:#047857;">Download members.json</button>' +
+      '    <button type="button" class="btn btn-ghost" id="btnCopyJson">Copy JSON to Clipboard</button>' +
+      '    <button type="button" class="btn btn-ghost" style="color:var(--danger);" id="btnResetDefaults">Reset to Original Defaults</button>' +
       '    <span id="exportResult" style="font-size:0.9rem; font-weight:600; align-self:center;"></span>' +
       '  </div>' +
       '  <textarea id="adminJsonView" rows="18" style="font-family:var(--font-mono); font-size:0.82rem; width:100%; min-height:360px;" readonly>' + escapeHtml(rawJson) + '</textarea>' +
