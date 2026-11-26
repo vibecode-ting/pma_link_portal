@@ -425,6 +425,13 @@
         var pinnedCardClass = isPinned ? ' pinned-card' : '';
         gridHtml += '<article class="system-card' + pinnedCardClass + '" data-id="' + sys.id + '" data-url="' + escapeHtml(sys.url) + '" role="button" tabindex="0" title="' + escapeHtml(name) + '">';
 
+        // QAS Badge: top-left & bottom-right if tagged with QAS
+        var isQas = (sys.tags || []).some(function (t) { return (t || '').toLowerCase() === 'qas'; });
+        if (isQas) {
+          gridHtml += '  <span class="card-qas-badge qas-top-left" title="Quality Assurance System">QAS</span>';
+          gridHtml += '  <span class="card-qas-badge qas-bottom-right" title="Quality Assurance System">QAS</span>';
+        }
+
         // Pinned: show gold star at top-RIGHT corner (always visible when pinned)
         if (isPinned) {
           gridHtml += '  <span class="card-pinned-indicator" title="Pinned to top" aria-hidden="true">⭐</span>';
@@ -492,41 +499,37 @@
         var hExt = handler && handler.extension ? handler.extension.replace('Ext. ', '').replace('Ext: ', '').trim() : '—';
         var hEmail = handler && handler.email ? handler.email.trim() : '—';
         var hTeams = handler && (handler.teams || handler.teamsEmail) ? (handler.teams || handler.teamsEmail).trim() : hEmail;
-        var hId = handler ? handler.id : '';
 
         // Build Backup Handlers Info (from sys.backupBy)
-        var backupItems = [];
+        var backupLinesHtml = '';
+        var hasBackup = false;
         if (sys.backupBy && Array.isArray(sys.backupBy)) {
           sys.backupBy.forEach(function (bId) {
             var bm = teamList.find(function (m) { return m.id === bId; });
             if (bm) {
+              hasBackup = true;
               var bmName = bm.name || bm.nickname || bId;
               var bmExt = bm.extension ? bm.extension.replace('Ext. ', '').replace('Ext: ', '').trim() : '';
-              backupItems.push(escapeHtml(bmName) + (bmExt ? ' (Ext: ' + escapeHtml(bmExt) + ')' : ''));
+              backupLinesHtml += '<div class="hover-backup-line">' + escapeHtml(bmName) + (bmExt ? ' (Ext :' + escapeHtml(bmExt) + ')' : '') + '</div>';
             } else if (bId) {
-              backupItems.push(escapeHtml(bId));
+              hasBackup = true;
+              backupLinesHtml += '<div class="hover-backup-line">' + escapeHtml(bId) + '</div>';
             }
           });
         }
-        var backupDisplay = backupItems.length > 0 ? backupItems.join(', ') : '— None —';
-
-        gridHtml += '    <div class="hover-info-table">';
-        gridHtml += '      <div class="hover-info-row">';
-        gridHtml += '        <span class="hover-info-key">SYSTEM IT</span>';
-        gridHtml += '        <span class="hover-info-colon">:</span>';
-        gridHtml += '        <div class="hover-info-val">';
-        if (hId) {
-          gridHtml += '          <div class="hov-main-line"><a href="#/team?member=' + encodeURIComponent(hId) + '" class="hcr-link" onclick="event.stopPropagation();">' + escapeHtml(hName) + '</a> , Ext : ' + escapeHtml(hExt) + '</div>';
-        } else {
-          gridHtml += '          <div class="hov-main-line">' + escapeHtml(hName) + ' , Ext : ' + escapeHtml(hExt) + '</div>';
+        if (!hasBackup) {
+          backupLinesHtml = '<div class="hover-backup-line" style="opacity:0.6;">— None assigned —</div>';
         }
-        gridHtml += '          <div class="hov-email-line">' + escapeHtml(hEmail) + ' , ' + escapeHtml(hTeams) + '</div>';
-        gridHtml += '        </div>';
+
+        gridHtml += '    <div class="hover-info-block">';
+        gridHtml += '      <div class="hover-kv-table">';
+        gridHtml += '        <div class="hover-kv-row"><span class="hover-kv-label">IT (PM)</span><span class="hover-kv-colon">:</span><span class="hover-kv-val">' + escapeHtml(hName) + ' | Ext : ' + escapeHtml(hExt) + '</span></div>';
+        gridHtml += '        <div class="hover-kv-row"><span class="hover-kv-label">Email</span><span class="hover-kv-colon">:</span><span class="hover-kv-val">' + escapeHtml(hEmail) + '</span></div>';
+        gridHtml += '        <div class="hover-kv-row"><span class="hover-kv-label">Teams</span><span class="hover-kv-colon">:</span><span class="hover-kv-val">' + escapeHtml(hTeams) + '</span></div>';
         gridHtml += '      </div>';
-        gridHtml += '      <div class="hover-info-row">';
-        gridHtml += '        <span class="hover-info-key">Backup Support IT</span>';
-        gridHtml += '        <span class="hover-info-colon">:</span>';
-        gridHtml += '        <div class="hover-info-val hov-backup-val">' + backupDisplay + '</div>';
+        gridHtml += '      <div class="hover-backup-block">';
+        gridHtml += '        <div class="hover-backup-title">Backup Support</div>';
+        gridHtml += '        <div class="hover-backup-items">' + backupLinesHtml + '</div>';
         gridHtml += '      </div>';
         gridHtml += '    </div>';
         gridHtml += '  </div>';
@@ -2146,6 +2149,10 @@
     }
     if (emptyClearBtn) {
       emptyClearBtn.addEventListener('click', clearAllFilters);
+    }
+    var btnClearCatFilter = document.getElementById('btnClearCatFilter');
+    if (btnClearCatFilter) {
+      btnClearCatFilter.addEventListener('click', clearAllFilters);
     }
 
     // Mobile nav toggle

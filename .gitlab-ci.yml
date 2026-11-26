@@ -7,7 +7,7 @@ pages:
     - SGP-Test-K8s
   script:
     - mkdir -p public
-    - cp -r index.html css js locales assets data config.example.js public/
+    - cp -r index.html css js locales assets data ss config.example.js public/
     - |
       if [ -n "$SYSTEM_GALLERY_WEBHOOK_URL" ]; then
         printf 'window.POUCHEN_CONFIG={teamsWebhookUrl:"%s",contactEmail:"mpc.erp@pouchen.com.mm"};\n' \

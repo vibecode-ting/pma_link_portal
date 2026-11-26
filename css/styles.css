@@ -5096,3 +5096,227 @@ tr.row-drag-over {
   background: var(--surface-alt) !important;
   border-color: var(--border) !important;
 }
+
+
+/* ==========================================================================
+   BUTTON SIZES, VERTICAL VIEW SWITCH, TEAM FILTER VISIBILITY, QAS BADGE & HOVER
+   ========================================================================== */
+
+/* 1. Four Buttons: Exact Same Width & Height (215px x 42px) */
+.filter-category-select,
+.btn-clear-cat-filter,
+.gallery-action-stack .btn-request-url,
+.gallery-action-stack .btn-export-bookmarks {
+  width: 215px !important;
+  min-width: 215px !important;
+  max-width: 215px !important;
+  height: 42px !important;
+  min-height: 42px !important;
+  max-height: 42px !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+}
+
+.filter-category-wrap,
+.gallery-action-stack {
+  width: 215px !important;
+  min-width: 215px !important;
+  max-width: 215px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+}
+
+/* 2. Grid / List View Mode Switch: Vertical Layout with Matching Colors */
+.view-mode-switch {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  align-items: center !important;
+  background: var(--surface-alt) !important;
+  border: 1.5px solid var(--border) !important;
+  border-radius: var(--radius-md) !important;
+  padding: 4px !important;
+  gap: 6px !important;
+  height: 90px !important; /* Matches 42px + 6px + 42px total height */
+  box-sizing: border-box !important;
+}
+
+.view-mode-btn {
+  width: 36px !important;
+  height: 36px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: var(--radius-sm) !important;
+  color: var(--text-muted) !important;
+  background: transparent !important;
+  border: 1.5px solid transparent !important;
+  cursor: pointer !important;
+  transition: all var(--transition-fast) !important;
+}
+
+.view-mode-btn:hover {
+  color: var(--text) !important;
+  background: var(--surface) !important;
+  border-color: var(--border) !important;
+}
+
+.view-mode-btn.active {
+  background: var(--accent) !important;
+  color: #ffffff !important;
+  border-color: var(--accent) !important;
+  box-shadow: 0 2px 8px rgba(11, 107, 203, 0.35) !important;
+}
+
+[data-theme="dark"] .view-mode-btn.active {
+  background: var(--accent) !important;
+  color: #ffffff !important;
+  border-color: #60a5fa !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5) !important;
+}
+
+/* 3. Team Page: Filter of Team Name High Contrast in Light Theme */
+.team-plant-filter-label {
+  color: var(--text-muted) !important;
+  font-weight: 700 !important;
+}
+
+.team-panel-bar .team-member-count {
+  color: var(--text) !important;
+  font-weight: 700 !important;
+}
+
+.team-panel-bar .team-toggle-label {
+  color: var(--text-muted) !important;
+  font-weight: 700 !important;
+}
+
+.team-plant-btn {
+  background: var(--surface-alt) !important;
+  color: var(--text) !important;
+  border: 1.5px solid var(--border) !important;
+  font-weight: 600 !important;
+}
+
+.team-plant-btn:hover {
+  background: var(--surface) !important;
+  color: var(--accent) !important;
+  border-color: var(--accent) !important;
+}
+
+.team-plant-btn.active {
+  background: var(--accent) !important;
+  color: #ffffff !important;
+  border-color: var(--accent) !important;
+  box-shadow: 0 2px 8px rgba(11, 107, 203, 0.3) !important;
+}
+
+[data-theme="dark"] .team-plant-btn {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #e0e0e0 !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+}
+
+[data-theme="dark"] .team-plant-btn.active {
+  background: var(--accent) !important;
+  color: #ffffff !important;
+  border-color: var(--accent) !important;
+}
+
+/* 4. QAS Badges at System Card Left Top & Right Bottom Corners */
+.card-qas-badge {
+  position: absolute !important;
+  padding: 2px 7px !important;
+  font-size: 0.68rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.05em !important;
+  border-radius: 4px !important;
+  background: #ea580c !important; /* Bright orange/amber badge */
+  color: #ffffff !important;
+  box-shadow: 0 2px 6px rgba(234, 88, 12, 0.45) !important;
+  z-index: 6 !important;
+  pointer-events: none !important;
+  line-height: 1.25 !important;
+}
+
+.card-qas-badge.qas-top-left {
+  top: 8px !important;
+  left: 8px !important;
+}
+
+.card-qas-badge.qas-bottom-right {
+  bottom: 8px !important;
+  right: 8px !important;
+}
+
+/* 5. Hover Overlay: Bigger Highlighted Tags & Monospace Formatted Contacts */
+.hover-tags-row {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+  margin: 6px 0 !important;
+  justify-content: flex-start !important;
+}
+
+.hover-tags-row .hover-tag-pill {
+  font-size: 0.8rem !important;
+  font-weight: 800 !important;
+  padding: 4px 10px !important;
+  border-radius: 6px !important;
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%) !important;
+  color: #ffffff !important;
+  border: 1.5px solid #38bdf8 !important;
+  box-shadow: 0 2px 8px rgba(2, 132, 199, 0.45) !important;
+  letter-spacing: 0.04em !important;
+}
+
+.hover-info-block {
+  font-family: Consolas, "Liberation Mono", Menlo, Courier, monospace !important;
+  text-align: left !important;
+  margin-top: 10px !important;
+  width: 100% !important;
+  color: #ffffff !important;
+  font-size: 0.82rem !important;
+  line-height: 1.5 !important;
+}
+
+.hover-kv-table {
+  display: grid !important;
+  grid-template-columns: 78px 16px 1fr !important;
+  row-gap: 4px !important;
+  align-items: baseline !important;
+}
+
+.hover-kv-label {
+  font-weight: 700 !important;
+  color: #ffffff !important;
+  white-space: nowrap !important;
+}
+
+.hover-kv-colon {
+  text-align: center !important;
+  font-weight: 700 !important;
+  color: #ffffff !important;
+}
+
+.hover-kv-val {
+  color: #ffffff !important;
+  word-break: break-all !important;
+}
+
+.hover-backup-block {
+  margin-top: 12px !important;
+}
+
+.hover-backup-title {
+  font-weight: 700 !important;
+  color: #ffffff !important;
+  margin-bottom: 2px !important;
+}
+
+.hover-backup-line {
+  color: #ffffff !important;
+  font-size: 0.82rem !important;
+  line-height: 1.45 !important;
+}
