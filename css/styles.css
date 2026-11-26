@@ -5647,3 +5647,96 @@ tr.row-drag-over {
   border: 1px dashed #cbd5e1;
   color: #64748b;
 }
+
+
+/* ==========================================================================
+   HOVER CONTACT FOCUS, SELECTABLE TEXT, COLORS & BIGGER FULL-WIDTH LAYOUT
+   ========================================================================== */
+
+.system-card:hover .card-hover-overlay {
+  pointer-events: auto !important;
+  user-select: text !important;
+  -webkit-user-select: text !important;
+}
+
+.card-hover-overlay {
+  padding: 10px 10px !important;
+}
+
+.hover-info-block {
+  width: 100% !important;
+  padding: 6px 8px !important;
+  border-radius: 6px !important;
+  margin-top: 6px !important;
+  cursor: text !important;
+  user-select: text !important;
+  -webkit-user-select: text !important;
+}
+
+[data-theme="dark"] .hover-info-block {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+}
+
+[data-theme="light"] .hover-info-block {
+  background: rgba(15, 23, 42, 0.04) !important;
+  border: 1px solid rgba(15, 23, 42, 0.12) !important;
+}
+
+.hover-kv-table {
+  gap: 3px !important;
+  width: 100% !important;
+}
+
+.hover-kv-row {
+  grid-template-columns: 66px 10px 1fr !important;
+}
+
+.hover-kv-label,
+.hover-kv-colon,
+.hover-kv-val {
+  font-size: 0.78rem !important;
+  line-height: 1.32 !important;
+}
+
+.hover-backup-block {
+  margin-top: 6px !important;
+  padding-top: 5px !important;
+}
+
+.hover-backup-title {
+  font-size: 0.78rem !important;
+  margin-bottom: 2px !important;
+}
+
+.hover-backup-line {
+  font-size: 0.75rem !important;
+  line-height: 1.3 !important;
+}
+
+/* Highlight selection color inside hover card */
+.hover-info-block ::selection,
+.hover-unassigned-notice::selection {
+  background: #0284c7 !important;
+  color: #ffffff !important;
+}
+
+/* Distinct Colors — Dark Theme */
+[data-theme="dark"] .hover-row-it .hover-kv-label { color: #38bdf8 !important; }
+[data-theme="dark"] .hover-row-it .hover-kv-val { color: #ffffff !important; font-weight: 700 !important; }
+[data-theme="dark"] .hover-row-email .hover-kv-label { color: #4ade80 !important; }
+[data-theme="dark"] .hover-row-email .hover-kv-val { color: #dcfce7 !important; }
+[data-theme="dark"] .hover-row-teams .hover-kv-label { color: #a78bfa !important; }
+[data-theme="dark"] .hover-row-teams .hover-kv-val { color: #ede9fe !important; }
+[data-theme="dark"] .hover-backup-title { color: #fb923c !important; }
+[data-theme="dark"] .hover-backup-line { color: #fde68a !important; }
+
+/* Distinct Colors — Light Theme */
+[data-theme="light"] .hover-row-it .hover-kv-label { color: #0369a1 !important; }
+[data-theme="light"] .hover-row-it .hover-kv-val { color: #0f172a !important; font-weight: 700 !important; }
+[data-theme="light"] .hover-row-email .hover-kv-label { color: #15803d !important; }
+[data-theme="light"] .hover-row-email .hover-kv-val { color: #14532d !important; }
+[data-theme="light"] .hover-row-teams .hover-kv-label { color: #6d28d9 !important; }
+[data-theme="light"] .hover-row-teams .hover-kv-val { color: #4c1d95 !important; }
+[data-theme="light"] .hover-backup-title { color: #c2410c !important; }
+[data-theme="light"] .hover-backup-line { color: #7c2d12 !important; }

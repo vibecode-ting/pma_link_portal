@@ -191,5 +191,6 @@
   "bookmarks.groupByCategory": "အမျိုးအစားအလိုက် ဖိုဒါများခွဲ၍ စုစည်းပါ",
   "bookmarks.downloadBtn": "ဘွတ်ခ်မတ် ဖိုင်ကို ဒေါင်းလုဒ်ရယူရန် (.html)",
   "bookmarks.close": "ပိတ်မည်",
-  "bookmarks.note": "💡 စံသတ်မှတ်ထားသော Netscape ပုံစံဖြစ်ပြီး Google Chrome, Firefox, Microsoft Edge, Safari အားလုံးတွင် သုံးနိုင်ပါသည်။"
+  "bookmarks.note": "💡 စံသတ်မှတ်ထားသော Netscape ပုံစံဖြစ်ပြီး Google Chrome, Firefox, Microsoft Edge, Safari အားလုံးတွင် သုံးနိုင်ပါသည်။",
+  "card.unassigned": "ဤစနစ်အတွက် တာဝန်ယူရမည့် သီးခြားပုဂ္ဂိုလ်တစ်ဦးကို သတ်မှတ်ထားခြင်း မရှိပါ။"
 }

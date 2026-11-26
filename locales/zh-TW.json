@@ -191,5 +191,6 @@
   "bookmarks.groupByCategory": "依分類整理至資料夾",
   "bookmarks.downloadBtn": "下載書籤 HTML 檔案 (.html)",
   "bookmarks.close": "關閉",
-  "bookmarks.note": "💡 標準 Netscape 格式，相容於 Google Chrome、Firefox、Edge 與 Safari 等所有主流瀏覽器。"
+  "bookmarks.note": "💡 標準 Netscape 格式，相容於 Google Chrome、Firefox、Edge 與 Safari 等所有主流瀏覽器。",
+  "card.unassigned": "此系统未指定专人负责。"
 }

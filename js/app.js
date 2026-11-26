@@ -8,9 +8,7 @@
 
   var activeCategory = 'all';
   function getDefaultCategory() {
-    var categories = window.POUCHEN_CATEGORIES || [];
-    var firstCat = categories.find(function (c) { return c.id && c.id !== 'all'; });
-    return firstCat ? firstCat.id : 'all';
+    return 'all';
   }
 
   var activeTags = new Set();
@@ -511,7 +509,9 @@
         var hasAnyoneAssigned = !!handler || backupItems.length > 0;
 
         if (!hasAnyoneAssigned) {
-          gridHtml += '    <div class="hover-unassigned-notice">Anyone not assigned to handle this system.</div>';
+          var unassignedMsg = t('card.unassigned');
+          if (!unassignedMsg || unassignedMsg === 'card.unassigned') unassignedMsg = 'No specific person has been assigned responsibility for this system.';
+          gridHtml += '    <div class="hover-unassigned-notice">' + escapeHtml(unassignedMsg) + '</div>';
         } else {
           gridHtml += '    <div class="hover-info-block">';
           if (handler) {
@@ -522,9 +522,9 @@
             var extStr = hExt ? ' | Ext : ' + escapeHtml(hExt) : '';
 
             gridHtml += '      <div class="hover-kv-table">';
-            gridHtml += '        <div class="hover-kv-row"><span class="hover-kv-label">IT (PM)</span><span class="hover-kv-colon">:</span><span class="hover-kv-val">' + escapeHtml(hName) + extStr + '</span></div>';
-            gridHtml += '        <div class="hover-kv-row"><span class="hover-kv-label">Email</span><span class="hover-kv-colon">:</span><span class="hover-kv-val">' + escapeHtml(hEmail) + '</span></div>';
-            gridHtml += '        <div class="hover-kv-row"><span class="hover-kv-label">Teams</span><span class="hover-kv-colon">:</span><span class="hover-kv-val">' + escapeHtml(hTeams) + '</span></div>';
+            gridHtml += '        <div class="hover-kv-row hover-row-it"><span class="hover-kv-label">IT (PM)</span><span class="hover-kv-colon">:</span><span class="hover-kv-val">' + escapeHtml(hName) + extStr + '</span></div>';
+            gridHtml += '        <div class="hover-kv-row hover-row-email"><span class="hover-kv-label">Email</span><span class="hover-kv-colon">:</span><span class="hover-kv-val">' + escapeHtml(hEmail) + '</span></div>';
+            gridHtml += '        <div class="hover-kv-row hover-row-teams"><span class="hover-kv-label">Teams</span><span class="hover-kv-colon">:</span><span class="hover-kv-val">' + escapeHtml(hTeams) + '</span></div>';
             gridHtml += '      </div>';
           }
 
@@ -551,7 +551,8 @@
       // Card click → open URL (with strict isolation for Support chip & tags)
       cardGridEl.querySelectorAll('.system-card').forEach(function (card) {
         card.addEventListener('click', function (e) {
-          if (e.target.closest('.card-tag-pill') || e.target.closest('.card-handler-chip') || e.target.closest('.hover-support-link') || e.target.closest('a') || e.target.closest('.card-pin-btn')) {
+          var sel = window.getSelection ? window.getSelection().toString() : '';
+          if (sel || e.target.closest('.card-tag-pill') || e.target.closest('.card-handler-chip') || e.target.closest('.hover-support-link') || e.target.closest('a') || e.target.closest('.card-pin-btn')) {
             return;
           }
           var url = this.getAttribute('data-url');

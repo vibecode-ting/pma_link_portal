@@ -191,5 +191,6 @@
   "bookmarks.groupByCategory": "Organize bookmarks into folders by Category",
   "bookmarks.downloadBtn": "Download Bookmarks HTML (.html)",
   "bookmarks.close": "Close",
-  "bookmarks.note": "Universal Netscape bookmark format. Fully compatible with Google Chrome, Firefox, Microsoft Edge, and Safari."
+  "bookmarks.note": "Universal Netscape bookmark format. Fully compatible with Google Chrome, Firefox, Microsoft Edge, and Safari.",
+  "card.unassigned": "No specific person has been assigned responsibility for this system."
 }
