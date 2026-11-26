@@ -18,28 +18,28 @@
       "key": "category.mes",
       "label": {
         "en": "MES",
-        "my": "MES",
-        "zh-TW": "MES"
+        "my": "MES စနစ်",
+        "zh-TW": "MES 製造"
       }
     }
   ],
   "tags": [
     {
-      "id": "shoe",
-      "key": "tag.shoe",
+      "id": "prd",
+      "key": "tag.prd",
       "label": {
-        "en": "SHOE",
-        "my": "SHOE",
-        "zh-TW": "SHOE"
+        "en": "PRD",
+        "my": "PRD",
+        "zh-TW": "PRD"
       }
     },
     {
-      "id": "sole",
-      "key": "tag.sole",
+      "id": "qas",
+      "key": "tag.qas",
       "label": {
-        "en": "SOLE",
-        "my": "SOLE",
-        "zh-TW": "SOLE"
+        "en": "QAS",
+        "my": "QAS",
+        "zh-TW": "QAS"
       }
     },
     {
@@ -59,6 +59,24 @@
         "my": "B160",
         "zh-TW": "B160"
       }
+    },
+    {
+      "id": "shoe",
+      "key": "tag.shoe",
+      "label": {
+        "en": "SHOE",
+        "my": "SHOE",
+        "zh-TW": "SHOE"
+      }
+    },
+    {
+      "id": "sole",
+      "key": "tag.sole",
+      "label": {
+        "en": "SOLE",
+        "my": "SOLE",
+        "zh-TW": "SOLE"
+      }
     }
   ],
   "systems": [
@@ -77,8 +95,9 @@
       "url": "https://pmapcmshmesdcs.pouchen.com",
       "category": "mes",
       "tags": [
-        "shoe",
-        "b150"
+        "prd",
+        "b150",
+        "shoe"
       ],
       "status": "active",
       "icon": "assets/icons/mes.png",
