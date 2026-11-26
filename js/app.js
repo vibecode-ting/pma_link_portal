@@ -493,44 +493,54 @@
           });
           gridHtml += '    </div>';
         }
-        // Build Main Handler Info
-        var hName = handler ? (handler.name || handler.nickname || 'Unassigned') : 'Unassigned';
-        var hExt = handler && handler.extension ? handler.extension.replace('Ext. ', '').replace('Ext: ', '').trim() : '—';
-        var hEmail = handler && handler.email ? handler.email.trim() : '—';
-        var hTeams = handler && (handler.teams || handler.teamsEmail) ? (handler.teams || handler.teamsEmail).trim() : hEmail;
-
-        // Build Backup Handlers Info (from sys.backupBy)
-        var backupLinesHtml = '';
-        var hasBackup = false;
+        // Check if anyone is assigned to this system
+        var backupItems = [];
         if (sys.backupBy && Array.isArray(sys.backupBy)) {
           sys.backupBy.forEach(function (bId) {
             var bm = teamList.find(function (m) { return m.id === bId; });
             if (bm) {
-              hasBackup = true;
               var bmName = bm.name || bm.nickname || bId;
               var bmExt = bm.extension ? bm.extension.replace('Ext. ', '').replace('Ext: ', '').trim() : '';
-              backupLinesHtml += '<div class="hover-backup-line">' + escapeHtml(bmName) + (bmExt ? ' (Ext :' + escapeHtml(bmExt) + ')' : '') + '</div>';
+              backupItems.push({ name: bmName, ext: bmExt });
             } else if (bId) {
-              hasBackup = true;
-              backupLinesHtml += '<div class="hover-backup-line">' + escapeHtml(bId) + '</div>';
+              backupItems.push({ name: bId, ext: '' });
             }
           });
         }
-        if (!hasBackup) {
-          backupLinesHtml = '<div class="hover-backup-line" style="opacity:0.6;">— None assigned —</div>';
-        }
 
-        gridHtml += '    <div class="hover-info-block">';
-        gridHtml += '      <div class="hover-kv-table">';
-        gridHtml += '        <div class="hover-kv-row"><span class="hover-kv-label">IT (PM)</span><span class="hover-kv-colon">:</span><span class="hover-kv-val">' + escapeHtml(hName) + ' | Ext : ' + escapeHtml(hExt) + '</span></div>';
-        gridHtml += '        <div class="hover-kv-row"><span class="hover-kv-label">Email</span><span class="hover-kv-colon">:</span><span class="hover-kv-val">' + escapeHtml(hEmail) + '</span></div>';
-        gridHtml += '        <div class="hover-kv-row"><span class="hover-kv-label">Teams</span><span class="hover-kv-colon">:</span><span class="hover-kv-val">' + escapeHtml(hTeams) + '</span></div>';
-        gridHtml += '      </div>';
-        gridHtml += '      <div class="hover-backup-block">';
-        gridHtml += '        <div class="hover-backup-title">Backup Support</div>';
-        gridHtml += '        <div class="hover-backup-items">' + backupLinesHtml + '</div>';
-        gridHtml += '      </div>';
-        gridHtml += '    </div>';
+        var hasAnyoneAssigned = !!handler || backupItems.length > 0;
+
+        if (!hasAnyoneAssigned) {
+          gridHtml += '    <div class="hover-unassigned-notice">Anyone not assigned to handle this system.</div>';
+        } else {
+          gridHtml += '    <div class="hover-info-block">';
+          if (handler) {
+            var hName = handler.name || handler.nickname || '';
+            var hExt = handler.extension ? handler.extension.replace('Ext. ', '').replace('Ext: ', '').trim() : '';
+            var hEmail = handler.email ? handler.email.trim() : '—';
+            var hTeams = (handler.teams || handler.teamsEmail) ? (handler.teams || handler.teamsEmail).trim() : hEmail;
+            var extStr = hExt ? ' | Ext : ' + escapeHtml(hExt) : '';
+
+            gridHtml += '      <div class="hover-kv-table">';
+            gridHtml += '        <div class="hover-kv-row"><span class="hover-kv-label">IT (PM)</span><span class="hover-kv-colon">:</span><span class="hover-kv-val">' + escapeHtml(hName) + extStr + '</span></div>';
+            gridHtml += '        <div class="hover-kv-row"><span class="hover-kv-label">Email</span><span class="hover-kv-colon">:</span><span class="hover-kv-val">' + escapeHtml(hEmail) + '</span></div>';
+            gridHtml += '        <div class="hover-kv-row"><span class="hover-kv-label">Teams</span><span class="hover-kv-colon">:</span><span class="hover-kv-val">' + escapeHtml(hTeams) + '</span></div>';
+            gridHtml += '      </div>';
+          }
+
+          if (backupItems.length > 0) {
+            var backupLinesHtml = '';
+            backupItems.forEach(function (b) {
+              var bExtStr = b.ext ? '(Ext :' + escapeHtml(b.ext) + ')' : '';
+              backupLinesHtml += '<div class="hover-backup-line">' + escapeHtml(b.name) + (bExtStr ? ' ' + bExtStr : '') + '</div>';
+            });
+            gridHtml += '      <div class="hover-backup-block">';
+            gridHtml += '        <div class="hover-backup-title">Backup Support</div>';
+            gridHtml += '        <div class="hover-backup-items">' + backupLinesHtml + '</div>';
+            gridHtml += '      </div>';
+          }
+          gridHtml += '    </div>';
+        }
         gridHtml += '  </div>';
 
         gridHtml += '</article>';
