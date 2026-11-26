@@ -5740,3 +5740,28 @@ tr.row-drag-over {
 [data-theme="light"] .hover-row-teams .hover-kv-val { color: #4c1d95 !important; }
 [data-theme="light"] .hover-backup-title { color: #c2410c !important; }
 [data-theme="light"] .hover-backup-line { color: #7c2d12 !important; }
+
+/* ==========================================================================
+   LIGHT MODE TEAM PAGE: COMPACT EMPLOYEE ID & CONTACT CARD ONLY
+   (No systems, no nickname, no flags)
+   ========================================================================== */
+
+[data-theme="light"] .team-card-right {
+  display: none !important;
+}
+
+[data-theme="light"] .ocp-team-grid {
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)) !important;
+}
+
+[data-theme="light"] .ocp-card.team-horizontal-card {
+  flex-direction: column !important;
+}
+
+[data-theme="light"] .team-card-left {
+  width: 100% !important;
+  min-width: 0 !important;
+  border-right: none !important;
+  flex: 1 !important;
+  padding: 18px 16px !important;
+}
