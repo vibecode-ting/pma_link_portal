@@ -2017,7 +2017,7 @@ button, input, select, textarea {
   padding-bottom: var(--space-2);
 }
 
-@media (max-width: 900px) {
+@media (max-width: 640px) {
   .header-inner {
     padding: 0 16px;
   }
@@ -5764,4 +5764,133 @@ tr.row-drag-over {
   border-right: none !important;
   flex: 1 !important;
   padding: 18px 16px !important;
+}
+
+
+/* ==========================================================================
+   LIST VIEW SINGLE-LINE URL, BIGGER QAS BADGES & ZOOM-PROOF HEADER/FILTERS
+   ========================================================================== */
+
+/* 1. List view: keep system link strictly on 1 line, no wrapping */
+.table-name-cell {
+  min-width: 240px !important;
+  max-width: 360px !important;
+  width: auto !important;
+}
+
+.table-name-top {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  white-space: nowrap !important;
+}
+
+.table-sys-name {
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+.table-sys-url {
+  display: flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  max-width: 340px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  margin-top: 2px !important;
+}
+
+.table-sys-url:hover {
+  white-space: nowrap !important;
+  word-break: normal !important;
+}
+
+.table-url-text {
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+/* 2. Bigger QAS Badges in Gallery + QAS Badge in List View */
+.card-qas-badge {
+  font-size: 0.8rem !important;
+  padding: 3px 10px !important;
+  border-radius: 5px !important;
+  letter-spacing: 0.06em !important;
+}
+
+.table-qas-badge {
+  display: inline-block !important;
+  padding: 2px 8px !important;
+  font-size: 0.72rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.05em !important;
+  border-radius: 4px !important;
+  background: #ea580c !important;
+  color: #ffffff !important;
+  box-shadow: 0 1px 4px rgba(234, 88, 12, 0.35) !important;
+  line-height: 1.25 !important;
+  flex-shrink: 0 !important;
+}
+
+/* 3. Zoom-Proof Header, Top Nav & Filter Panels */
+.header-inner {
+  flex-wrap: nowrap !important;
+  padding: 0 clamp(12px, 2vw, 32px) !important;
+  gap: clamp(8px, 1.2vw, 18px) !important;
+  overflow-x: auto !important;
+  scrollbar-width: none !important;
+}
+
+.header-inner::-webkit-scrollbar {
+  display: none;
+}
+
+.main-nav {
+  flex-wrap: nowrap !important;
+  flex-shrink: 0 !important;
+  gap: clamp(4px, 0.6vw, 12px) !important;
+}
+
+.nav-link {
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+}
+
+.header-tools {
+  flex-wrap: nowrap !important;
+  flex-shrink: 0 !important;
+  gap: clamp(6px, 0.8vw, 12px) !important;
+}
+
+.brand-text strong,
+.brand-text small {
+  white-space: nowrap !important;
+}
+
+@media (min-width: 641px) {
+  .gallery-filter-bar {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scrollbar-width: thin !important;
+    align-items: flex-start !important;
+  }
+
+  .gallery-tags-strip {
+    flex: 1 1 auto !important;
+    min-width: 200px !important;
+  }
+
+  .gallery-hero-actions {
+    flex-shrink: 0 !important;
+    flex-wrap: nowrap !important;
+  }
+
+  .team-panel-bar .team-banner-sub-bar {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scrollbar-width: thin !important;
+  }
 }

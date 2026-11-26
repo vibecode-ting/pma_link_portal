@@ -621,7 +621,9 @@
         tableHtml += '<tr data-id="' + sys.id + '">';
         tableHtml += '  <td class="table-pin-col"><button type="button" class="table-pin-btn' + (isPinned ? ' pinned' : '') + '" data-id="' + sys.id + '" title="' + (isPinned ? 'Unpin' : 'Pin to top') + '">' + (isPinned ? '⭐' : '☆') + '</button></td>';
         tableHtml += '  <td><div class="table-icon-wrap">' + renderSystemIcon(sys.icon) + '</div></td>';
-        tableHtml += '  <td class="table-name-cell"><a href="' + escapeHtml(sys.url) + '" target="_blank" rel="noopener noreferrer" class="table-sys-name" title="Open ' + escapeHtml(name) + '">' + escapeHtml(name) + ' ↗</a><br><small class="table-sys-url" title="' + escapeHtml(sys.url) + '"><span class="status-dot status-dot-' + (sys.status || 'active') + '" title="' + t(statusKey) + '"></span> ' + escapeHtml(sys.url) + '</small></td>';
+        var isQasList = (sys.tags || []).some(function (tg) { return (tg || '').toLowerCase() === 'qas'; });
+        var qasListBadge = isQasList ? ' <span class="table-qas-badge" title="Quality Assurance System">QAS</span>' : '';
+        tableHtml += '  <td class="table-name-cell"><div class="table-name-top"><a href="' + escapeHtml(sys.url) + '" target="_blank" rel="noopener noreferrer" class="table-sys-name" title="Open ' + escapeHtml(name) + '">' + escapeHtml(name) + ' ↗</a>' + qasListBadge + '</div><div class="table-sys-url" title="' + escapeHtml(sys.url) + '"><span class="status-dot status-dot-' + (sys.status || 'active') + '" title="' + t(statusKey) + '"></span><span class="table-url-text">' + escapeHtml(sys.url) + '</span></div></td>';
         tableHtml += '  <td><span class="card-category">' + escapeHtml(catLabel) + '</span></td>';
         // Description hidden from list view per user request
         tableHtml += '  <td>';
