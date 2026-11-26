@@ -110,10 +110,23 @@
       ]
     };
 
+    var bodyStr = JSON.stringify(payload);
     return sendWithTimeout(webhookUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
+      body: bodyStr
+    }).then(function (res) {
+      if (res.ok || res.status === 200 || res.status === 202) return res;
+      throw new Error('HTTP ' + res.status);
+    }).catch(function (err) {
+      if (err && err.message && err.message.indexOf('HTTP ') === 0) throw err;
+      // Fallback to no-cors simple POST if CORS preflight is blocked on origin (e.g. GitLab Pages)
+      return sendWithTimeout(webhookUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain' },
+        body: bodyStr
+      });
     });
   }
 

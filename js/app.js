@@ -95,7 +95,17 @@
     return '<span class="system-icon-svg">' + svg + '</span>';
   }
 
-  /* Render Category Dropdown (Localized labels, counts) */
+  /* Update Header Version & Last Modified Tooltip from meta.json */
+  function syncHeaderMeta() {
+    var hv = document.getElementById('headerVersion');
+    if (!hv) return;
+    var meta = window.POUCHEN_META || {};
+    var ver = meta.version || '1.1.0';
+    hv.textContent = 'v' + ver;
+    hv.title = 'Admin Portal (Ctrl+Alt+L)' + (meta.updatedAt ? ' · Updated: ' + meta.updatedAt : '');
+  }
+
+  /* Render Category Dropdown (Live from categories.json, EN label + counts) */
   function renderCategoryDropdown() {
     if (!categorySelectEl) categorySelectEl = document.getElementById('categorySelect');
     if (!categorySelectEl) return;
@@ -105,12 +115,12 @@
     var html = '';
 
     var isAllSelected = activeCategory === 'all';
-    html += '<option value="all"' + (isAllSelected ? ' selected' : '') + '>All</option>';
+    html += '<option value="all"' + (isAllSelected ? ' selected' : '') + '>Categories: ALL (' + totalCount + ')</option>';
 
     categories.forEach(function (cat) {
       if (cat.id === 'all') return;
       var isSelected = activeCategory === cat.id;
-      var label = (cat.label && cat.label.en) || cat.id.toUpperCase();
+      var label = (cat.label && cat.label.en) || (typeof cat.label === 'string' ? cat.label : '') || cat.id.toUpperCase();
       var count = allSystems.filter(function (s) { return s.category === cat.id; }).length;
       html += '<option value="' + cat.id + '"' + (isSelected ? ' selected' : '') + '>' +
         escapeHtml(label.toUpperCase()) + ' (' + count + ')' +
@@ -120,7 +130,16 @@
     categorySelectEl.innerHTML = html;
   }
 
-  /* Render Tag Filter Tabs — equal-width rectangle buttons */
+  function equalizeTagButtonWidths() {
+    if (!tagChipsEl) return;
+    var btns = tagChipsEl.querySelectorAll('.tag-tab');
+    if (!btns || btns.length === 0) return;
+    var maxW = 0;
+    btns.forEach(function (b) { b.style.minWidth = ''; var w = b.offsetWidth; if (w > maxW) maxW = w; });
+    if (maxW > 0) btns.forEach(function (b) { b.style.minWidth = maxW + 'px'; });
+  }
+
+  /* Render Tag Filter Tabs — equal-width rectangle buttons from tags.json */
   function renderTagTabs() {
     if (!tagChipsEl) tagChipsEl = document.getElementById('tagChips');
     if (!tagChipsEl) return;
@@ -136,11 +155,10 @@
 
     tags.forEach(function (tag) {
       var isSelected = activeTags.has(tag.id);
-      var label = (tag.label && tag.label.en) || tag.id.toUpperCase();
+      var label = (tag.label && tag.label.en) || (typeof tag.label === 'string' ? tag.label : '') || tag.id.toUpperCase();
       var count = allSystems.filter(function (s) {
         return (s.tags || []).indexOf(tag.id) !== -1;
       }).length;
-
 
       html += '<button type="button" class="tag-tab' + (isSelected ? ' active' : '') + '" data-tag="' + tag.id + '" aria-pressed="' + (isSelected ? 'true' : 'false') + '">';
       html += escapeHtml(label.toUpperCase()) + ' (' + count + ')';
@@ -149,11 +167,11 @@
 
     tagChipsEl.innerHTML = html;
 
-    // Apply uniform width = widest button
-    var btns = tagChipsEl.querySelectorAll('.tag-tab');
-    var maxW = 0;
-    btns.forEach(function (b) { b.style.minWidth = ''; var w = b.offsetWidth; if (w > maxW) maxW = w; });
-    if (maxW > 0) btns.forEach(function (b) { b.style.minWidth = maxW + 'px'; });
+    // Apply uniform width = widest button (fallback next frame if view just became visible)
+    equalizeTagButtonWidths();
+    if (window.requestAnimationFrame) {
+      window.requestAnimationFrame(equalizeTagButtonWidths);
+    }
 
     tagChipsEl.querySelectorAll('.tag-tab').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -1880,14 +1898,23 @@
             sections: [{ facts: facts, text: desc || 'No description provided.' }]
           };
 
+          var bodyStr = JSON.stringify(payload);
           deliveries.push(
             fetch(webhookUrl, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(payload)
+              body: bodyStr
             }).then(function (res) {
-              if (res.ok || res.status === 202) return 'teams';
+              if (res.ok || res.status === 200 || res.status === 202) return 'teams';
               throw new Error('Teams HTTP ' + res.status);
+            }).catch(function (err) {
+              if (err && err.message && err.message.indexOf('Teams HTTP ') === 0) throw err;
+              return fetch(webhookUrl, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'text/plain' },
+                body: bodyStr
+              }).then(function () { return 'teams'; });
             })
           );
         }
@@ -1960,6 +1987,7 @@
         window.location.hash = '#/gallery';
       }
       readUrlState();
+      syncHeaderMeta();
       renderCategoryDropdown();
       renderTagTabs();
       applyDensity(currentDensity);
@@ -2117,6 +2145,13 @@
     // Hash routing
     window.addEventListener('hashchange', handleRoute);
 
+    // Keep tag button widths equal on viewport resize
+    var resizeTimer = null;
+    window.addEventListener('resize', function () {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(equalizeTagButtonWidths, 120);
+    });
+
     // Locale change event (instant 0ms update, in-place tags preserved)
     window.addEventListener('pouchen:localechange', function () {
       renderCategoryDropdown();
@@ -2136,6 +2171,7 @@
 
     // Dynamic data change event from Admin Hub
     window.addEventListener('pouchen:datachange', function () {
+      syncHeaderMeta();
       renderCategoryDropdown();
       renderTagTabs();
       updateGallery();

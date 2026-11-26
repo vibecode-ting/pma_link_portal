@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Pouchen Myanmar Adidas — Internal System Gallery
  * Admin Panel & Dynamic Management Controller (Standalone Fullscreen & Modal)
  * Shortcut: Ctrl + Alt + L
@@ -12,6 +12,30 @@
   var AUTH_KEY = 'pouchen.admin_auth';
   var loginModal = null;
   var currentTab = 'systems';
+
+  function postWebhook(url, payload) {
+    var bodyStr = JSON.stringify(payload);
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: bodyStr
+    }).then(function (res) {
+      if (res.ok || res.status === 200 || res.status === 202) {
+        return { mode: 'cors', status: res.status };
+      }
+      throw new Error('HTTP ' + res.status);
+    }).catch(function (err) {
+      if (err && err.message && err.message.indexOf('HTTP ') === 0) throw err;
+      return fetch(url, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain' },
+        body: bodyStr
+      }).then(function () {
+        return { mode: 'no-cors', status: 0 };
+      });
+    });
+  }
 
   function isAuthenticated() {
     try {
@@ -161,7 +185,7 @@
       '    <button type="button" class="admin-tab ' + (currentTab === 'gitlab' ? 'active' : '') + '" data-tab="gitlab">🚀 Git Push &amp; Auto-Deploy</button>' +
       '    <button type="button" class="admin-tab ' + (currentTab === 'categories' ? 'active' : '') + '" data-tab="categories">Categories (' + ((window.POUCHEN_CATEGORIES||[]).filter(function(c){return c.id!=='all';}).length) + ')</button>' +
       '    <button type="button" class="admin-tab ' + (currentTab === 'tags' ? 'active' : '') + '" data-tab="tags">Tags (' + (window.POUCHEN_TAGS||[]).length + ')</button>' +
-      '    <button type="button" class="admin-tab ' + (currentTab === 'webhook' ? 'active' : '') + '" data-tab="webhook">Webhook &amp; Alerts</button>' +
+      '    <button type="button" class="admin-tab ' + (currentTab === 'webhook' ? 'active' : '') + '" data-tab="webhook">Webhook, Alerts &amp; Meta</button>' +
       '    <button type="button" class="admin-tab ' + (currentTab === 'export' ? 'active' : '') + '" data-tab="export">Sync &amp; Export JSON</button>' +
       '  </div>' +
 
@@ -206,7 +230,7 @@
     else if (tab === 'gitlab') renderGitLabTab(container);
     else if (tab === 'categories') renderCategoriesTab(container);
     else if (tab === 'tags') renderTagsTab(container);
-    else if (tab === 'webhook') renderWebhookTab(container);
+    else if (tab === 'webhook' || tab === 'meta') renderWebhookTab(container);
     else if (tab === 'export') renderExportTab(container);
   }
 
@@ -810,7 +834,7 @@
       '</div>' +
       '<div class="admin-table-wrap">' +
       '  <table class="admin-table">' +
-      '    <thead><tr><th>ID</th><th>i18n Key</th><th>Actions</th></tr></thead>' +
+      '    <thead><tr><th>ID</th><th>Label</th><th>Actions</th></tr></thead>' +
       '    <tbody>';
 
     categories.forEach(function (c) {
@@ -898,7 +922,7 @@
       '</div>' +
       '<div class="admin-table-wrap">' +
       '  <table class="admin-table">' +
-      '    <thead><tr><th>ID</th><th>i18n Key</th><th>Actions</th></tr></thead>' +
+      '    <thead><tr><th>ID</th><th>Label</th><th>Actions</th></tr></thead>' +
       '    <tbody>';
 
     tags.forEach(function (t) {
@@ -1027,7 +1051,7 @@
       '--- GitLab CI/CD Auto-Deploy Console ready ---\n' +
       'Target Repository : ' + escapeHtml(gitCfg.url) + '/' + escapeHtml(gitCfg.projectId) + '.git\n' +
       'Target Branch     : ' + escapeHtml(gitCfg.branch || 'main') + '\n' +
-      'Click [⚡ Push & Trigger Auto-Redeploy] to commit data/systems.json & data/members.json and trigger redeployment.' +
+      'Click [⚡ Push &amp; Trigger Auto-Redeploy] to commit ALL data/*.json files and trigger redeployment.' +
       '  </div>' +
       '</div>';
 
@@ -1063,34 +1087,32 @@
       window.POUCHEN_DATA_MANAGER.setGitLabConfig(cfg);
 
       appendLog('Starting synchronization to GitLab...');
-      appendLog('1/3 Preparing data/systems.json (' + (window.POUCHEN_SYSTEMS ? window.POUCHEN_SYSTEMS.length : 0) + ' systems) and data/members.json (' + (window.POUCHEN_TEAM ? window.POUCHEN_TEAM.length : 0) + ' members)...');
+      appendLog('1/4 Preparing all data/*.json files (' + (window.POUCHEN_SYSTEMS ? window.POUCHEN_SYSTEMS.length : 0) + ' systems, ' + (window.POUCHEN_TEAM ? window.POUCHEN_TEAM.length : 0) + ' members)...');
 
       var systemsJson = window.POUCHEN_DATA_MANAGER.exportJson();
       var membersJson = window.POUCHEN_DATA_MANAGER.exportMembersJson();
+      var categoriesJson = window.POUCHEN_DATA_MANAGER.exportCategoriesJson();
+      var tagsJson = window.POUCHEN_DATA_MANAGER.exportTagsJson();
+      var metaJson = window.POUCHEN_DATA_MANAGER.exportMetaJson();
 
       // Trigger Webhook alert as well
       if (webhookUrl) {
-        appendLog('2/3 Notifying Power Automate & Teams channel...');
-        fetch(webhookUrl, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            title: '🚀 System Catalog & IT Team Auto-Sync',
-            type: 'git_sync',
-            system: 'Internal System Gallery',
-            contact: 'Admin Portal',
-            message: 'Updated system catalog and OCP IT team assignments exported and deployed to GitLab Pages.',
-            timestamp: new Date().toISOString(),
-            facts: [
-              { name: 'Target Branch', value: cfg.branch },
-              { name: 'Systems Count', value: String(window.POUCHEN_SYSTEMS ? window.POUCHEN_SYSTEMS.length : 0) },
-              { name: 'Team Members Count', value: String(window.POUCHEN_TEAM ? window.POUCHEN_TEAM.length : 0) },
-              { name: 'GitLab Repo', value: cfg.url + '/' + cfg.projectId }
-            ]
-          })
-        }).then(function () {
-          appendLog('✓ Webhook notification successfully delivered to Teams channel.');
+        appendLog('2/4 Notifying Power Automate & Teams channel...');
+        postWebhook(webhookUrl, {
+          title: '🚀 System Catalog & IT Team Auto-Sync',
+          type: 'git_sync',
+          system: 'Internal System Gallery',
+          contact: 'Admin Portal',
+          message: 'Updated system catalog, categories, tags, meta, and OCP IT team assignments exported and deployed to GitLab Pages.',
+          timestamp: new Date().toISOString(),
+          facts: [
+            { name: 'Target Branch', value: cfg.branch },
+            { name: 'Systems Count', value: String(window.POUCHEN_SYSTEMS ? window.POUCHEN_SYSTEMS.length : 0) },
+            { name: 'Team Members Count', value: String(window.POUCHEN_TEAM ? window.POUCHEN_TEAM.length : 0) },
+            { name: 'GitLab Repo', value: cfg.url + '/' + cfg.projectId }
+          ]
+        }).then(function (res) {
+          appendLog('✓ Webhook notification delivered (' + res.mode + ').');
         }).catch(function (e) {
           appendLog('⚠ Webhook notice warning: ' + e.message);
         });
@@ -1100,16 +1122,16 @@
         appendLog('⚠ Notice: GitLab Access Token not provided in settings.');
         appendLog('ℹ To push directly via browser, enter your Personal Access Token above.');
         appendLog('ℹ Alternatively, run the following command in terminal:');
-        appendLog('  git add data/systems.json data/members.json && git commit -m "chore: sync catalog & team" && git push origin ' + cfg.branch);
+        appendLog('  git add data/ && git commit -m "chore: sync all data" && git push origin ' + cfg.branch);
         return;
       }
 
-      appendLog('3/3 Committing files to GitLab API: ' + cfg.url + '/api/v4/projects/' + encodeURIComponent(cfg.projectId) + '/repository/commits');
+      appendLog('3/4 Committing all data/*.json to GitLab API: ' + cfg.url + '/api/v4/projects/' + encodeURIComponent(cfg.projectId) + '/repository/commits');
 
       var commitUrl = cfg.url.replace(/\/+$/, '') + '/api/v4/projects/' + encodeURIComponent(cfg.projectId) + '/repository/commits';
       var commitPayload = {
         branch: cfg.branch,
-        commit_message: 'chore(catalog): auto-update systems.json and members.json from Admin Hub [skip ci/trigger deploy]',
+        commit_message: 'chore(catalog): auto-update all data/*.json from Admin Hub',
         actions: [
           {
             action: 'update',
@@ -1120,6 +1142,21 @@
             action: 'update',
             file_path: 'data/members.json',
             content: membersJson
+          },
+          {
+            action: 'update',
+            file_path: 'data/categories.json',
+            content: categoriesJson
+          },
+          {
+            action: 'update',
+            file_path: 'data/tags.json',
+            content: tagsJson
+          },
+          {
+            action: 'update',
+            file_path: 'data/meta.json',
+            content: metaJson
           }
         ]
       };
@@ -1134,6 +1171,7 @@
       })
         .then(function (r) {
           if (r.ok || r.status === 201 || r.status === 200) {
+            if (window.POUCHEN_DATA_MANAGER.markPushed) window.POUCHEN_DATA_MANAGER.markPushed();
             return r.json().then(function (res) {
               appendLog('✓ SUCCESS! Commit ' + (res.short_id || res.id || 'ok') + ' pushed to branch ' + cfg.branch + '.');
               appendLog('🚀 GitLab CI/CD Pipeline has started! Your portal will automatically redeploy in 1-2 minutes.');
@@ -1157,59 +1195,47 @@
         return;
       }
       appendLog('Dispatching sync alert to Microsoft Teams channel...');
-      fetch(webhookUrl, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: '🔄 Live Catalog & Team Sync Notice',
-          type: 'sync',
-          system: 'Admin Portal',
-          contact: 'Admin Hub',
-          message: 'Admin triggered manual sync of internal catalog and team assignments.',
-          timestamp: new Date().toISOString(),
-          facts: [
-            { name: 'Systems Count', value: String(window.POUCHEN_SYSTEMS ? window.POUCHEN_SYSTEMS.length : 0) },
-            { name: 'Team Members', value: String(window.POUCHEN_TEAM ? window.POUCHEN_TEAM.length : 0) }
-          ]
-        })
-      }).then(function (r) {
-        appendLog('✓ Sync alert received by Webhook (HTTP ' + r.status + ')');
+      postWebhook(webhookUrl, {
+        title: '🔄 Live Catalog & Team Sync Notice',
+        type: 'sync',
+        system: 'Admin Portal',
+        contact: 'Admin Hub',
+        message: 'Admin triggered manual sync of internal catalog and team assignments.',
+        timestamp: new Date().toISOString(),
+        facts: [
+          { name: 'Systems Count', value: String(window.POUCHEN_SYSTEMS ? window.POUCHEN_SYSTEMS.length : 0) },
+          { name: 'Team Members', value: String(window.POUCHEN_TEAM ? window.POUCHEN_TEAM.length : 0) }
+        ]
+      }).then(function (res) {
+        appendLog('✓ Sync alert delivered (' + res.mode + (res.status ? ', HTTP ' + res.status : '') + ')');
       }).catch(function (err) {
         appendLog('✕ Webhook failed: ' + err.message);
       });
     });
 
     container.querySelector('#btnDownloadAllJson').addEventListener('click', function () {
-      // Download systems.json
-      var blobSys = new Blob([window.POUCHEN_DATA_MANAGER.exportJson()], { type: 'application/json' });
-      var urlSys = URL.createObjectURL(blobSys);
-      var aSys = document.createElement('a');
-      aSys.href = urlSys;
-      aSys.download = 'systems.json';
-      document.body.appendChild(aSys);
-      aSys.click();
-      document.body.removeChild(aSys);
-      URL.revokeObjectURL(urlSys);
-
-      // Download members.json
-      setTimeout(function () {
-        var blobMem = new Blob([window.POUCHEN_DATA_MANAGER.exportMembersJson()], { type: 'application/json' });
-        var urlMem = URL.createObjectURL(blobMem);
-        var aMem = document.createElement('a');
-        aMem.href = urlMem;
-        aMem.download = 'members.json';
-        document.body.appendChild(aMem);
-        aMem.click();
-        document.body.removeChild(aMem);
-        URL.revokeObjectURL(urlMem);
-      }, 300);
-
-      appendLog('✓ Triggered download for both data/systems.json and data/members.json.');
+      var files = [
+        { name: 'systems.json',    content: window.POUCHEN_DATA_MANAGER.exportJson() },
+        { name: 'members.json',    content: window.POUCHEN_DATA_MANAGER.exportMembersJson() },
+        { name: 'categories.json', content: window.POUCHEN_DATA_MANAGER.exportCategoriesJson() },
+        { name: 'tags.json',       content: window.POUCHEN_DATA_MANAGER.exportTagsJson() },
+        { name: 'meta.json',       content: window.POUCHEN_DATA_MANAGER.exportMetaJson() }
+      ];
+      files.forEach(function (f, i) {
+        setTimeout(function () {
+          var blob = new Blob([f.content], { type: 'application/json' });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = url; a.download = f.name;
+          document.body.appendChild(a); a.click();
+          document.body.removeChild(a); URL.revokeObjectURL(url);
+        }, i * 350);
+      });
+      appendLog('✓ Triggered download for all 5 data/*.json files.');
     });
 
     container.querySelector('#btnCopyGitCli').addEventListener('click', function () {
-      var cmd = 'git add data/systems.json data/members.json && git commit -m "chore(catalog): update systems and team members" && git push origin main';
+      var cmd = 'git add data/ && git commit -m "chore(catalog): update all data files" && git push origin main';
       navigator.clipboard.writeText(cmd).then(function () {
         appendLog('✓ Copied to clipboard: ' + cmd);
       });
@@ -1217,33 +1243,83 @@
   }
 
   /* ==========================================================================
-     TAB 4: WEBHOOK & ALERTS
+     TAB 4: WEBHOOK, ALERTS & META SETTINGS (data/meta.json)
      ========================================================================== */
 
   function renderWebhookTab(container) {
-    var currentUrl = window.POUCHEN_WEBHOOK_URL || (window.POUCHEN_CONFIG ? window.POUCHEN_CONFIG.teamsWebhookUrl : '');
+    var dm = window.POUCHEN_DATA_MANAGER;
+    var raw = dm.getRawData();
+    var currentUrl = window.POUCHEN_WEBHOOK_URL || (window.POUCHEN_CONFIG ? window.POUCHEN_CONFIG.teamsWebhookUrl : '') || raw.webhookUrl || '';
+    var curVer = raw.version || '1.1.0';
+    var curEmail = raw.contactEmail || '';
+    var curUpdatedAt = raw.updatedAt || new Date().toISOString();
+
     var html =
-      '<div class="panel">' +
+      '<div class="admin-sync-card" style="margin-bottom:18px;">' +
       '  <h3>⚡ Power Automate &amp; Microsoft Teams Webhook Settings</h3>' +
       '  <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:16px;">' +
-      '    Submissions from the Feedback and Proposal forms are delivered directly via HTTP POST to this endpoint.' +
+      '    Submissions from the Feedback and Proposal forms are delivered directly via HTTP POST to this endpoint. ' +
+      '    Uses standard JSON POST first with automatic <code>no-cors</code> fallback across GitLab Pages origins.' +
       '  </p>' +
       '  <label class="field">' +
       '    <span class="field-label">Active Webhook URL</span>' +
       '    <textarea id="adminWebhookInput" rows="3" style="font-family:var(--font-mono); font-size:0.85rem;">' + escapeHtml(currentUrl) + '</textarea>' +
       '  </label>' +
-      '  <div style="display:flex; gap:12px; margin-top:16px; align-items:center;">' +
+      '  <div style="display:flex; gap:12px; margin-top:16px; align-items:center; flex-wrap:wrap;">' +
       '    <button type="button" class="btn btn-primary" id="btnSaveWebhook">Save Webhook</button>' +
       '    <button type="button" class="btn btn-ghost" id="btnTestWebhook">Send Test Alert</button>' +
       '    <span id="webhookTestResult" style="font-size:0.9rem; font-weight:600;"></span>' +
       '  </div>' +
+      '  <p style="color:var(--text-muted); font-size:0.8rem; margin-top:10px;">' +
+      '    If GitLab Pages still reports <code>NetworkError</code> even in <code>no-cors</code> mode: check browser Console (F12) for CSP / proxy / tracking-protection blocks on external <code>api.powerplatform.com</code> requests, or verify corporate network access from the browser.' +
+      '  </p>' +
+      '</div>' +
+
+      '<div class="admin-sync-card">' +
+      '  <h3>⚙ System Version &amp; Metadata (<code>data/meta.json</code>)</h3>' +
+      '  <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:16px;">' +
+      '    Update system version and contact info stored in <code>data/meta.json</code>. <strong>updatedAt</strong> is automatically filled with the current timestamp whenever data is modified.' +
+      '  </p>' +
+      '  <div class="form-row">' +
+      '    <label class="field">' +
+      '      <span class="field-label">System Version</span>' +
+      '      <input type="text" id="metaVersionInput" value="' + escapeHtml(curVer) + '" placeholder="1.1.0">' +
+      '      <span class="field-hint">Displayed in top header badge (<code>v' + escapeHtml(curVer) + '</code>)</span>' +
+      '    </label>' +
+      '    <label class="field">' +
+      '      <span class="field-label">Contact Email</span>' +
+      '      <input type="email" id="metaEmailInput" value="' + escapeHtml(curEmail) + '" placeholder="mpc.erp@pouchen.com.mm">' +
+      '    </label>' +
+      '  </div>' +
+      '  <div class="form-row" style="margin-top:12px;">' +
+      '    <label class="field" style="grid-column:1 / -1;">' +
+      '      <span class="field-label">Last Modified Timestamp (<code>updatedAt</code> — Auto-filled)</span>' +
+      '      <input type="text" id="metaUpdatedAtDisplay" value="' + escapeHtml(curUpdatedAt) + '" readonly style="background:var(--surface-alt); font-family:var(--font-mono); font-size:0.85rem;">' +
+      '    </label>' +
+      '  </div>' +
+      '  <div style="display:flex; gap:12px; margin-top:16px; align-items:center; flex-wrap:wrap;">' +
+      '    <button type="button" class="btn btn-primary" id="btnSaveMeta">💾 Save Meta Settings</button>' +
+      '    <span id="metaSaveResult" style="font-size:0.9rem; font-weight:600;"></span>' +
+      '  </div>' +
+      '  <h4 style="margin:18px 0 8px; font-size:0.88rem; color:var(--text-muted);">Live <code>data/meta.json</code> Preview</h4>' +
+      '  <pre id="metaJsonPreview" style="background:var(--surface-alt); border:1px solid var(--border); border-radius:8px; padding:12px; font-size:0.82rem; overflow:auto; max-height:180px;"></pre>' +
       '</div>';
 
     container.innerHTML = html;
 
+    function refreshMetaPreview() {
+      var pre = container.querySelector('#metaJsonPreview');
+      var tsInput = container.querySelector('#metaUpdatedAtDisplay');
+      var d = dm.getRawData();
+      if (tsInput) tsInput.value = d.updatedAt || '';
+      if (pre) pre.textContent = dm.exportMetaJson();
+    }
+    refreshMetaPreview();
+
     container.querySelector('#btnSaveWebhook').addEventListener('click', function () {
       var val = document.getElementById('adminWebhookInput').value.trim();
-      window.POUCHEN_DATA_MANAGER.setWebhookUrl(val);
+      dm.setWebhookUrl(val);
+      refreshMetaPreview();
       var res = document.getElementById('webhookTestResult');
       res.textContent = '✓ Saved successfully!';
       res.style.color = 'var(--success)';
@@ -1275,20 +1351,29 @@
         ]
       };
 
-      fetch(val, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      })
-        .then(function () {
-          res.textContent = '✓ Webhook sent successfully (no-cors mode — response is opaque but request delivered)';
+      postWebhook(val, payload)
+        .then(function (info) {
+          res.textContent = '✓ Webhook delivered (' + info.mode + (info.status ? ', HTTP ' + info.status : ' — request sent') + ')';
           res.style.color = 'var(--success)';
         })
         .catch(function (err) {
           res.textContent = '✕ Delivery failed: ' + err.message;
           res.style.color = 'var(--danger)';
         });
+    });
+
+    container.querySelector('#btnSaveMeta').addEventListener('click', function () {
+      var ver = container.querySelector('#metaVersionInput').value.trim() || '1.1.0';
+      var email = container.querySelector('#metaEmailInput').value.trim();
+      var wh = container.querySelector('#adminWebhookInput').value.trim();
+
+      dm.updateMeta({ version: ver, contactEmail: email, webhookUrl: wh });
+      refreshMetaPreview();
+
+      var res = container.querySelector('#metaSaveResult');
+      res.textContent = '✓ Saved! Version: v' + ver + ' · updatedAt: ' + dm.getRawData().updatedAt;
+      res.style.color = 'var(--success)';
+      setTimeout(function () { res.textContent = ''; }, 4000);
     });
   }
 
@@ -1297,65 +1382,112 @@
      ========================================================================== */
 
   function renderExportTab(container) {
-    var rawJson = window.POUCHEN_DATA_MANAGER.exportJson();
+    var dm = window.POUCHEN_DATA_MANAGER;
+    var activePreview = 'systems';
+
+    function getJsonByKey(key) {
+      if (key === 'categories') return dm.exportCategoriesJson();
+      if (key === 'tags') return dm.exportTagsJson();
+      if (key === 'members') return dm.exportMembersJson();
+      if (key === 'meta') return dm.exportMetaJson();
+      return dm.exportJson();
+    }
+
+    function triggerDownload(filename, content) {
+      var blob = new Blob([content], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
     var html =
-      '<div class="panel">' +
-      '  <h3>📦 Export &amp; Git Deployment Sync</h3>' +
+      '<div class="admin-sync-card">' +
+      '  <h3>📦 Export &amp; Git Deployment Sync (All 5 <code>data/*.json</code> Files)</h3>' +
       '  <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:16px;">' +
-      '    You can download the current live catalog as <code>data/systems.json</code> and commit it directly to Git. ' +
-      '    This allows automated GitLab CI/CD cron jobs or pipelines to publish your latest changes across all factories.' +
+      '    Download or inspect any of the 5 JSON files in <code>data/</code>, or reload fresh data directly from the deployed server.' +
       '  </p>' +
-      '  <div style="display:flex; gap:12px; margin-bottom:16px; flex-wrap:wrap;">' +
+      '  <div style="display:flex; gap:10px; margin-bottom:14px; flex-wrap:wrap;">' +
       '    <button type="button" class="btn btn-primary" id="btnDownloadJson">Download systems.json</button>' +
       '    <button type="button" class="btn btn-primary" id="btnDownloadCategoriesJson" style="background:#0284c7; border-color:#0284c7;">Download categories.json</button>' +
       '    <button type="button" class="btn btn-primary" id="btnDownloadTagsJson" style="background:#0369a1; border-color:#0369a1;">Download tags.json</button>' +
       '    <button type="button" class="btn btn-primary" id="btnDownloadMembersJson" style="background:#047857; border-color:#047857;">Download members.json</button>' +
-      '    <button type="button" class="btn btn-ghost" id="btnCopyJson">Copy JSON to Clipboard</button>' +
-      '    <button type="button" class="btn btn-ghost" style="color:var(--danger);" id="btnResetDefaults">Reset to Original Defaults</button>' +
+      '    <button type="button" class="btn btn-primary" id="btnDownloadMetaJson" style="background:#6d28d9; border-color:#6d28d9;">Download meta.json</button>' +
+      '    <button type="button" class="btn btn-ghost" id="btnCopyJson">📋 Copy Current Preview</button>' +
+      '    <button type="button" class="btn btn-ghost" id="btnReloadServerJson" title="Discard unsaved local browser edits and reload live data/*.json from server">🔄 Reload Server JSON</button>' +
+      '    <button type="button" class="btn btn-ghost" style="color:var(--danger);" id="btnResetDefaults">🗑 Clear All (Reset)</button>' +
       '    <span id="exportResult" style="font-size:0.9rem; font-weight:600; align-self:center;"></span>' +
       '  </div>' +
-      '  <textarea id="adminJsonView" rows="18" style="font-family:var(--font-mono); font-size:0.82rem; width:100%; min-height:360px;" readonly>' + escapeHtml(rawJson) + '</textarea>' +
+      '  <div style="display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap; align-items:center;">' +
+      '    <span style="font-size:0.84rem; font-weight:600; color:var(--text-muted);">Preview file:</span>' +
+      '    <button type="button" class="btn btn-sm btn-preview-json" data-file="systems">systems.json</button>' +
+      '    <button type="button" class="btn btn-sm btn-preview-json" data-file="categories">categories.json</button>' +
+      '    <button type="button" class="btn btn-sm btn-preview-json" data-file="tags">tags.json</button>' +
+      '    <button type="button" class="btn btn-sm btn-preview-json" data-file="members">members.json</button>' +
+      '    <button type="button" class="btn btn-sm btn-preview-json" data-file="meta">meta.json</button>' +
+      '  </div>' +
+      '  <textarea id="adminJsonView" rows="18" style="font-family:var(--font-mono); font-size:0.82rem; width:100%; min-height:360px;" readonly>' + escapeHtml(getJsonByKey('systems')) + '</textarea>' +
       '</div>';
 
     container.innerHTML = html;
 
-    container.querySelector('#btnDownloadJson').addEventListener('click', function () {
-      var blob = new Blob([window.POUCHEN_DATA_MANAGER.exportJson()], { type: 'application/json' });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement('a');
-      a.href = url;
-      a.download = 'systems.json';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+    function setPreview(key) {
+      activePreview = key;
+      var ta = container.querySelector('#adminJsonView');
+      if (ta) ta.value = getJsonByKey(key);
+      container.querySelectorAll('.btn-preview-json').forEach(function (b) {
+        b.classList.toggle('btn-primary', b.getAttribute('data-file') === key);
+      });
+    }
+    setPreview('systems');
+
+    container.querySelectorAll('.btn-preview-json').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        setPreview(this.getAttribute('data-file'));
+      });
     });
 
+    container.querySelector('#btnDownloadJson').addEventListener('click', function () {
+      triggerDownload('systems.json', dm.exportJson());
+    });
+    container.querySelector('#btnDownloadCategoriesJson').addEventListener('click', function () {
+      triggerDownload('categories.json', dm.exportCategoriesJson());
+    });
+    container.querySelector('#btnDownloadTagsJson').addEventListener('click', function () {
+      triggerDownload('tags.json', dm.exportTagsJson());
+    });
     container.querySelector('#btnDownloadMembersJson').addEventListener('click', function () {
-      var blob = new Blob([window.POUCHEN_DATA_MANAGER.exportMembersJson()], { type: 'application/json' });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement('a');
-      a.href = url;
-      a.download = 'members.json';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      triggerDownload('members.json', dm.exportMembersJson());
+    });
+    container.querySelector('#btnDownloadMetaJson').addEventListener('click', function () {
+      triggerDownload('meta.json', dm.exportMetaJson());
     });
 
     container.querySelector('#btnCopyJson').addEventListener('click', function () {
       var res = document.getElementById('exportResult');
-      navigator.clipboard.writeText(window.POUCHEN_DATA_MANAGER.exportJson()).then(function () {
-        res.textContent = '✓ Copied to clipboard!';
+      navigator.clipboard.writeText(getJsonByKey(activePreview)).then(function () {
+        res.textContent = '✓ Copied ' + activePreview + '.json!';
         res.style.color = 'var(--success)';
         setTimeout(function () { res.textContent = ''; }, 3000);
       });
     });
 
+    container.querySelector('#btnReloadServerJson').addEventListener('click', function () {
+      if (confirm('Discard local browser edits and reload live data/*.json files from the server?')) {
+        dm.reloadFromServer().then(function () {
+          renderStandalone();
+        });
+      }
+    });
+
     container.querySelector('#btnResetDefaults').addEventListener('click', function () {
-      if (confirm('Reset all catalog customizations back to factory defaults?')) {
-        window.POUCHEN_DATA_MANAGER.resetToDefaults().then(function () {
-          renderExportTab(container);
+      if (confirm('Clear ALL systems, categories, tags, and members?')) {
+        dm.resetToDefaults().then(function () {
+          renderStandalone();
         });
       }
     });

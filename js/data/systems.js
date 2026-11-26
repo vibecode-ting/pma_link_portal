@@ -47,93 +47,163 @@
   };
 
   var catalogData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+  window.POUCHEN_DATA_LOADED = false;
 
   function syncGlobals() {
-    window.POUCHEN_CATEGORIES = catalogData.categories;
-    window.POUCHEN_TAGS = catalogData.tags;
-    window.POUCHEN_SYSTEMS = catalogData.systems;
+    window.POUCHEN_CATEGORIES = catalogData.categories || [];
+    window.POUCHEN_TAGS = catalogData.tags || [];
+    window.POUCHEN_SYSTEMS = catalogData.systems || [];
     window.POUCHEN_TEAM = catalogData.team || [];
-    window.POUCHEN_WEBHOOK_URL = localStorage.getItem(WEBHOOK_STORAGE_KEY) || catalogData.webhookUrl;
+    window.POUCHEN_WEBHOOK_URL = localStorage.getItem(WEBHOOK_STORAGE_KEY) || catalogData.webhookUrl || '';
+    window.POUCHEN_META = {
+      version: catalogData.version || '1.1.0',
+      updatedAt: catalogData.updatedAt || '',
+      webhookUrl: window.POUCHEN_WEBHOOK_URL,
+      contactEmail: catalogData.contactEmail || ''
+    };
 
     if (window.POUCHEN_CONFIG) {
       window.POUCHEN_CONFIG.teamsWebhookUrl = window.POUCHEN_WEBHOOK_URL;
+      if (catalogData.contactEmail) {
+        window.POUCHEN_CONFIG.contactEmail = catalogData.contactEmail;
+      }
+    }
+
+    var hv = typeof document !== 'undefined' ? document.getElementById('headerVersion') : null;
+    if (hv) {
+      hv.textContent = 'v' + (catalogData.version || '1.1.0');
+      hv.title = 'Admin Portal (Ctrl+Alt+L)' + (catalogData.updatedAt ? ' · Updated: ' + catalogData.updatedAt : '');
     }
   }
 
-  function loadData() {
-    // 1. Check local admin overrides
-    try {
-      var saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        catalogData = JSON.parse(saved);
-        if (!catalogData.team || catalogData.team.length === 0) {
-          return fetch('data/members.json')
-            .then(function (r) { return r.json(); })
-            .then(function (m) {
-              catalogData.team = m.members || [];
-              syncGlobals();
-              return catalogData;
-            })
-            .catch(function () {
-              syncGlobals();
-              return catalogData;
-            });
-        }
-        syncGlobals();
-        return Promise.resolve(catalogData);
-      }
-    } catch (e) {
-      console.warn('[Data] Failed reading localStorage:', e);
-    }
-
-    // 2. Fetch all split JSON files in parallel
+  function fetchAllFromServer() {
+    var fetchOpts = { cache: 'no-store' };
     return Promise.all([
-      fetch('data/systems.json'),
-      fetch('data/categories.json'),
-      fetch('data/tags.json'),
-      fetch('data/meta.json')
+      fetch('data/systems.json', fetchOpts),
+      fetch('data/categories.json', fetchOpts),
+      fetch('data/tags.json', fetchOpts),
+      fetch('data/meta.json', fetchOpts),
+      fetch('data/members.json', fetchOpts).catch(function () { return null; })
     ])
       .then(function (responses) {
         return Promise.all(responses.map(function (r) {
+          if (!r) return {};
           if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + r.url);
           return r.json();
         }));
       })
       .then(function (jsons) {
-        var sysData = jsons[0];
-        var catData = jsons[1];
-        var tagData = jsons[2];
-        var metaData = jsons[3];
+        var sysData = jsons[0] || {};
+        var catData = jsons[1] || {};
+        var tagData = jsons[2] || {};
+        var metaData = jsons[3] || {};
+        var memData = jsons[4] || {};
         catalogData = {
-          version: metaData.version,
-          updatedAt: metaData.updatedAt,
-          webhookUrl: metaData.webhookUrl,
-          contactEmail: metaData.contactEmail,
-          categories: catData.categories,
-          tags: tagData.tags,
-          systems: sysData.systems,
-          team: []
+          version: metaData.version || '1.1.0',
+          updatedAt: metaData.updatedAt || '',
+          webhookUrl: metaData.webhookUrl || DEFAULT_DATA.webhookUrl,
+          contactEmail: metaData.contactEmail || DEFAULT_DATA.contactEmail,
+          categories: catData.categories || [{ id: 'all', key: 'category.all', label: { en: 'All' } }],
+          tags: tagData.tags || [],
+          systems: sysData.systems || [],
+          team: memData.members || [],
+          _localDirty: false
         };
-        return fetch('data/members.json')
-          .then(function (r) { return r.json(); })
-          .then(function (m) {
-            catalogData.team = m.members || [];
-            syncGlobals();
-            return catalogData;
-          })
-          .catch(function () {
-            syncGlobals();
-            return catalogData;
-          });
+        window.POUCHEN_DATA_LOADED = true;
+        syncGlobals();
+        return catalogData;
       })
       .catch(function (err) {
         console.warn('[Data] Fetch split JSON files failed, using defaults', err);
+        window.POUCHEN_DATA_LOADED = true;
         syncGlobals();
         return catalogData;
       });
   }
 
+  function loadData() {
+    var saved = null;
+    var savedData = null;
+    try {
+      saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) savedData = JSON.parse(saved);
+    } catch (e) {
+      console.warn('[Data] Failed reading localStorage:', e);
+    }
+
+    // If local overrides exist, check server meta.json so newly pushed deployments auto-sync
+    if (savedData) {
+      return fetch('data/meta.json', { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (serverMeta) {
+          if (serverMeta) {
+            var serverTs = serverMeta.updatedAt || '';
+            var serverVer = serverMeta.version || '';
+            var localTs = savedData.updatedAt || '';
+            var isUnsavedLocal = Boolean(savedData._localDirty);
+
+            // Auto-sync from server if: no unsaved local edits and server changed, OR server is newer than local/pushed timestamp
+            if ((!isUnsavedLocal && (serverTs !== localTs || serverVer !== savedData.version)) ||
+                (savedData._pushedAt && serverTs >= savedData._pushedAt) ||
+                (!isUnsavedLocal && !savedData._pushedAt)) {
+              try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+              return fetchAllFromServer();
+            }
+          }
+          catalogData = savedData;
+          if (!catalogData.team || catalogData.team.length === 0) {
+            return fetch('data/members.json', { cache: 'no-store' })
+              .then(function (r) { return r.json(); })
+              .then(function (m) {
+                catalogData.team = m.members || [];
+                window.POUCHEN_DATA_LOADED = true;
+                syncGlobals();
+                return catalogData;
+              })
+              .catch(function () {
+                window.POUCHEN_DATA_LOADED = true;
+                syncGlobals();
+                return catalogData;
+              });
+          }
+          window.POUCHEN_DATA_LOADED = true;
+          syncGlobals();
+          return catalogData;
+        })
+        .catch(function () {
+          catalogData = savedData;
+          window.POUCHEN_DATA_LOADED = true;
+          syncGlobals();
+          return catalogData;
+        });
+    }
+
+    return fetchAllFromServer();
+  }
+
+  function reloadFromServer() {
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(WEBHOOK_STORAGE_KEY);
+    } catch (e) {}
+    return fetchAllFromServer().then(function (data) {
+      window.dispatchEvent(new CustomEvent('pouchen:datachange', { detail: catalogData }));
+      return data;
+    });
+  }
+
+  function markPushed() {
+    catalogData._localDirty = false;
+    catalogData._pushedAt = catalogData.updatedAt || new Date().toISOString();
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(catalogData, null, 2));
+    } catch (e) {}
+  }
+
   function persistData() {
+    catalogData.updatedAt = new Date().toISOString();
+    catalogData._localDirty = true;
+    delete catalogData._pushedAt;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(catalogData, null, 2));
     } catch (e) {
@@ -144,21 +214,22 @@
   }
 
   function resetToDefaults() {
-    // Clear ALL customizations — wipe localStorage and set empty catalog
+    // Clear ALL catalog items — persist empty state so admin can push blank/rebuild or reload from server
     try {
-      localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem(WEBHOOK_STORAGE_KEY);
     } catch (e) {}
 
     catalogData = {
-      version: DEFAULT_DATA.version,
-      categories: [{ id: 'all', key: 'category.all' }],
+      version: catalogData.version || DEFAULT_DATA.version,
+      updatedAt: new Date().toISOString(),
+      webhookUrl: catalogData.webhookUrl || '',
+      contactEmail: catalogData.contactEmail || DEFAULT_DATA.contactEmail,
+      categories: [{ id: 'all', key: 'category.all', label: { en: 'All', my: 'အားလုံး', 'zh-TW': '全部' } }],
       tags: [],
       systems: [],
       team: []
     };
-    syncGlobals();
-    window.dispatchEvent(new CustomEvent('pouchen:datachange', { detail: catalogData }));
+    persistData();
     return Promise.resolve(catalogData);
   }
 
@@ -324,39 +395,56 @@
     persistData();
   }
 
+  function updateMeta(metaUpdates) {
+    if (!metaUpdates) return;
+    if (metaUpdates.version !== undefined) catalogData.version = String(metaUpdates.version).trim() || '1.1.0';
+    if (metaUpdates.contactEmail !== undefined) catalogData.contactEmail = String(metaUpdates.contactEmail).trim();
+    if (metaUpdates.webhookUrl !== undefined) {
+      catalogData.webhookUrl = String(metaUpdates.webhookUrl).trim();
+      try {
+        localStorage.setItem(WEBHOOK_STORAGE_KEY, catalogData.webhookUrl);
+      } catch (e) {}
+    }
+    persistData();
+  }
+
   function getRawData() {
     return catalogData;
   }
 
   function exportJson() {
-    return JSON.stringify(catalogData, null, 2);
+    return JSON.stringify({
+      version: catalogData.version || '1.1.0',
+      updatedAt: catalogData.updatedAt || new Date().toISOString(),
+      systems: catalogData.systems || []
+    }, null, 2);
   }
 
   function exportSystemsOnlyJson() {
-    return JSON.stringify({ systems: catalogData.systems }, null, 2);
+    return JSON.stringify({ systems: catalogData.systems || [] }, null, 2);
   }
 
   function exportCategoriesJson() {
-    return JSON.stringify({ categories: catalogData.categories }, null, 2);
+    return JSON.stringify({ categories: catalogData.categories || [] }, null, 2);
   }
 
   function exportTagsJson() {
-    return JSON.stringify({ tags: catalogData.tags }, null, 2);
+    return JSON.stringify({ tags: catalogData.tags || [] }, null, 2);
   }
 
   function exportMetaJson() {
     return JSON.stringify({
-      version: catalogData.version,
-      updatedAt: new Date().toISOString().split('T')[0],
-      webhookUrl: catalogData.webhookUrl,
-      contactEmail: catalogData.contactEmail
+      version: catalogData.version || '1.1.0',
+      updatedAt: catalogData.updatedAt || new Date().toISOString(),
+      webhookUrl: catalogData.webhookUrl || '',
+      contactEmail: catalogData.contactEmail || ''
     }, null, 2);
   }
 
   function exportMembersJson() {
     var out = {
       version: catalogData.version || '1.1.0',
-      updatedAt: new Date().toISOString().split('T')[0],
+      updatedAt: catalogData.updatedAt || new Date().toISOString(),
       organization: 'B150 ( PMA ) | PCB IT Team',
       members: catalogData.team || []
     };
@@ -365,6 +453,8 @@
 
   window.POUCHEN_DATA_MANAGER = {
     loadData: loadData,
+    reloadFromServer: reloadFromServer,
+    markPushed: markPushed,
     persistData: persistData,
     resetToDefaults: resetToDefaults,
     addSystem: addSystem,
@@ -382,6 +472,7 @@
     getGitLabConfig: getGitLabConfig,
     setGitLabConfig: setGitLabConfig,
     setWebhookUrl: setWebhookUrl,
+    updateMeta: updateMeta,
     getRawData: getRawData,
     exportJson: exportJson,
     exportSystemsOnlyJson: exportSystemsOnlyJson,

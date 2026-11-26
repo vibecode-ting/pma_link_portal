@@ -10,7 +10,7 @@
   'use strict';
 
   var selectedCategories = new Set();
-  var isInitialized = false;
+  var userModifiedSelection = false;
 
   function escapeHtml(str) {
     if (!str) return '';
@@ -31,12 +31,12 @@
   }
 
   /**
-   * Ensures default categories are selected if empty
+   * Ensures default categories are selected initially (not overriding explicit user choices)
    */
-  function ensureCategoriesSelected() {
+  function ensureCategoriesSelected(force) {
+    if (userModifiedSelection && !force) return;
     var rawSystems = window.POUCHEN_SYSTEMS || [];
     var categories = window.POUCHEN_CATEGORIES || [];
-    // Always select all available categories by default
     categories.forEach(function (c) {
       if (c.id && c.id !== 'all') selectedCategories.add(c.id);
     });
@@ -199,17 +199,6 @@
       URL.revokeObjectURL(url);
     }, 150);
   }
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement('a');
-    a.href = url;
-    a.download = fileName;
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(function () {
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    }, 150);
-  }
 
   /**
    * Updates the selected systems count indicator badge
@@ -222,7 +211,7 @@
       return selectedCategories.has(s.category || 'other');
     }).length;
 
-    badge.textContent = t('bookmarks.selectedCount', { count: count, total: allSystems.length });
+    badge.textContent = 'Selected: ' + count + ' of ' + allSystems.length + ' systems';
   }
 
   /**
@@ -265,10 +254,13 @@
     var categories = window.POUCHEN_CATEGORIES || [];
     var allSystems = window.POUCHEN_SYSTEMS || [];
 
-    // Data already loaded (gallery populated globals) — render immediately
-    if (categories.length > 1 && allSystems.length > 0) {
+    // If data loader already completed (or globals already have categories), render immediately
+    if (window.POUCHEN_DATA_LOADED || categories.length > 1 || allSystems.length > 0) {
       ensureCategoriesSelected();
-      _doRenderCategories(grid, categories, allSystems);
+      var listToRender = categories.filter(function (c) { return c.id !== 'all'; }).length > 0
+        ? categories
+        : FALLBACK_CATEGORIES;
+      _doRenderCategories(grid, listToRender, allSystems);
       return;
     }
 
@@ -279,7 +271,7 @@
         var cats2 = window.POUCHEN_CATEGORIES || [];
         var sys2 = window.POUCHEN_SYSTEMS || [];
         ensureCategoriesSelected();
-        _doRenderCategories(grid, cats2.length > 1 ? cats2 : FALLBACK_CATEGORIES, sys2);
+        _doRenderCategories(grid, cats2.filter(function (c) { return c.id !== 'all'; }).length > 0 ? cats2 : FALLBACK_CATEGORIES, sys2);
         updateCountBadge();
       });
       return;
@@ -328,6 +320,7 @@
 
     grid.querySelectorAll('.bm-cat-chk').forEach(function (chk) {
       chk.addEventListener('change', function () {
+        userModifiedSelection = true;
         var catId = this.getAttribute('data-cat');
         var card = this.closest('.bm-cat-card');
         if (this.checked) {
@@ -431,14 +424,18 @@
       });
     }
 
-    // "How to Import Guide (SOP)" button — navigate to guide page
+    // "How to Import Guide (SOP)" button & Back link — navigate reliably
     document.addEventListener('click', function (e) {
+      if (!e.target || !e.target.closest) return;
       var btn = e.target.closest('#btnShowGuide');
       if (btn) {
+        e.preventDefault();
         window.location.hash = '#/bookmarks-guide';
+        return;
       }
       var backBtn = e.target.closest('#btnBackToExport');
       if (backBtn) {
+        e.preventDefault();
         window.location.hash = '#/bookmarks';
       }
     });
@@ -447,10 +444,8 @@
     var btnSelectAll = document.getElementById('bmBtnSelectAll');
     if (btnSelectAll) {
       btnSelectAll.addEventListener('click', function () {
-        var categories = window.POUCHEN_CATEGORIES || [];
-        var allSystems = window.POUCHEN_SYSTEMS || [];
-        categories.forEach(function (c) { if (c.id !== 'all') selectedCategories.add(c.id); });
-        allSystems.forEach(function (s) { if (s.category) selectedCategories.add(s.category); });
+        userModifiedSelection = true;
+        ensureCategoriesSelected(true);
         renderCategories();
       });
     }
@@ -459,6 +454,7 @@
     var btnDeselectAll = document.getElementById('bmBtnDeselectAll');
     if (btnDeselectAll) {
       btnDeselectAll.addEventListener('click', function () {
+        userModifiedSelection = true;
         selectedCategories.clear();
         renderCategories();
       });
