@@ -1,84 +1,6 @@
 {
   "version": "1.1.0",
-  "updatedAt": "2026-11-17",
-  "webhookUrl": "https://default9417e3e0b05943b8938901df136425.6e.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/11/workflows/619045db728b4571bd5f01843af356f7/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=SbOATT_cfAplMfuWaZbGBKJskFEzuXz56XQqIuX_5d8",
-  "contactEmail": "mpc.erp@pouchen.com.mm",
-  "categories": [
-    {
-      "id": "all",
-      "key": "category.all",
-      "label": {
-        "en": "All",
-        "my": "အားလုံး",
-        "zh-TW": "全部"
-      }
-    },
-    {
-      "id": "mes",
-      "key": "category.mes",
-      "label": {
-        "en": "MES",
-        "my": "MES စနစ်",
-        "zh-TW": "MES 製造"
-      }
-    }
-  ],
-  "tags": [
-    {
-      "id": "prd",
-      "key": "tag.prd",
-      "label": {
-        "en": "PRD",
-        "my": "PRD",
-        "zh-TW": "PRD"
-      }
-    },
-    {
-      "id": "qas",
-      "key": "tag.qas",
-      "label": {
-        "en": "QAS",
-        "my": "QAS",
-        "zh-TW": "QAS"
-      }
-    },
-    {
-      "id": "b150",
-      "key": "tag.b150",
-      "label": {
-        "en": "B150",
-        "my": "B150",
-        "zh-TW": "B150"
-      }
-    },
-    {
-      "id": "b160",
-      "key": "tag.b160",
-      "label": {
-        "en": "B160",
-        "my": "B160",
-        "zh-TW": "B160"
-      }
-    },
-    {
-      "id": "shoe",
-      "key": "tag.shoe",
-      "label": {
-        "en": "SHOE",
-        "my": "SHOE",
-        "zh-TW": "SHOE"
-      }
-    },
-    {
-      "id": "sole",
-      "key": "tag.sole",
-      "label": {
-        "en": "SOLE",
-        "my": "SOLE",
-        "zh-TW": "SOLE"
-      }
-    }
-  ],
+  "updatedAt": "2026-11-26T07:20:26.047Z",
   "systems": [
     {
       "id": "MES-SHOE-PRD",
@@ -93,156 +15,170 @@
         "zh-TW": "SHOE MES PRD"
       },
       "url": "https://pmapcmshmesdcs.pouchen.com",
-      "category": "mes",
+      "category": "production",
       "tags": [
+        "mes",
+        "shoe",
         "prd",
-        "b150",
-        "shoe"
+        "b150"
       ],
       "status": "active",
       "icon": "assets/icons/mes.png",
       "handledBy": "tinghah",
-      "addedAt": "2026-11-25"
-    }
-  ],
-  "team": [
-    {
-      "id": "tinghah",
-      "nickname": "Ting",
-      "name": "Htet Aung Hlaing",
-      "mobile": "+959 786579514",
-      "email": "ting.hah@pouchen.com.mm",
-      "teams": "ting.hah@pouchen.com",
-      "extension": "Ext: 2093",
-      "plant": "PCB IT",
-      "role": {
-        "en": "Lead Systems & MES Specialist",
-        "my": "ဦးဆောင် စနစ်များနှင့် MES အထူးပြု",
-        "zh-TW": "資深系統與 MES 專案工程師"
-      },
-      "languages": [
-        "EN",
-        "MM",
-        "TW"
-      ],
-      "color": "#0b6bcb",
-      "avatar": "assets/icons/ting.png",
-      "mainSystems": [
-        "SHOE MES SYSTEM",
-        "SHOE MPS SYSTEM",
-        "Shoe Legacy report",
-        "IIS / tire meeting (GME)",
-        "Dashboard SHOES",
-        "Grafana (Shoes)",
-        "SHOE MES PRD"
-      ],
-      "backupSystems": [
-        "SOLE MPS SYSTEM",
-        "WMS",
-        "Sole Legacy report",
-        "QMgt",
-        "Dashboard SOLE",
-        "Dashboard QM",
-        "Grafana (SOLE)",
-        "Icutting SYSTEM"
+      "addedAt": "2026-11-25",
+      "backupBy": [
+        "harrylihhz",
+        "sawdayechan"
       ]
     },
     {
-      "id": "harrylihhz",
-      "nickname": "Henry",
-      "name": "Hein Htet Zaw",
-      "mobile": "+959 762112723",
-      "email": "heinhtetzaw@pouchen.com.mm",
-      "teams": "heinhtetzaw@pouchen.com",
-      "extension": "Ext: 2056",
-      "plant": "PCB IT",
-      "role": {
-        "en": "Sole MES & Integration Engineer",
-        "my": "Sole MES နှင့် စနစ်ချိတ်ဆက်မှု အင်ဂျင်နီယာ",
-        "zh-TW": "底部 MES 與系統整合工程師"
+      "id": "MES-SOLE-PRD",
+      "name": {
+        "en": "SOLE MES PRD",
+        "my": "SOLE MES PRD",
+        "zh-TW": "SOLE MES PRD"
       },
-      "languages": [
-        "EN",
-        "MM",
-        "TW"
+      "description": {
+        "en": "",
+        "my": "",
+        "zh-TW": ""
+      },
+      "url": "https://pmapcmsomesdcs.pouchen.com",
+      "category": "production",
+      "tags": [
+        "mes",
+        "sole",
+        "prd",
+        "b150"
       ],
-      "color": "#16a34a",
-      "avatar": "assets/icons/henry.png",
-      "mainSystems": [
-        "SOLE MES SYSTEM",
-        "SOLE MPS SYSTEM",
-        "Sole Legacy report",
-        "SERP",
-        "SD Legacy (FOB, Order, Shipping Mark)",
-        "First Sale",
-        "B2B",
-        "Dashboard SOLE",
-        "Grafana (SOLE)"
+      "status": "active",
+      "icon": "assets/icons/mes.png",
+      "handledBy": "harrylihhz",
+      "backupBy": [
+        "tinghah",
+        "sawdayechan"
       ],
-      "backupSystems": [
-        "SHOE MES SYSTEM",
-        "SHOE MPS SYSTEM",
-        "WMS",
-        "Shoe Legacy report",
-        "Dashboard SHOES",
-        "Grafana (Shoes)"
-      ]
+      "addedAt": "2026-11-26"
     },
     {
-      "id": "sawdayechan",
-      "nickname": "DD",
-      "name": "Saw D Aye Chan",
-      "mobile": "+959 789685963",
-      "email": "sawdayechan.sdac@pouchen.com.mm",
-      "teams": "sawdayechan.sdac@pouchen.com",
-      "extension": "Ext: 2007",
-      "plant": "PCB IT",
-      "role": {
-        "en": "WMS & Quality Systems Specialist",
-        "my": "ဂိုဒေါင်နှင့် အရည်အသွေးထိန်းစနစ် အထူးပြု",
-        "zh-TW": "倉儲物流與品管系統工程師"
+      "id": "MES-SHOE-QAS",
+      "name": {
+        "en": "SHOE MES QAS",
+        "my": "SHOE MES QAS",
+        "zh-TW": "SHOE MES QAS"
       },
-      "languages": [
-        "EN",
-        "MM",
-        "TW"
+      "description": {
+        "en": "",
+        "my": "",
+        "zh-TW": ""
+      },
+      "url": "https://stwpcmshoeap1-q.pouchen.com",
+      "category": "uat-test",
+      "tags": [
+        "mes",
+        "shoe",
+        "qas",
+        "b160"
       ],
-      "color": "#7c3aed",
-      "avatar": "assets/icons/dd.png",
-      "mainSystems": [
-        "WMS",
-        "QMgt",
-        "Dashboard QM"
+      "status": "active",
+      "icon": "assets/icons/mes.png",
+      "handledBy": "tinghah",
+      "backupBy": [
+        "harrylihhz",
+        "sawdayechan"
       ],
-      "backupSystems": [
-        "SHOE MES SYSTEM",
-        "SOLE MES SYSTEM",
-        "SHOE MPS SYSTEM",
-        "SERP"
-      ]
+      "addedAt": "2026-11-26"
     },
     {
-      "id": "lamyatoo",
-      "nickname": "La Myat",
-      "name": "La Myat Oo",
-      "email": "lamyatoo@pouchen.com.mm",
-      "teams": "lamyatoo037@gmail.com",
-      "mobile": "+959 751442167",
-      "extension": "Ext: 2006",
-      "plant": "OA IT Team",
-      "color": "#0b6bcb",
-      "avatar": "assets/icons/avatar.svg",
-      "languages": [
-        "EN",
-        "MM"
-      ],
-      "role": {
-        "en": "Systems & Support Specialist",
-        "my": "စနစ်နှင့် ပံ့ပိုးကူညီမှု အထူးပြု",
-        "zh-TW": "系統與技術支援專員"
+      "id": "MES-SOLE-QAS",
+      "name": {
+        "en": "SOLE MES QAS",
+        "my": "SOLE MES QAS",
+        "zh-TW": "SOLE MES QAS"
       },
-      "mainSystems": [],
-      "backupSystems": []
+      "description": {
+        "en": "",
+        "my": "",
+        "zh-TW": ""
+      },
+      "url": "https://stwpcmsoleap1-q.pouchen.com",
+      "category": "uat-test",
+      "tags": [
+        "mes",
+        "sole",
+        "qas",
+        "b160"
+      ],
+      "status": "active",
+      "icon": "assets/icons/mes.png",
+      "handledBy": "harrylihhz",
+      "backupBy": [
+        "tinghah",
+        "sawdayechan"
+      ],
+      "addedAt": "2026-11-26"
+    },
+    {
+      "id": "MPS-SHOE-PRD",
+      "name": {
+        "en": "SHOE MPS PRD",
+        "my": "SHOE MPS PRD",
+        "zh-TW": "SHOE MPS PRD"
+      },
+      "description": {
+        "en": "",
+        "my": "",
+        "zh-TW": ""
+      },
+      "url": "https://mpsmm.pouchen.com",
+      "category": "production",
+      "tags": [
+        "mps",
+        "shoe",
+        "sole",
+        "prd",
+        "b150",
+        "b160"
+      ],
+      "status": "active",
+      "icon": "assets/icons/prd_mps.png",
+      "handledBy": "tinghah",
+      "backupBy": [
+        "harrylihhz",
+        "sawdayechan"
+      ],
+      "addedAt": "2026-11-26"
+    },
+    {
+      "id": "MPS-SHOE-QAS",
+      "name": {
+        "en": "SHOE MPS QAS",
+        "my": "SHOE MPS QAS",
+        "zh-TW": "SHOE MPS QAS"
+      },
+      "description": {
+        "en": "",
+        "my": "",
+        "zh-TW": ""
+      },
+      "url": "https://pccmpsqasv2.pyv.com.vn",
+      "category": "uat-test",
+      "tags": [
+        "mps",
+        "shoe",
+        "sole",
+        "qas",
+        "b150",
+        "b160"
+      ],
+      "status": "active",
+      "icon": "assets/icons/qas_mps.png",
+      "handledBy": "tinghah",
+      "backupBy": [
+        "harrylihhz",
+        "sawdayechan"
+      ],
+      "addedAt": "2026-11-26"
     }
   ]
 }

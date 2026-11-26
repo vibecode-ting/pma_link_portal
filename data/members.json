@@ -1,6 +1,6 @@
 {
   "version": "1.1.0",
-  "updatedAt": "2026-11-26",
+  "updatedAt": "2026-11-26T07:20:26.047Z",
   "organization": "B150 ( PMA ) | PCB IT Team",
   "members": [
     {
@@ -11,7 +11,7 @@
       "email": "ting.hah@pouchen.com.mm",
       "teams": "ting.hah@pouchen.com",
       "extension": "Ext: 2093",
-      "plant": "PCB IT",
+      "plant": "BUIT - PCB Team",
       "role": {
         "en": "Lead Systems & MES Specialist",
         "my": "ဦးဆောင် စနစ်များနှင့် MES အထူးပြု",
@@ -19,30 +19,17 @@
       },
       "languages": [
         "EN",
-        "MM",
-        "TW"
+        "MM"
       ],
       "color": "#0b6bcb",
       "avatar": "assets/icons/ting.png",
       "mainSystems": [
-        "SHOE MES SYSTEM",
-        "SHOE MPS SYSTEM",
-        "Shoe Legacy report",
-        "IIS / tire meeting (GME)",
-        "Dashboard SHOES",
-        "Grafana (Shoes)",
-        "SHOE MES PRD"
+        "SHOE MES PRD",
+        "SHOE MES QAS",
+        "SHOE MPS PRD",
+        "SHOE MPS QAS"
       ],
-      "backupSystems": [
-        "SOLE MPS SYSTEM",
-        "WMS",
-        "Sole Legacy report",
-        "QMgt",
-        "Dashboard SOLE",
-        "Dashboard QM",
-        "Grafana (SOLE)",
-        "Icutting SYSTEM"
-      ]
+      "backupSystems": []
     },
     {
       "id": "harrylihhz",
@@ -52,7 +39,7 @@
       "email": "heinhtetzaw@pouchen.com.mm",
       "teams": "heinhtetzaw@pouchen.com",
       "extension": "Ext: 2056",
-      "plant": "PCB IT",
+      "plant": "BUIT - PCB Team",
       "role": {
         "en": "Sole MES & Integration Engineer",
         "my": "Sole MES နှင့် စနစ်ချိတ်ဆက်မှု အင်ဂျင်နီယာ",
@@ -60,30 +47,15 @@
       },
       "languages": [
         "EN",
-        "MM",
-        "TW"
+        "MM"
       ],
       "color": "#16a34a",
       "avatar": "assets/icons/henry.png",
       "mainSystems": [
-        "SOLE MES SYSTEM",
-        "SOLE MPS SYSTEM",
-        "Sole Legacy report",
-        "SERP",
-        "SD Legacy (FOB, Order, Shipping Mark)",
-        "First Sale",
-        "B2B",
-        "Dashboard SOLE",
-        "Grafana (SOLE)"
+        "SOLE MES PRD",
+        "SOLE MES QAS"
       ],
-      "backupSystems": [
-        "SHOE MES SYSTEM",
-        "SHOE MPS SYSTEM",
-        "WMS",
-        "Shoe Legacy report",
-        "Dashboard SHOES",
-        "Grafana (Shoes)"
-      ]
+      "backupSystems": []
     },
     {
       "id": "sawdayechan",
@@ -93,7 +65,7 @@
       "email": "sawdayechan.sdac@pouchen.com.mm",
       "teams": "sawdayechan.sdac@pouchen.com",
       "extension": "Ext: 2007",
-      "plant": "PCB IT",
+      "plant": "BUIT - PCB Team",
       "role": {
         "en": "WMS & Quality Systems Specialist",
         "my": "ဂိုဒေါင်နှင့် အရည်အသွေးထိန်းစနစ် အထူးပြု",
@@ -101,21 +73,14 @@
       },
       "languages": [
         "EN",
-        "MM",
-        "TW"
+        "MM"
       ],
       "color": "#7c3aed",
       "avatar": "assets/icons/dd.png",
-      "mainSystems": [
-        "WMS",
-        "QMgt",
-        "Dashboard QM"
-      ],
+      "mainSystems": [],
       "backupSystems": [
-        "SHOE MES SYSTEM",
-        "SOLE MES SYSTEM",
-        "SHOE MPS SYSTEM",
-        "SERP"
+        "SHOE MES PRD",
+        "SOLE MES PRD"
       ]
     },
     {
@@ -126,7 +91,30 @@
       "teams": "lamyatoo037@gmail.com",
       "mobile": "+959 751442167",
       "extension": "Ext: 2006",
-      "plant": "OA IT Team",
+      "plant": "OAIT - Planning Team",
+      "color": "#0b6bcb",
+      "avatar": "assets/icons/avatar.svg",
+      "languages": [
+        "EN",
+        "MM"
+      ],
+      "role": {
+        "en": "Systems & Support Specialist",
+        "my": "စနစ်နှင့် ပံ့ပိုးကူညီမှု အထူးပြု",
+        "zh-TW": "系統與技術支援專員"
+      },
+      "mainSystems": [],
+      "backupSystems": []
+    },
+    {
+      "id": "nyeinlwinoo",
+      "nickname": "Nyein",
+      "name": "Nyein Lwin Oo",
+      "email": "nyeinlwinoo@pouchen.com.mm",
+      "teams": "",
+      "mobile": "+959 123456789",
+      "extension": "Ext: 7755",
+      "plant": "ACIT - Infra Team",
       "color": "#0b6bcb",
       "avatar": "assets/icons/avatar.svg",
       "languages": [

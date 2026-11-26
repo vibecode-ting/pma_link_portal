@@ -120,11 +120,11 @@
       throw new Error('HTTP ' + res.status);
     }).catch(function (err) {
       if (err && err.message && err.message.indexOf('HTTP ') === 0) throw err;
-      // Fallback to no-cors simple POST if CORS preflight is blocked on origin (e.g. GitLab Pages)
+      // Fallback: no explicit Content-Type → text/plain;charset=UTF-8 (simple request, no preflight)
+      // This always reaches the server even from cross-origin GitLab Pages
       return sendWithTimeout(webhookUrl, {
         method: 'POST',
         mode: 'no-cors',
-        headers: { 'Content-Type': 'text/plain' },
         body: bodyStr
       });
     });

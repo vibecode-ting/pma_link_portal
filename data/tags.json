@@ -1,78 +1,6 @@
 {
   "tags": [
     {
-      "id": "all-factories",
-      "key": "tag.all-factories",
-      "label": {
-        "en": "All Factories",
-        "my": "စက်ရုံအားလုံး",
-        "zh-TW": "全廠區通用"
-      }
-    },
-    {
-      "id": "b150",
-      "key": "tag.b150",
-      "label": {
-        "en": "Factory B150",
-        "my": "စက်ရုံ B150",
-        "zh-TW": "B150 廠"
-      }
-    },
-    {
-      "id": "b160",
-      "key": "tag.b160",
-      "label": {
-        "en": "Factory B160",
-        "my": "စက်ရုံ B160",
-        "zh-TW": "B160 廠"
-      }
-    },
-    {
-      "id": "prd",
-      "key": "tag.prd",
-      "label": {
-        "en": "PRD (Production)",
-        "my": "PRD (ထုတ်လုပ်မှု)",
-        "zh-TW": "正式環境 (PRD)"
-      }
-    },
-    {
-      "id": "qas",
-      "key": "tag.qas",
-      "label": {
-        "en": "QAS (Testing)",
-        "my": "QAS (စမ်းသပ်မှု)",
-        "zh-TW": "測試環境 (QAS)"
-      }
-    },
-    {
-      "id": "dev",
-      "key": "tag.dev",
-      "label": {
-        "en": "DEV (Development)",
-        "my": "DEV (ဖွံ့ဖြိုးရေး)",
-        "zh-TW": "開發環境 (DEV)"
-      }
-    },
-    {
-      "id": "mobile",
-      "key": "tag.mobile",
-      "label": {
-        "en": "Mobile Friendly",
-        "my": "မိုဘိုင်းလ်",
-        "zh-TW": "支援行動裝置"
-      }
-    },
-    {
-      "id": "restricted",
-      "key": "tag.restricted",
-      "label": {
-        "en": "Restricted Access",
-        "my": "ကန့်သတ်ဝင်ရောက်ခွင့်",
-        "zh-TW": "權限控管"
-      }
-    },
-    {
       "id": "mes",
       "key": "tag.mes",
       "label": {
@@ -91,39 +19,66 @@
       }
     },
     {
-      "id": "pma",
-      "key": "tag.pma",
+      "id": "shoe",
+      "key": "tag.shoe",
       "label": {
-        "en": "PMA",
-        "my": "PMA",
-        "zh-TW": "PMA"
+        "en": "SHOE",
+        "my": "SHOE",
+        "zh-TW": "SHOE"
       }
     },
     {
-      "id": "it",
-      "key": "tag.it",
+      "id": "sole",
+      "key": "tag.sole",
       "label": {
-        "en": "IT",
-        "my": "IT",
-        "zh-TW": "IT"
+        "en": "SOLE",
+        "my": "SOLE",
+        "zh-TW": "SOLE"
       }
     },
     {
-      "id": "servers",
-      "key": "tag.servers",
+      "id": "prd",
+      "key": "tag.prd",
       "label": {
-        "en": "SERVERS",
-        "my": "SERVERS",
-        "zh-TW": "SERVERS"
+        "en": "PRD",
+        "my": "PRD",
+        "zh-TW": "PRD"
       }
     },
     {
-      "id": "other",
-      "key": "tag.other",
+      "id": "qas",
+      "key": "tag.qas",
       "label": {
-        "en": "OTHER",
-        "my": "OTHER",
-        "zh-TW": "OTHER"
+        "en": "QAS",
+        "my": "QAS",
+        "zh-TW": "QAS"
+      }
+    },
+    {
+      "id": "reportlegacy",
+      "key": "tag.reportlegacy",
+      "label": {
+        "en": "REPORT LEGACY",
+        "my": "REPORT LEGACY",
+        "zh-TW": "REPORT LEGACY"
+      }
+    },
+    {
+      "id": "b150",
+      "key": "tag.b150",
+      "label": {
+        "en": "B150",
+        "my": "B150",
+        "zh-TW": "B150"
+      }
+    },
+    {
+      "id": "b160",
+      "key": "tag.b160",
+      "label": {
+        "en": "B160",
+        "my": "B160",
+        "zh-TW": "B160"
       }
     }
   ]

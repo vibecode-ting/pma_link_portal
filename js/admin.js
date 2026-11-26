@@ -15,6 +15,9 @@
 
   function postWebhook(url, payload) {
     var bodyStr = JSON.stringify(payload);
+    // Try CORS JSON first (works on localhost). On network/CORS error, fall back
+    // to a no-cors simple POST (no Content-Type header = browser default text/plain;charset=UTF-8
+    // which satisfies CORS simple-request rules — no preflight, always reaches the server).
     return fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -26,10 +29,11 @@
       throw new Error('HTTP ' + res.status);
     }).catch(function (err) {
       if (err && err.message && err.message.indexOf('HTTP ') === 0) throw err;
+      // No explicit Content-Type → browser sends text/plain;charset=UTF-8 by default
+      // = simple CORS request = no OPTIONS preflight = always goes through
       return fetch(url, {
         method: 'POST',
         mode: 'no-cors',
-        headers: { 'Content-Type': 'text/plain' },
         body: bodyStr
       }).then(function () {
         return { mode: 'no-cors', status: 0 };
