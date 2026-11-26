@@ -37,11 +37,23 @@
     if (userModifiedSelection && !force) return;
     var rawSystems = window.POUCHEN_SYSTEMS || [];
     var categories = window.POUCHEN_CATEGORIES || [];
+
+    function isItCat(catId, catObj) {
+      if (!catId) return false;
+      var cid = String(catId).toLowerCase().trim();
+      if (cid === 'it' || cid === 'it-team' || cid === 'it systems') return true;
+      if (catObj && catObj.label) {
+        var lbl = (catObj.label.en || catObj.label || '').toString().toLowerCase().trim();
+        if (lbl === 'it' || lbl === 'it team' || lbl === 'it systems') return true;
+      }
+      return false;
+    }
+
     categories.forEach(function (c) {
-      if (c.id && c.id !== 'all') selectedCategories.add(c.id);
+      if (c.id && c.id !== 'all' && !isItCat(c.id, c)) selectedCategories.add(c.id);
     });
     rawSystems.forEach(function (s) {
-      if (s.category && s.category !== 'all') selectedCategories.add(s.category);
+      if (s.category && s.category !== 'all' && !isItCat(s.category)) selectedCategories.add(s.category);
     });
   }
 

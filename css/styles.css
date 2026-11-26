@@ -4845,3 +4845,254 @@ tr.row-drag-over {
   0%, 100% { outline-color: #0284c7; }
   50% { outline-color: transparent; }
 }
+
+
+/* ==========================================================================
+   USER CUSTOMIZATIONS: 2px Borders, Hover Alignment, Clear Filter & Bookmarks SOP
+   ========================================================================== */
+
+/* 1. Gallery Grid View: 2px black border in light theme, 2px gold border in dark theme */
+.card-grid .system-card {
+  border: 2px solid #000000 !important;
+}
+
+[data-theme="dark"] .card-grid .system-card {
+  border: 2px solid #d4af37 !important;
+}
+
+.card-grid .system-card:hover {
+  border-color: #0b6bcb !important;
+}
+
+[data-theme="dark"] .card-grid .system-card:hover {
+  border-color: #ffd700 !important;
+}
+
+/* 2. Hover Info Table: Key-value aligned with colon centered */
+.hover-info-table {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  margin-top: 6px;
+  padding: 8px 10px;
+  background: rgba(10, 16, 28, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: var(--radius-sm);
+  backdrop-filter: blur(8px);
+  font-size: 0.74rem;
+  line-height: 1.35;
+  box-sizing: border-box;
+}
+
+.hover-info-row {
+  display: grid;
+  grid-template-columns: 115px 14px 1fr;
+  align-items: flex-start;
+  text-align: left;
+}
+
+.hover-info-key {
+  text-align: right;
+  font-weight: 700;
+  color: #ffd700;
+  white-space: nowrap;
+}
+
+.hover-info-colon {
+  text-align: center;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.hover-info-val {
+  text-align: left;
+  color: #ffffff;
+  word-break: break-word;
+}
+
+.hov-main-line {
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.hov-main-line a {
+  color: #70b8ff;
+  text-decoration: underline;
+}
+
+.hov-email-line {
+  font-size: 0.68rem;
+  opacity: 0.9;
+  word-break: break-all;
+  color: #d8e5ff;
+  margin-top: 2px;
+}
+
+.hov-backup-val {
+  color: #e0e0e0;
+}
+
+/* 3. Filter Category Wrap & Clear Filter Button */
+.filter-category-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 215px;
+}
+
+.btn-clear-cat-filter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 16px;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  background: linear-gradient(135deg, #7c3a3a 0%, #5a4848 100%);
+  color: #ffffff;
+  border: 1.5px solid #994d4d;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  transition: all var(--transition-fast);
+}
+
+.btn-clear-cat-filter:hover {
+  background: linear-gradient(135deg, #993d3d 0%, #6d4f4f 100%);
+  border-color: #ba5757;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(153, 77, 77, 0.25);
+}
+
+[data-theme="dark"] .btn-clear-cat-filter {
+  background: linear-gradient(135deg, #5c2828 0%, #423636 100%);
+  border-color: #7d3838;
+  color: #ffcccc;
+}
+
+[data-theme="dark"] .btn-clear-cat-filter:hover {
+  background: linear-gradient(135deg, #752f2f 0%, #524040 100%);
+  border-color: #9c4545;
+  color: #ffffff;
+}
+
+/* 4. Team Member Cards: Width, Team Name & Completed Email */
+.team-card-left {
+  width: 290px !important;
+  min-width: 290px !important;
+}
+
+.member-team-name {
+  font-size: 1.18rem !important;
+  font-weight: 800 !important;
+  color: var(--text) !important;
+  background: transparent !important;
+  border: none !important;
+  padding: 2px 6px !important;
+  text-align: center !important;
+  width: 100% !important;
+  line-height: 1.3 !important;
+  box-shadow: none !important;
+  margin-bottom: 4px !important;
+}
+
+.left-contact-link.email-link,
+.left-contact-link.teams-link {
+  white-space: normal !important;
+  word-break: break-all !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  font-size: 0.74rem !important;
+  line-height: 1.25 !important;
+}
+
+/* 5. Bookmarks Guide SOP: 3 Steps Side by Side & Mini Photo Frame with 3px frame */
+.bm-guide-steps {
+  display: grid !important;
+  grid-template-columns: repeat(3, 1fr) !important;
+  gap: 16px !important;
+}
+
+@media (max-width: 900px) {
+  .bm-guide-steps {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+.bm-guide-step-card {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  text-align: center !important;
+  padding: 18px 14px !important;
+  height: 100% !important;
+}
+
+.bm-step-content {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  width: 100% !important;
+  flex: 1 !important;
+}
+
+.bm-step-content h3 {
+  font-size: 0.92rem !important;
+  line-height: 1.4 !important;
+  margin-bottom: 8px !important;
+}
+
+.bm-screenshot-wrap {
+  width: 220px !important;
+  height: 150px !important;
+  min-height: 150px !important;
+  max-width: 220px !important;
+  margin: 14px auto 0 auto !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: var(--surface) !important;
+  border: 3px solid var(--accent) !important; /* 3px frame! */
+  border-radius: var(--radius-md) !important;
+  overflow: hidden !important;
+  cursor: zoom-in !important;
+  position: relative !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
+  transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s !important;
+}
+
+.bm-screenshot-wrap:hover {
+  transform: scale(1.05) !important;
+  border-color: #ffd700 !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3) !important;
+}
+
+.bm-step-screenshot {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  display: block !important;
+}
+
+/* 6. Team Panel Bar: Clean top action bar for Team page */
+.team-panel-bar {
+  margin-bottom: var(--space-4);
+}
+
+.team-panel-bar .team-banner-sub-bar {
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  color: var(--text) !important;
+  border-radius: var(--radius-lg) !important;
+  box-shadow: var(--shadow-1) !important;
+  padding: 8px 14px !important;
+}
+
+[data-theme="dark"] .team-panel-bar .team-banner-sub-bar {
+  background: var(--surface-alt) !important;
+  border-color: var(--border) !important;
+}

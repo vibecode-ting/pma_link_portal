@@ -283,6 +283,7 @@
         '  <td><small>' + escapeHtml((sys.tags || []).join(', ')) + '</small></td>' +
         '  <td class="admin-actions-cell">' +
         '    <button type="button" class="btn-sm btn-edit-sys" data-id="' + sys.id + '">Edit</button>' +
+        '    <button type="button" class="btn-sm btn-secondary btn-clone-sys" data-id="' + sys.id + '" title="Clone this system">Clone</button>' +
         '    <button type="button" class="btn-sm btn-danger btn-del-sys" data-id="' + sys.id + '">Delete</button>' +
         '  </td>' +
         '</tr>';
@@ -314,6 +315,40 @@
         var id = this.getAttribute('data-id');
         var sys = (window.POUCHEN_SYSTEMS || []).find(function (s) { return s.id === id; });
         if (sys) openSystemForm(sys);
+      });
+    });
+
+    container.querySelectorAll('.btn-clone-sys').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = this.getAttribute('data-id');
+        var sys = (window.POUCHEN_SYSTEMS || []).find(function (s) { return s.id === id; });
+        if (!sys) return;
+
+        var existingIds = (window.POUCHEN_SYSTEMS || []).map(function (s) { return s.id; });
+        var baseSlug = sys.id + '-copy';
+        var newId = baseSlug;
+        var idx = 2;
+        while (existingIds.indexOf(newId) !== -1) {
+          newId = baseSlug + '-' + idx;
+          idx++;
+        }
+
+        var clone = JSON.parse(JSON.stringify(sys));
+        clone.id = newId;
+        if (clone.name) {
+          if (typeof clone.name === 'string') {
+            clone.name = clone.name + ' (Copy)';
+          } else {
+            clone.name.en = (clone.name.en || clone.id) + ' (Copy)';
+            if (clone.name.my) clone.name.my = clone.name.my + ' (Copy)';
+            if (clone.name['zh-TW']) clone.name['zh-TW'] = clone.name['zh-TW'] + ' (Copy)';
+          }
+        }
+        clone.addedAt = new Date().toISOString().split('T')[0];
+
+        window.POUCHEN_DATA_MANAGER.addSystem(clone);
+        renderSystemsTab(container);
+        openSystemForm(clone);
       });
     });
 

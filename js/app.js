@@ -7,6 +7,12 @@
   'use strict';
 
   var activeCategory = 'all';
+  function getDefaultCategory() {
+    var categories = window.POUCHEN_CATEGORIES || [];
+    var firstCat = categories.find(function (c) { return c.id && c.id !== 'all'; });
+    return firstCat ? firstCat.id : 'all';
+  }
+
   var activeTags = new Set();
   var searchQuery = '';
   var currentDensity = 'l'; // Default L (4 cards)
@@ -481,18 +487,48 @@
           });
           gridHtml += '    </div>';
         }
-        if (handler) {
-          gridHtml += '    <div class="hover-contact-block">';
-          gridHtml += '      <div class="hover-contact-row"><span class="hcr-label">System IT</span><a href="#/team?member=' + encodeURIComponent(handler.id) + '" class="hcr-val hcr-link" onclick="event.stopPropagation();">' + escapeHtml(handler.name || handler.nickname || '') + '</a></div>';
-          if (handler.extension) gridHtml += '      <div class="hover-contact-row"><span class="hcr-label">Ext</span><span class="hcr-val">' + escapeHtml(handler.extension.replace('Ext. ','').replace('Ext: ','')) + '</span></div>';
-          if (handler.mobile) gridHtml += '      <div class="hover-contact-row"><span class="hcr-label">Phone</span><span class="hcr-val">' + escapeHtml(handler.mobile) + '</span></div>';
-          if (handler.email) gridHtml += '      <div class="hover-contact-row"><span class="hcr-label">Email</span><a href="mailto:' + escapeHtml(handler.email) + '" class="hcr-val hcr-link" onclick="event.stopPropagation();">' + escapeHtml(handler.email) + '</a></div>';
-          var teamsAddr = handler.teams || handler.teamsEmail || '';
-          if (teamsAddr) gridHtml += '      <div class="hover-contact-row"><span class="hcr-label">Teams</span><a href="https://teams.microsoft.com/l/chat/0/0?users=' + encodeURIComponent(teamsAddr) + '" target="_blank" class="hcr-val hcr-link" onclick="event.stopPropagation();">' + escapeHtml(teamsAddr) + '</a></div>';
-          gridHtml += '    </div>';
-        } else {
-          gridHtml += '    <div class="hover-contact-block hover-no-handler"><span>No IT handler assigned</span></div>';
+        // Build Main Handler Info
+        var hName = handler ? (handler.name || handler.nickname || 'Unassigned') : 'Unassigned';
+        var hExt = handler && handler.extension ? handler.extension.replace('Ext. ', '').replace('Ext: ', '').trim() : '—';
+        var hEmail = handler && handler.email ? handler.email.trim() : '—';
+        var hTeams = handler && (handler.teams || handler.teamsEmail) ? (handler.teams || handler.teamsEmail).trim() : hEmail;
+        var hId = handler ? handler.id : '';
+
+        // Build Backup Handlers Info (from sys.backupBy)
+        var backupItems = [];
+        if (sys.backupBy && Array.isArray(sys.backupBy)) {
+          sys.backupBy.forEach(function (bId) {
+            var bm = teamList.find(function (m) { return m.id === bId; });
+            if (bm) {
+              var bmName = bm.name || bm.nickname || bId;
+              var bmExt = bm.extension ? bm.extension.replace('Ext. ', '').replace('Ext: ', '').trim() : '';
+              backupItems.push(escapeHtml(bmName) + (bmExt ? ' (Ext: ' + escapeHtml(bmExt) + ')' : ''));
+            } else if (bId) {
+              backupItems.push(escapeHtml(bId));
+            }
+          });
         }
+        var backupDisplay = backupItems.length > 0 ? backupItems.join(', ') : '— None —';
+
+        gridHtml += '    <div class="hover-info-table">';
+        gridHtml += '      <div class="hover-info-row">';
+        gridHtml += '        <span class="hover-info-key">SYSTEM IT</span>';
+        gridHtml += '        <span class="hover-info-colon">:</span>';
+        gridHtml += '        <div class="hover-info-val">';
+        if (hId) {
+          gridHtml += '          <div class="hov-main-line"><a href="#/team?member=' + encodeURIComponent(hId) + '" class="hcr-link" onclick="event.stopPropagation();">' + escapeHtml(hName) + '</a> , Ext : ' + escapeHtml(hExt) + '</div>';
+        } else {
+          gridHtml += '          <div class="hov-main-line">' + escapeHtml(hName) + ' , Ext : ' + escapeHtml(hExt) + '</div>';
+        }
+        gridHtml += '          <div class="hov-email-line">' + escapeHtml(hEmail) + ' , ' + escapeHtml(hTeams) + '</div>';
+        gridHtml += '        </div>';
+        gridHtml += '      </div>';
+        gridHtml += '      <div class="hover-info-row">';
+        gridHtml += '        <span class="hover-info-key">Backup Support IT</span>';
+        gridHtml += '        <span class="hover-info-colon">:</span>';
+        gridHtml += '        <div class="hover-info-val hov-backup-val">' + backupDisplay + '</div>';
+        gridHtml += '      </div>';
+        gridHtml += '    </div>';
         gridHtml += '  </div>';
 
         gridHtml += '</article>';
@@ -821,7 +857,12 @@
   function readUrlState() {
     var rawHash = window.location.hash || '#/gallery';
     var qIndex = rawHash.indexOf('?');
-    if (qIndex === -1) return;
+    if (qIndex === -1) {
+      if (activeCategory === 'all' || !activeCategory) {
+        activeCategory = getDefaultCategory();
+      }
+      return;
+    }
 
     var queryString = rawHash.slice(qIndex + 1);
     var searchParams = new URLSearchParams(queryString);
@@ -1191,10 +1232,7 @@
         });
       }
 
-      // Skip member card entirely if no systems assigned at all
-      if (mainSys.length === 0 && backupSys.length === 0) {
-        return; // don't render card for members with no assigned systems
-      }
+      // Display all members regardless of assigned systems count
 
       function buildSysChipHtml(sysName) {
         var foundSys = allSystems.find(function (s) {
@@ -1259,7 +1297,8 @@
 
       // LEFT COLUMN: Plant Value above photo (centered) + Square Photo Frame + Full Name under photo + Direct Contact Links
       html += '  <div class="team-card-left" style="background: linear-gradient(180deg, ' + colorTint + ' 0%, var(--surface-alt) 100%);">';
-      html += '    <div class="member-plant-badge" title="Factory Plant: ' + escapeHtml(fullPlant) + '">🏭 ' + escapeHtml(fullPlant) + '</div>';
+      var teamNameVal = member.team || member.plant || 'PCB Team';
+      html += '    <div class="member-team-name" title="' + escapeHtml(teamNameVal) + '">' + escapeHtml(teamNameVal) + '</div>';
       html += '    <div class="member-avatar-box square-frame" data-avatar="' + escapeHtml(avatarSrc) + '" data-name="' + escapeHtml(nickname) + '" data-sub="' + escapeHtml(rawName + ' (' + member.id + ')') + '" title="Click to view full photo">';
       html += '      <img src="' + escapeHtml(avatarSrc) + '" alt="' + escapeHtml(nickname) + '" class="member-avatar-img square-img" onerror="this.src=\'assets/icons/it.png\'">';
       html += '      <div class="avatar-zoom-badge">🔍</div>';
@@ -1312,12 +1351,7 @@
       html += '      </div>';
       html += '      <div class="team-top-right-bar">';
       html += '        <div class="member-flags-strip" title="Spoken Languages">' + flagsHtml + '</div>';
-      html += '        <button type="button" class="btn-download-card" data-member-id="' + escapeHtml(member.id) + '" title="Download Contact Card (' + escapeHtml(cardFileName) + ')" aria-label="Download Contact Card">';
-      html += '          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
-      html += '            <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>';
-      html += '            <line x1="12" y1="9" x2="12" y2="15"/><polyline points="9 12 12 15 15 12"/>';
-      html += '          </svg>';
-      html += '        </button>';
+      html += '        ';
       html += '      </div>';
       html += '    </div>';
 
@@ -1364,13 +1398,7 @@
     });
 
     // Download contact card buttons
-    teamGridEl.querySelectorAll('.btn-download-card').forEach(function (btn) {
-      btn.addEventListener('click', function (e) {
-        e.stopPropagation();
-        var memId = this.getAttribute('data-member-id');
-        if (memId) downloadMemberContactCard(memId);
-      });
-    });
+    // Download card feature removed
   }
 
   /* Member Contact Card Image Downloader (Canvas 2D, Retina 2x) */
@@ -1986,6 +2014,7 @@
         window.location.hash = '#/gallery';
       }
       readUrlState();
+      if (activeCategory === 'all' || !activeCategory) { activeCategory = getDefaultCategory(); }
       syncHeaderMeta();
       renderCategoryDropdown();
       renderTagTabs();

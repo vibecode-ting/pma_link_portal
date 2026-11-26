@@ -107,6 +107,7 @@
       <div class="gallery-filter-bar">
         <div class="filter-category-wrap">
           <select id="categorySelect" class="filter-category-select" aria-label="Filter by Category"></select>
+          <button type="button" id="btnClearCatFilter" class="btn-clear-cat-filter" title="Clear Filter (Show All Categories)">✕ Clear Filter</button>
         </div>
         <div class="gallery-tags-strip">
           <div class="tags-tabs" id="tagChips" role="group" aria-label="Filter by tag"></div>
@@ -319,18 +320,7 @@
     <!-- ============ IT TEAM VIEW ============ -->
     <section class="view" id="view-team" data-view="team" hidden>
       <!-- Prominent Meet Our Team Banner with Integrated Sub-Header Action Panel -->
-      <div class="team-hero-banner">
-        <div class="team-banner-header">
-          <div class="team-banner-info">
-            <div class="team-title-row">
-              <h1 class="team-banner-title" data-i18n="team.meetBanner">Meet Our Team</h1>
-              <p class="team-banner-sub" data-i18n="team.meetSub">Direct technical contacts, system ownership, and factory support directory</p>
-            </div>
-          </div>
-          <img src="assets/LOGO.png" alt="Pouchen Myanmar Adidas" class="team-banner-logo">
-        </div>
-
-        <!-- Docked Sub-Header Action Panel at bottom of blue banner with shape & contrast for light/dark themes -->
+      <div class="team-panel-bar">
         <div class="team-banner-sub-bar">
           <div class="team-count-indicator">
             <span class="count-dot"></span>
@@ -354,9 +344,7 @@
                 <span data-i18n="team.clickMode.gallery">View in Gallery</span>
               </button>
             </div>
-          </div>
-        </div>
-      </div>
+                </div>
 
       <!-- Responsive Two-Column Enterprise Grid -->
       <div class="ocp-team-grid" id="teamGrid">
