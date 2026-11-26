@@ -428,7 +428,6 @@
         // QAS Badge: top-left & bottom-right if tagged with QAS
         var isQas = (sys.tags || []).some(function (t) { return (t || '').toLowerCase() === 'qas'; });
         if (isQas) {
-          gridHtml += '  <span class="card-qas-badge qas-top-left" title="Quality Assurance System">QAS</span>';
           gridHtml += '  <span class="card-qas-badge qas-bottom-right" title="Quality Assurance System">QAS</span>';
         }
 
