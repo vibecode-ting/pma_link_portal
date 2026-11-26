@@ -144,45 +144,22 @@
   }
 
   function resetToDefaults() {
+    // Clear ALL customizations — wipe localStorage and set empty catalog
     try {
       localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem(WEBHOOK_STORAGE_KEY);
     } catch (e) {}
 
-    return Promise.all([
-      fetch('data/systems.json'),
-      fetch('data/categories.json'),
-      fetch('data/tags.json'),
-      fetch('data/meta.json')
-    ])
-      .then(function (responses) {
-        return Promise.all(responses.map(function (r) { return r.json(); }));
-      })
-      .then(function (jsons) {
-        var sysData = jsons[0];
-        var catData = jsons[1];
-        var tagData = jsons[2];
-        var metaData = jsons[3];
-        catalogData = {
-          version: metaData.version,
-          updatedAt: metaData.updatedAt,
-          webhookUrl: metaData.webhookUrl,
-          contactEmail: metaData.contactEmail,
-          categories: catData.categories,
-          tags: tagData.tags,
-          systems: sysData.systems,
-          team: []
-        };
-        return fetch('data/members.json')
-          .then(function (r) { return r.json(); })
-          .then(function (m) { catalogData.team = m.members || []; })
-          .catch(function () {});
-      })
-      .then(function () {
-        syncGlobals();
-        window.dispatchEvent(new CustomEvent('pouchen:datachange', { detail: catalogData }));
-        return catalogData;
-      });
+    catalogData = {
+      version: DEFAULT_DATA.version,
+      categories: [{ id: 'all', key: 'category.all' }],
+      tags: [],
+      systems: [],
+      team: []
+    };
+    syncGlobals();
+    window.dispatchEvent(new CustomEvent('pouchen:datachange', { detail: catalogData }));
+    return Promise.resolve(catalogData);
   }
 
   // Bidirectional Synchronization Helpers

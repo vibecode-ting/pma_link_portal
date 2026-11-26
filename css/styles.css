@@ -829,11 +829,12 @@ button, input, select, textarea {
 .tag-tab {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
   background: var(--surface-alt);
   border: 1px solid var(--border);
-  border-radius: var(--radius-full);
-  padding: 4px 12px;
+  border-radius: 6px;
+  padding: 5px 14px;
   font-size: 0.76rem;
   font-weight: 700;
   color: var(--text-muted);
@@ -841,6 +842,7 @@ button, input, select, textarea {
   transition: all var(--transition-fast);
   white-space: nowrap;
   user-select: none;
+  text-align: center;
 }
 
 .tag-tab .tag-icon {
@@ -1276,6 +1278,7 @@ button, input, select, textarea {
   border-radius: var(--radius-lg);
   z-index: 10;
   text-align: left;
+  overflow-y: auto;
 }
 
 [data-theme="light"] .card-hover-overlay {
@@ -1291,11 +1294,20 @@ button, input, select, textarea {
 
 .hover-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
+  gap: 6px;
   border-bottom: 1px solid var(--border);
   padding-bottom: 8px;
   margin-bottom: 8px;
+}
+
+.hover-sys-name {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--text);
+  flex: 1;
+  line-height: 1.3;
 }
 
 .hover-category {
@@ -1304,6 +1316,25 @@ button, input, select, textarea {
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--accent);
+}
+
+.hover-tags-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.hover-tag-pill {
+  display: inline-block;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 2px 7px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  letter-spacing: 0.03em;
 }
 
 .hover-desc {
@@ -1319,13 +1350,11 @@ button, input, select, textarea {
 [data-theme="dark"] .hover-desc { color: #c8d0da; }
 
 .hover-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-top: 1px solid var(--border);
-  padding-top: 8px;
-  margin-top: 8px;
-  font-size: 0.74rem;
+  display: none;
+}
+
+.hover-hint {
+  display: none;
 }
 
 .hover-support-link {
@@ -4213,17 +4242,61 @@ button, input, select, textarea {
   gap: 10px;
 }
 
+.bm-export-btn-wrap {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 16px;
+}
+
+.bm-guide-open-btn {
+  padding: 12px 20px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 2px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+.bm-guide-open-btn:hover {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+}
+
+.bm-loading-row {
+  padding: 32px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+.bm-loading-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
 .bm-guide-title {
-  font-size: 1.15rem;
+  font-size: 1.4rem;
   font-weight: 700;
-  margin: 0 0 16px 0;
+  margin: 0 0 20px 0;
   color: var(--text);
 }
 
 .bm-guide-steps {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
+  grid-template-columns: 1fr;
+  gap: 20px;
 }
 
 @media (max-width: 900px) {
@@ -4236,9 +4309,9 @@ button, input, select, textarea {
   background: var(--surface-alt);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 16px;
+  padding: 24px;
   display: flex;
-  gap: 14px;
+  gap: 18px;
   align-items: flex-start;
 }
 
@@ -4248,9 +4321,9 @@ button, input, select, textarea {
 }
 
 .bm-step-number {
-  width: 32px;
-  height: 32px;
-  min-width: 32px;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
   border-radius: 50%;
   background: var(--accent);
   color: #ffffff;
@@ -4258,56 +4331,58 @@ button, input, select, textarea {
   align-items: center;
   justify-content: center;
   font-weight: 800;
-  font-size: 0.95rem;
+  font-size: 1.1rem;
 }
 
 .bm-step-content h3 {
-  font-size: 0.88rem;
+  font-size: 1.05rem;
   font-weight: 700;
-  margin: 0 0 4px 0;
+  margin: 0 0 6px 0;
   color: var(--text);
   line-height: 1.4;
 }
 
 .bm-step-content p {
-  font-size: 0.78rem;
+  font-size: 0.9rem;
   color: var(--text-muted);
   margin: 0;
-  line-height: 1.4;
+  line-height: 1.5;
 }
 
 /* ===================== Pin / Favorites & Drag-Drop ===================== */
-/* Without hover: small pinned icon instead of stars */
+/* Pinned: gold star always visible at TOP-RIGHT corner */
 .card-pinned-indicator {
   position: absolute;
-  top: 5px;
-  left: 6px;
-  font-size: 0.75rem;
+  top: 6px;
+  right: 8px;
+  font-size: 1.1rem;
   z-index: 4;
   line-height: 1;
   pointer-events: none;
-  opacity: 0.85;
+  opacity: 1;
+  filter: drop-shadow(0 1px 3px rgba(0,0,0,0.5));
   transition: opacity 0.15s ease;
 }
 .system-card:hover .card-pinned-indicator {
   opacity: 0;
 }
 
-/* Mouse hover: Pin/Star area at TOP CENTER - High z-index & Bigger Icon */
+/* Pin button: TOP-RIGHT corner, appears on hover */
 .card-pin-btn {
   position: absolute;
-  top: 8px;
-  left: 50%;
-  transform: translateX(-50%) translateY(-4px);
-  padding: 4px 14px;
-  min-width: 44px;
-  height: 38px;
+  top: 6px;
+  right: 8px;
+  left: auto;
+  transform: translateY(-4px);
+  padding: 3px 10px;
+  min-width: 36px;
+  height: 32px;
   border-radius: var(--radius-full);
   background: var(--surface);
   border: 2px solid var(--border);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
   cursor: pointer;
-  font-size: 1.35rem;
+  font-size: 1.15rem;
   z-index: 30;
   opacity: 0;
   visibility: hidden;
@@ -4320,12 +4395,12 @@ button, input, select, textarea {
 .system-card:hover .card-pin-btn {
   opacity: 1;
   visibility: visible;
-  transform: translateX(-50%) translateY(0);
+  transform: translateY(0);
 }
 .card-pin-btn:hover {
   background: var(--surface-alt);
   border-color: var(--accent);
-  transform: translateX(-50%) scale(1.15);
+  transform: scale(1.12);
 }
 .card-pin-btn.pinned {
   color: #f59e0b;
@@ -4418,10 +4493,11 @@ tr.row-drag-over {
   gap: 8px;
 }
 .bm-screenshot-wrap {
-  margin: 12px auto 0 auto;
+  margin: 16px auto 0 auto;
   width: 100%;
-  max-width: 440px;
-  height: 220px;
+  max-width: 860px;
+  height: auto;
+  min-height: 280px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -4440,9 +4516,8 @@ tr.row-drag-over {
 }
 .bm-step-screenshot {
   max-width: 100%;
-  max-height: 100%;
-  width: auto;
   height: auto;
+  width: 100%;
   object-fit: contain;
   margin: auto;
   display: block;
@@ -4486,7 +4561,8 @@ tr.row-drag-over {
   margin: 0;
 }
 .bm-result-screenshot-wrap {
-  height: 320px;
+  height: auto;
+  min-height: 300px;
   max-width: 860px;
   margin: 14px auto 0 auto;
 }

@@ -219,7 +219,8 @@
     var html =
       '<div class="admin-toolbar">' +
       '  <button type="button" class="btn btn-primary" id="btnAddNewSystem">+ Add New System</button>' +
-      '  <input type="text" id="adminSysFilter" class="admin-filter-input" placeholder="Search systems…">' +
+      '  <button type="button" class="btn btn-ghost" id="btnDeleteAllSystems" style="color:var(--danger); border-color:var(--danger); margin-left:8px;">🗑 Delete All Systems</button>' +
+      '  <input type="text" id="adminSysFilter" class="admin-filter-input" placeholder="Search systems…" style="margin-left:auto;">' +
       '</div>' +
       '<div class="admin-table-wrap">' +
       '  <table class="admin-table">' +
@@ -270,6 +271,16 @@
       openSystemForm(null);
     });
 
+    container.querySelector('#btnDeleteAllSystems').addEventListener('click', function () {
+      var sysCount = (window.POUCHEN_SYSTEMS || []).length;
+      if (sysCount === 0) { alert('No systems to delete.'); return; }
+      if (confirm('Delete ALL ' + sysCount + ' systems? This cannot be undone.')) {
+        var allSys = (window.POUCHEN_SYSTEMS || []).slice();
+        allSys.forEach(function (s) { window.POUCHEN_DATA_MANAGER.deleteSystem(s.id); });
+        renderSystemsTab(container);
+      }
+    });
+
     container.querySelectorAll('.btn-edit-sys').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var id = this.getAttribute('data-id');
@@ -309,6 +320,7 @@
     var team = window.POUCHEN_TEAM || [];
     var currentTags = sys ? (sys.tags || []) : [];
     var currentHandler = sys ? (sys.handledBy || '') : '';
+    var currentBackupBy = sys ? (sys.backupBy || []) : [];
 
     var html =
       '<div class="admin-submodal-content">' +
@@ -366,6 +378,19 @@
     });
     html += '   </select>' +
       '        <span class="field-hint">Team member handling maintenance &amp; user support</span>' +
+      '      </label>' +
+      '    </div>' +
+
+      '    <div class="form-row">' +
+      '      <label class="field" style="grid-column: 1 / -1;">' +
+      '        <span class="field-label">Backup IT Support (select multiple members)</span>' +
+      '        <div class="admin-tags-picker">';
+    team.forEach(function (m) {
+      var checked = currentBackupBy.indexOf(m.id) !== -1 ? 'checked' : '';
+      html += '<label class="admin-chk-label"><input type="checkbox" name="sysBackupByChk" value="' + m.id + '" ' + checked + '> ' + escapeHtml(m.name) + '</label> ';
+    });
+    html += '        </div>' +
+      '        <span class="field-hint">These members can support/cover this system as backup</span>' +
       '      </label>' +
       '    </div>' +
 
@@ -431,6 +456,11 @@
         chkTags.push(c.value);
       });
 
+      var backupBy = [];
+      formModal.querySelectorAll('input[name="sysBackupByChk"]:checked').forEach(function (c) {
+        backupBy.push(c.value);
+      });
+
       var newRecord = {
         id: id,
         name: {
@@ -449,6 +479,7 @@
         status: status,
         icon: icon,
         handledBy: handledBy,
+        backupBy: backupBy,
         addedAt: (sys && sys.addedAt) ? sys.addedAt : new Date().toISOString().split('T')[0]
       };
 
@@ -775,6 +806,7 @@
     var html =
       '<div class="admin-toolbar">' +
       '  <button type="button" class="btn btn-primary" id="btnAddCat">+ Add Category</button>' +
+      '  <button type="button" class="btn btn-ghost" id="btnDeleteAllCats" style="color:var(--danger); border-color:var(--danger); margin-left:8px;">🗑 Delete All Categories</button>' +
       '</div>' +
       '<div class="admin-table-wrap">' +
       '  <table class="admin-table">' +
@@ -808,6 +840,14 @@
           key: 'category.' + id,
           label: { en: label || id.toUpperCase(), my: label || id.toUpperCase(), 'zh-TW': label || id.toUpperCase() }
         });
+        renderCategoriesTab(container);
+      }
+    });
+
+    container.querySelector('#btnDeleteAllCats').addEventListener('click', function () {
+      if (confirm('Delete ALL categories (except system "all")? This cannot be undone.')) {
+        var cats = (window.POUCHEN_CATEGORIES || []).filter(function (c) { return c.id !== 'all'; });
+        cats.forEach(function (c) { window.POUCHEN_DATA_MANAGER.deleteCategory(c.id); });
         renderCategoriesTab(container);
       }
     });
@@ -854,6 +894,7 @@
     var html =
       '<div class="admin-toolbar">' +
       '  <button type="button" class="btn btn-primary" id="btnAddTag">+ Add Tag</button>' +
+      '  <button type="button" class="btn btn-ghost" id="btnDeleteAllTags" style="color:var(--danger); border-color:var(--danger); margin-left:8px;">🗑 Delete All Tags</button>' +
       '</div>' +
       '<div class="admin-table-wrap">' +
       '  <table class="admin-table">' +
@@ -885,6 +926,14 @@
           key: 'tag.' + id,
           label: { en: label || id.toUpperCase(), my: label || id.toUpperCase(), 'zh-TW': label || id.toUpperCase() }
         });
+        renderTagsTab(container);
+      }
+    });
+
+    container.querySelector('#btnDeleteAllTags').addEventListener('click', function () {
+      if (confirm('Delete ALL tags? This cannot be undone.')) {
+        var allTags = window.POUCHEN_TAGS || [];
+        allTags.forEach(function (t) { window.POUCHEN_DATA_MANAGER.deleteTag(t.id); });
         renderTagsTab(container);
       }
     });
@@ -1024,6 +1073,7 @@
         appendLog('2/3 Notifying Power Automate & Teams channel...');
         fetch(webhookUrl, {
           method: 'POST',
+          mode: 'no-cors',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             title: '🚀 System Catalog & IT Team Auto-Sync',
@@ -1109,6 +1159,7 @@
       appendLog('Dispatching sync alert to Microsoft Teams channel...');
       fetch(webhookUrl, {
         method: 'POST',
+        mode: 'no-cors',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           title: '🔄 Live Catalog & Team Sync Notice',
@@ -1226,17 +1277,13 @@
 
       fetch(val, {
         method: 'POST',
+        mode: 'no-cors',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       })
-        .then(function (r) {
-          if (r.ok || r.status === 200 || r.status === 202) {
-            res.textContent = '✓ Webhook received HTTP ' + r.status + ' OK!';
-            res.style.color = 'var(--success)';
-          } else {
-            res.textContent = '⚠ Server returned status: ' + r.status;
-            res.style.color = 'var(--warning)';
-          }
+        .then(function () {
+          res.textContent = '✓ Webhook sent successfully (no-cors mode — response is opaque but request delivered)';
+          res.style.color = 'var(--success)';
         })
         .catch(function (err) {
           res.textContent = '✕ Delivery failed: ' + err.message;

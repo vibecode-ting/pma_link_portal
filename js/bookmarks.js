@@ -36,14 +36,13 @@
   function ensureCategoriesSelected() {
     var rawSystems = window.POUCHEN_SYSTEMS || [];
     var categories = window.POUCHEN_CATEGORIES || [];
-    if (selectedCategories.size === 0) {
-      categories.forEach(function (c) {
-        if (c.id && c.id !== 'all') selectedCategories.add(c.id);
-      });
-      rawSystems.forEach(function (s) {
-        if (s.category && s.category !== 'all') selectedCategories.add(s.category);
-      });
-    }
+    // Always select all available categories by default
+    categories.forEach(function (c) {
+      if (c.id && c.id !== 'all') selectedCategories.add(c.id);
+    });
+    rawSystems.forEach(function (s) {
+      if (s.category && s.category !== 'all') selectedCategories.add(s.category);
+    });
   }
 
   /**
@@ -266,32 +265,42 @@
     var categories = window.POUCHEN_CATEGORIES || [];
     var allSystems = window.POUCHEN_SYSTEMS || [];
 
-    // If data not loaded yet, trigger loadData and re-render
-    if ((categories.length <= 1 || allSystems.length === 0) && window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.loadData) {
+    // Data already loaded (gallery populated globals) — render immediately
+    if (categories.length > 1 && allSystems.length > 0) {
+      ensureCategoriesSelected();
+      _doRenderCategories(grid, categories, allSystems);
+      return;
+    }
+
+    // Data not ready yet — show loading and trigger loadData
+    if (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.loadData) {
+      grid.innerHTML = '<div class="bm-loading-row"><span class="bm-loading-text">⏳ Loading categories...</span></div>';
       window.POUCHEN_DATA_MANAGER.loadData().then(function () {
-        renderCategories();
+        var cats2 = window.POUCHEN_CATEGORIES || [];
+        var sys2 = window.POUCHEN_SYSTEMS || [];
+        ensureCategoriesSelected();
+        _doRenderCategories(grid, cats2.length > 1 ? cats2 : FALLBACK_CATEGORIES, sys2);
         updateCountBadge();
       });
+      return;
     }
 
-    if (categories.length <= 1) {
-      categories = FALLBACK_CATEGORIES;
-    }
-
+    // Absolute fallback
     ensureCategoriesSelected();
+    _doRenderCategories(grid, FALLBACK_CATEGORIES, allSystems);
+  }
 
-    var lang = getLocale();
+  function _doRenderCategories(grid, categories, allSystems) {
     var html = '';
 
     categories.forEach(function (cat) {
       if (cat.id === 'all') return;
       var catId = cat.id;
-      var label = (cat.label && (cat.label.en || cat.label[lang])) || catId.toUpperCase();
+      var label = (cat.label && cat.label.en) || catId.toUpperCase();
       var catSystems = allSystems.filter(function (s) { return s.category === catId; });
       var isChecked = selectedCategories.has(catId);
       var icon = CAT_ICONS[catId] || '🏷️';
 
-      // English-only systems list inside each category
       var sysPillsHtml = '';
       if (catSystems.length > 0) {
         sysPillsHtml += '<div class="bm-cat-systems-list">';
@@ -301,7 +310,7 @@
         });
         sysPillsHtml += '</div>';
       } else {
-        sysPillsHtml += '<div class="bm-cat-systems-list empty"><span class="bm-cat-sys-empty">— No systems in catalog —</span></div>';
+        sysPillsHtml += '<div class="bm-cat-systems-list empty"><span class="bm-cat-sys-empty">— No systems —</span></div>';
       }
 
       html += '<label class="bm-cat-card' + (isChecked ? ' checked' : '') + '" data-cat="' + escapeHtml(catId) + '">';
@@ -317,7 +326,6 @@
 
     grid.innerHTML = html;
 
-    // Attach listeners
     grid.querySelectorAll('.bm-cat-chk').forEach(function (chk) {
       chk.addEventListener('change', function () {
         var catId = this.getAttribute('data-cat');
@@ -405,6 +413,13 @@
     initScreenshotLightbox();
   }
 
+  /**
+   * Initializes the Guide/SOP page lightbox
+   */
+  function initGuide() {
+    initScreenshotLightbox();
+  }
+
   function init() {
     if (typeof document === 'undefined' || !document.getElementById) return;
 
@@ -415,6 +430,18 @@
         window.location.hash = '#/bookmarks';
       });
     }
+
+    // "How to Import Guide (SOP)" button — navigate to guide page
+    document.addEventListener('click', function (e) {
+      var btn = e.target.closest('#btnShowGuide');
+      if (btn) {
+        window.location.hash = '#/bookmarks-guide';
+      }
+      var backBtn = e.target.closest('#btnBackToExport');
+      if (backBtn) {
+        window.location.hash = '#/bookmarks';
+      }
+    });
 
     // Select All button
     var btnSelectAll = document.getElementById('bmBtnSelectAll');
@@ -441,19 +468,30 @@
     var btnDownload = document.getElementById('btnDownloadBookmarks');
     if (btnDownload) {
       btnDownload.addEventListener('click', function () {
+        ensureCategoriesSelected();
         var folderInput = document.getElementById('bmMainFolderName');
         var mainFolder = folderInput ? (folderInput.value.trim() || 'PMA') : 'PMA';
         var chkGroup = document.getElementById('chkGroupByCategory');
         var groupByCategory = chkGroup ? chkGroup.checked : true;
 
+        var exportCats = Array.from(selectedCategories);
+        if (exportCats.length === 0) {
+          if (window.showToast) {
+            window.showToast('Please select at least one category to export bookmarks.');
+          } else {
+            alert('Please select at least one category to export bookmarks.');
+          }
+          return;
+        }
+
         downloadBookmarks({
           mainFolder: mainFolder,
-          categories: Array.from(selectedCategories),
+          categories: exportCats,
           groupByCategory: groupByCategory
         });
 
         if (window.showToast) {
-          window.showToast(mainFolder + '_System_Bookmarks.html downloaded successfully!');
+          window.showToast(mainFolder + '_System_Bookmarks.html downloaded!');
         }
       });
     }
@@ -480,6 +518,7 @@
 
   window.POUCHEN_BOOKMARKS = {
     render: render,
+    initGuide: initGuide,
     generateNetscapeHtml: generateNetscapeHtml,
     downloadBookmarks: downloadBookmarks,
     getSystemsData: getSystemsData,
