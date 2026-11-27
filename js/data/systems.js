@@ -54,17 +54,20 @@
     window.POUCHEN_TAGS = catalogData.tags || [];
     window.POUCHEN_SYSTEMS = catalogData.systems || [];
     window.POUCHEN_TEAM = catalogData.team || [];
-    window.POUCHEN_WEBHOOK_URL = localStorage.getItem(WEBHOOK_STORAGE_KEY) || catalogData.webhookUrl || '';
+    var cfg = window.POUCHEN_CONFIG || {};
+    window.POUCHEN_WEBHOOK_URL = localStorage.getItem(WEBHOOK_STORAGE_KEY) || cfg.teamsWebhookUrl || catalogData.webhookUrl || '';
     window.POUCHEN_META = {
       version: catalogData.version || '1.1.0',
       updatedAt: catalogData.updatedAt || '',
       webhookUrl: window.POUCHEN_WEBHOOK_URL,
-      contactEmail: catalogData.contactEmail || ''
+      contactEmail: cfg.contactEmail || catalogData.contactEmail || ''
     };
 
     if (window.POUCHEN_CONFIG) {
-      window.POUCHEN_CONFIG.teamsWebhookUrl = window.POUCHEN_WEBHOOK_URL;
-      if (catalogData.contactEmail) {
+      if (!window.POUCHEN_CONFIG.teamsWebhookUrl) {
+        window.POUCHEN_CONFIG.teamsWebhookUrl = window.POUCHEN_WEBHOOK_URL;
+      }
+      if (!window.POUCHEN_CONFIG.contactEmail && catalogData.contactEmail) {
         window.POUCHEN_CONFIG.contactEmail = catalogData.contactEmail;
       }
     }
