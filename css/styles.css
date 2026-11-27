@@ -6493,3 +6493,58 @@ html[lang="zh-TW"] .team-plant-btn {
     display: none !important;
   }
 }
+
+/* 12. System Card Hover: Clean 'Main Support IT' Topic + Larger Contact Info */
+.hover-main-block {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: left;
+  width: 100%;
+}
+
+.hover-main-title {
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #0369a1;
+  margin-bottom: 1px;
+}
+
+[data-theme="dark"] .hover-main-title {
+  color: #38bdf8;
+}
+
+.hover-main-name {
+  font-size: 0.96rem;
+  font-weight: 800;
+  line-height: 1.3;
+  color: #0f172a;
+}
+
+[data-theme="dark"] .hover-main-name {
+  color: #ffffff;
+}
+
+.hover-main-ext {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #0284c7;
+}
+
+[data-theme="dark"] .hover-main-ext {
+  color: #7dd3fc;
+}
+
+.hover-main-contact {
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #1e293b;
+  word-break: break-all;
+}
+
+[data-theme="dark"] .hover-main-contact {
+  color: #e2e8f0;
+}

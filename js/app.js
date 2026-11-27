@@ -531,14 +531,16 @@
           if (handler) {
             var hName = handler.name || handler.nickname || '';
             var hExt = handler.extension ? handler.extension.replace('Ext. ', '').replace('Ext: ', '').trim() : '';
-            var hEmail = handler.email ? handler.email.trim() : '—';
-            var hTeams = (handler.teams || handler.teamsEmail) ? (handler.teams || handler.teamsEmail).trim() : hEmail;
-            var extStr = hExt ? ' | Ext : ' + escapeHtml(hExt) : '';
+            var hMobile = handler.mobile ? handler.mobile.trim() : '';
+            var hEmail = handler.email ? handler.email.trim() : '';
+            var hTeams = (handler.teams || handler.teamsEmail) ? (handler.teams || handler.teamsEmail).trim() : '';
 
-            gridHtml += '      <div class="hover-kv-table">';
-            gridHtml += '        <div class="hover-kv-row hover-row-it"><span class="hover-kv-label">IT (PM)</span><span class="hover-kv-colon">:</span><span class="hover-kv-val">' + escapeHtml(hName) + extStr + '</span></div>';
-            gridHtml += '        <div class="hover-kv-row hover-row-email"><span class="hover-kv-label">Email</span><span class="hover-kv-colon">:</span><span class="hover-kv-val">' + escapeHtml(hEmail) + '</span></div>';
-            gridHtml += '        <div class="hover-kv-row hover-row-teams"><span class="hover-kv-label">Teams</span><span class="hover-kv-colon">:</span><span class="hover-kv-val">' + escapeHtml(hTeams) + '</span></div>';
+            gridHtml += '      <div class="hover-main-block">';
+            gridHtml += '        <div class="hover-main-title">Main Support IT</div>';
+            gridHtml += '        <div class="hover-main-name">' + escapeHtml(hName) + (hExt ? ' <span class="hover-main-ext">(Ext: ' + escapeHtml(hExt) + ')</span>' : '') + '</div>';
+            if (hEmail) gridHtml += '        <div class="hover-main-contact">' + escapeHtml(hEmail) + '</div>';
+            if (hMobile) gridHtml += '        <div class="hover-main-contact">' + escapeHtml(hMobile) + '</div>';
+            if (hTeams && hTeams !== hEmail) gridHtml += '        <div class="hover-main-contact">' + escapeHtml(hTeams) + '</div>';
             gridHtml += '      </div>';
           }
 
