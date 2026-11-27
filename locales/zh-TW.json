@@ -192,5 +192,20 @@
   "bookmarks.downloadBtn": "下載書籤 HTML 檔案 (.html)",
   "bookmarks.close": "關閉",
   "bookmarks.note": "💡 標準 Netscape 格式，相容於 Google Chrome、Firefox、Edge 與 Safari 等所有主流瀏覽器。",
-  "card.unassigned": "此系统未指定专人负责。"
+  "card.unassigned": "此系统未指定专人负责。",
+  "gallery.quote": "只需記住這 1 個網址（本網站），我們為您記住所有系統連結網址",
+  "team.showSystems": "顯示負責系統",
+  "bookmarksGuide.back": "← 返回匯出頁面",
+  "bookmarksGuide.title": "如何下載並匯入書籤至您的瀏覽器（指南 - SOP）",
+  "bookmarksGuide.subtitle": "適用於 Chrome、Edge、Firefox 與 Safari 的簡易三步驟指南。",
+  "bookmarksGuide.sectionTitle": "簡易三步驟",
+  "bookmarksGuide.step1.title": "下載書籤檔案",
+  "bookmarksGuide.step1.desc": "在匯出頁面選擇分類後，點擊「Download PMA_System_Bookmarks.html」。",
+  "bookmarksGuide.step2.title": "開啟書籤管理員",
+  "bookmarksGuide.step2.desc": "在瀏覽器中按下 Ctrl + Shift + O（Windows）或 Cmd + Option + B（Mac）。",
+  "bookmarksGuide.step3.title": "匯入 HTML 檔案",
+  "bookmarksGuide.step3.desc": "點擊選單（⋮）→「匯入書籤」→ 選擇剛下載的 HTML 檔案。",
+  "bookmarksGuide.resultBadge": "🎉 結果預覽",
+  "bookmarksGuide.resultTitle": "PMA 書籤列資料夾",
+  "bookmarksGuide.resultDesc": "所有系統將整齊地顯示在瀏覽器書籤列的 PMA 資料夾中。"
 }

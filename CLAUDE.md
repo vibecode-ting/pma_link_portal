@@ -1,91 +1,42 @@
-# CLAUDE.md — Pouchen Link Portal
+# CLAUDE.md — Pouchen Link Portal (Agent Session Brief)
 
-**Project:** Static SPA — internal system catalog for Pouchen Myanmar Adidas (MM-IT PCB Team)
-**Hosting:** GitLab Pages — no backend, no auth, no server-side code.
-Reference `DESIGN.md` for full requirements, UI/UX standards, and deployment details.
-
----
-
-## File Structure
-
-```
-/
-├── index.html              # SPA shell
-├── config.example.js       # Webhook config template (copy → config.js, git-ignored)
-├── .gitlab-ci.yml          # Pages pipeline
-├── css/styles.css          # Design tokens, components, themes, responsive
-├── js/
-│   ├── app.js              # Rendering, search, filters, drag-reorder, pins
-│   ├── theme.js            # Dark/light theme (FOUC-safe)
-│   ├── i18n.js             # Localization engine + switcher
-│   ├── feedback.js         # Feedback/submission → webhook delivery
-│   └── data/systems.js     # System catalog (window.POUCHEN_SYSTEMS)
-├── locales/
-│   ├── en.json             # Source of truth
-│   ├── my.json             # Burmese
-│   └── zh-TW.json          # Traditional Chinese
-└── data/members.json       # Team member data
-```
+**Project:** Enterprise Static SPA — Internal System Gallery for Pouchen Myanmar Adidas (MM-IT PCB Team).  
+**Hosting:** Internal GitLab Pages — zero backend, zero npm/bundler, zero external CDN dependencies.  
+**Reference:** See `DESIGN.md` for full architecture, tokens, and deployment specs.
 
 ---
 
-## Tech Stack
+## Core Architecture & Files
 
-- **Vanilla HTML/CSS/JS only.** No frameworks, bundlers, npm, or CDN resources.
-- ES2019+; 2-space indent; single quotes; semantic HTML5.
-- CSS custom properties only — never hardcode colors; use `--var` design tokens.
-
----
-
-## i18n
-
-- 3 locales: `en` (source of truth), `my`, `zh-TW`.
-- All UI strings via `t('key')`. No literal UI text in JS/HTML (except brand names).
-- Add to `en.json` first, then `my.json`, then `zh-TW.json`.
-- Keys are dotted: `nav.gallery`, `system.open`, `feedback.title`, …
-- Missing keys fall back to English and log a console warning.
+- `index.html` — SPA shell (`#/gallery`, `#/team`, `#/feedback`, `#/about`, `#/bookmarks`, `#/bookmarks-guide`, `#/admin`)
+- `css/styles.css` — Design tokens (`--var`), themes (`light`/`dark`), 5-col grid at 100% zoom, responsive rules
+- `js/app.js` — Gallery/Team rendering, search, tag/category filters, pins, drag-reorder, typing quote animation
+- `js/admin.js` — Full-screen Admin Portal (`Ctrl+Alt+L` / `#/admin`) & GitLab API sync
+- `js/bookmarks.js` — Netscape HTML bookmarks exporter & SOP lightbox
+- `js/i18n.js` / `js/theme.js` / `js/feedback.js` — Localization (`en`, `my`, `zh-TW`), FOUC-safe theme, Teams/Telegram webhook
+- `js/data/systems.js` — Data loader/persistence (`data/systems.json`, `categories.json`, `tags.json`, `members.json`, `meta.json`)
+- `locales/{en,my,zh-TW}.json` — UI translation dictionaries (`en.json` is source of truth)
 
 ---
 
-## Data
+## Strict Rules for Coding Agents
 
-- **Systems:** `js/data/systems.js` → `window.POUCHEN_SYSTEMS`
-- **Members:** `data/members.json`
-
----
-
-## LocalStorage Keys (`pouchen.*`)
-
-| Key | Value | Purpose |
-|---|---|---|
-| `pouchen.theme` | `dark` \| `light` | Theme preference |
-| `pouchen.lang` | locale code | Language preference |
-| `pouchen.pins` | JSON array of system IDs | Pinned/favorited systems — sort to top |
-| `pouchen.card_order` | JSON array of system IDs | Drag-to-reorder card sequence |
-
----
-
-## UI Features
-
-**Card anatomy:**
-- **Status dot:** `.status-dot-{active|beta|maintenance|deprecated}` — inline on URL row
-- **Thumbnail:** 2:1 aspect ratio, blur background — `.card-thumb-wrapper`, `.card-thumb-bg`, `.card-thumb-img`
-- **Tag overflow:** max 2 tags shown; excess shown as `+N` badge — `.card-tag-overflow`
-- **Pin/Favorite:** toggles system ID in `pouchen.pins`; pinned cards sort above unpinned
-- **Drag reorder:** order persisted in `pouchen.card_order`
+1. **Vanilla Stack Only:** Pure HTML5, CSS3 (custom properties), and ES2019+ JS. No frameworks, bundlers, or external requests.
+2. **Full-Screen & 5-Col Grid:** Keep `html` at 100% zoom (`width: 100%`). Default `.card-grid` is 5 columns (`cols-5`) at 100% browser zoom.
+3. **Header & Font Stability:**
+   - `.main-nav` stays centered via CSS Grid (`1fr auto 1fr`); `#headerSearchBox` reserves space (`visibility: hidden`) when hidden.
+   - Categories, Tags, Team plant filters, and system names stay locked to `var(--font-sans)` — **never** translate or change fonts on language switch (zero flicker).
+4. **i18n:** All user-facing UI strings use `data-i18n` / `t('key')` and must be added to `en.json`, `my.json`, and `zh-TW.json`.
+5. **System Cards & Admin:**
+   - `hideFromAll: true` systems are hidden from `ALL` categories and shown only when filtered by their tags.
+   - `sysId` (Slug ID) is editable in Admin; duplicate Slug IDs and duplicate System URLs are forbidden.
+   - QAS-tagged systems show `QAS` badges before & after the system name; `.status-dot` appears at the start of the URL row.
+6. **Team Page:** Main & Backup systems visibility is controlled by `#chkTeamShowSystems` (works in both light & dark themes).
+7. **Secrets:** **Never** commit `config.js` (webhook secrets).
 
 ---
 
-## Git
+## Git Workflow (Mandatory)
 
-- Imperative scoped commits: `feat(i18n): add zh-TW locale`, `fix(theme): prevent FOUC`.
-- **Never commit `config.js`** — it holds webhook secrets (already in `.gitignore`).
-- **No push** — user pushes manually to GitLab to trigger Pages deployment.
-
----
-
-## Local Preview
-
-```bash
-python3 -m http.server 8080   # fetch() requires HTTP — file:// will fail
-```
+- **Commit after every completed change** using imperative scoped messages (e.g., `feat(gallery): ...`, `fix(admin): ...`).
+- **NEVER `git push`** — the owner pushes manually on the internal network.

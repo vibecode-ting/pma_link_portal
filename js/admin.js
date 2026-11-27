@@ -276,7 +276,7 @@
 
       html += '<tr data-id="' + sys.id + '">' +
         '  <td style="text-align:center;">' + iconDisplay + '</td>' +
-        '  <td><code>' + escapeHtml(sys.id) + '</code></td>' +
+        '  <td><code>' + escapeHtml(sys.id) + '</code>' + (sys.hideFromAll ? '<br><small style="color:#ea580c;font-weight:700;">[Hidden in ALL]</small>' : '') + '</td>' +
         '  <td><strong>' + escapeHtml(nameEn) + '</strong><br><small style="opacity:0.7;">' + escapeHtml(sys.url) + '</small></td>' +
         '  <td><span class="card-category">' + escapeHtml(sys.category) + '</span></td>' +
         '  <td><span class="badge badge-' + (sys.status || 'active') + '">' + escapeHtml(sys.status || 'active') + '</span></td>' +
@@ -395,7 +395,7 @@
       '    <div class="form-row">' +
       '      <label class="field">' +
       '        <span class="field-label">System Slug ID (unique)</span>' +
-      '        <input type="text" id="sysId" required ' + (isEdit ? 'readonly' : '') + ' value="' + (sys ? escapeHtml(sys.id) : '') + '" placeholder="e.g. spc-dashboard">' +
+      '        <input type="text" id="sysId" required value="' + (sys ? escapeHtml(sys.id) : '') + '" placeholder="e.g. spc-dashboard">' +
       '      </label>' +
       '      <label class="field">' +
       '        <span class="field-label">System URL (http/https)</span>' +
@@ -479,6 +479,13 @@
       '    </fieldset>' +
 
       '    <fieldset class="admin-fieldset">' +
+      '      <legend>Visibility</legend>' +
+      '      <label class="admin-chk-label" style="display:inline-flex;align-items:center;gap:8px;font-weight:700;cursor:pointer;">' +
+      '        <input type="checkbox" id="sysHideFromAll" ' + (sys && sys.hideFromAll ? 'checked' : '') + '>' +
+      '        <span>Hide from ALL Categories (Only display when filtered by its tagged TAGs)</span>' +
+      '      </label>' +
+      '    </fieldset>' +
+      '    <fieldset class="admin-fieldset">' +
       '      <legend>Localized Description (Full View)</legend>' +
       '      <div class="form-row">' +
       '        <label class="field"><span class="field-label">English (en)</span><textarea id="sysDescEn" rows="5" style="min-height:120px;">' + (sys && sys.description ? escapeHtml(sys.description.en) : '') + '</textarea></label>' +
@@ -502,8 +509,18 @@
 
     formModal.querySelector('#sysEditForm').addEventListener('submit', function (e) {
       e.preventDefault();
+      var oldId = sys ? sys.id : '';
       var id = document.getElementById('sysId').value.trim();
       var url = document.getElementById('sysUrl').value.trim();
+      var normUrl = url.toLowerCase().replace(/\/+$/, '');
+      var existingSystems = window.POUCHEN_SYSTEMS || [];
+      var dupId = existingSystems.find(function (s) { return s.id === id && (!isEdit || s.id !== oldId); });
+      if (dupId) { alert('Duplicate System Slug ID "' + id + '". Please use a unique Slug ID.'); return; }
+      var dupUrl = existingSystems.find(function (s) {
+        var sUrl = (s.url || '').trim().toLowerCase().replace(/\/+$/, '');
+        return sUrl && sUrl === normUrl && (!isEdit || s.id !== oldId);
+      });
+      if (dupUrl) { alert('Duplicate System URL "' + url + '" already exists on system "' + dupUrl.id + '".'); return; }
       var cat = document.getElementById('sysCat').value;
       var status = document.getElementById('sysStatus').value;
       var icon = document.getElementById('sysIcon').value.trim();
@@ -543,11 +560,12 @@
         icon: icon,
         handledBy: handledBy,
         backupBy: backupBy,
+        hideFromAll: !!(document.getElementById('sysHideFromAll') && document.getElementById('sysHideFromAll').checked),
         addedAt: (sys && sys.addedAt) ? sys.addedAt : new Date().toISOString().split('T')[0]
       };
 
       if (isEdit) {
-        window.POUCHEN_DATA_MANAGER.updateSystem(id, newRecord);
+        window.POUCHEN_DATA_MANAGER.updateSystem(oldId, newRecord);
       } else {
         window.POUCHEN_DATA_MANAGER.addSystem(newRecord);
       }

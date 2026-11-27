@@ -115,7 +115,7 @@
     if (!categorySelectEl) return;
     var categories = window.POUCHEN_CATEGORIES || [];
     var allSystems = window.POUCHEN_SYSTEMS || [];
-    var totalCount = allSystems.length;
+    var totalCount = allSystems.filter(function (s) { return !s.hideFromAll; }).length;
     var html = '';
 
     var isAllSelected = activeCategory === 'all';
@@ -125,7 +125,7 @@
       if (cat.id === 'all') return;
       var isSelected = activeCategory === cat.id;
       var label = (cat.label && cat.label.en) || (typeof cat.label === 'string' ? cat.label : '') || cat.id.toUpperCase();
-      var count = allSystems.filter(function (s) { return s.category === cat.id; }).length;
+      var count = allSystems.filter(function (s) { return !s.hideFromAll && s.category === cat.id; }).length;
       html += '<option value="' + cat.id + '"' + (isSelected ? ' selected' : '') + '>' +
         escapeHtml(label.toUpperCase()) + ' (' + count + ')' +
         '</option>';
@@ -198,6 +198,13 @@
 
   /* Density & View Mode Setup (Default 6 Cards in Grid View) */
   function applyDensity(density) {
+    currentDensity = 'm';
+    try { localStorage.setItem('pouchen.density', 'm'); } catch (e) {}
+    if (cardGridEl) {
+      cardGridEl.classList.remove('density-s', 'density-l', 'cols-3', 'cols-4', 'cols-6');
+      cardGridEl.classList.add('density-m', 'cols-5');
+    }
+    return;
     currentDensity = 's';
     try {
       localStorage.setItem('pouchen.density', 's');
@@ -251,6 +258,7 @@
     var q = searchQuery.trim().toLowerCase();
 
     return list.filter(function (sys) {
+      if (sys.hideFromAll && activeTags.size === 0) return false;
       // 1. Category match
       if (activeCategory !== 'all' && sys.category !== activeCategory) {
         return false;
@@ -423,11 +431,8 @@
         var pinnedCardClass = isPinned ? ' pinned-card' : '';
         gridHtml += '<article class="system-card' + pinnedCardClass + '" data-id="' + sys.id + '" data-url="' + escapeHtml(sys.url) + '" role="button" tabindex="0" title="' + escapeHtml(name) + '">';
 
-        // QAS Badge: top-left & bottom-right if tagged with QAS
+        // QAS check (displayed inline before & after system name)
         var isQas = (sys.tags || []).some(function (t) { return (t || '').toLowerCase() === 'qas'; });
-        if (isQas) {
-          gridHtml += '  <span class="card-qas-badge qas-bottom-right" title="Quality Assurance System">QAS</span>';
-        }
 
         // Pinned: show gold star at top-RIGHT corner (always visible when pinned)
         if (isPinned) {
@@ -450,8 +455,17 @@
 
         // 3. CARD INFO: Title, URL, Support Member (ONLY Main Handler as System IT : xx)
         gridHtml += '  <div class="card-info">';
-        gridHtml += '    <h2 class="card-title" title="' + escapeHtml(name) + '">' + escapeHtml(name) + '</h2>';
+        if (isQas) {
+          gridHtml += '    <div class="card-title-row">';
+          gridHtml += '      <span class="card-qas-badge" title="Quality Assurance System">QAS</span>';
+          gridHtml += '      <h2 class="card-title" title="' + escapeHtml(name) + '">' + escapeHtml(name) + '</h2>';
+          gridHtml += '      <span class="card-qas-badge" title="Quality Assurance System">QAS</span>';
+          gridHtml += '    </div>';
+        } else {
+          gridHtml += '    <h2 class="card-title" title="' + escapeHtml(name) + '">' + escapeHtml(name) + '</h2>';
+        }
         gridHtml += '    <div class="card-url-row">';
+        gridHtml += '      <span class="status-dot status-dot-' + (sys.status || 'active') + '" title="' + escapeHtml(t(statusKey)) + '"></span>';
         gridHtml += '      <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"/></svg>';
         gridHtml += '      <span class="card-url-text" title="' + escapeHtml(sys.url) + '">' + escapeHtml(displayUrl) + '</span>';
         gridHtml += '    </div>';
@@ -1115,6 +1129,24 @@
     };
   }
 
+  function setupTeamShowSystemsToggle() {
+    var chk = document.getElementById('chkTeamShowSystems');
+    var teamGrid = document.getElementById('teamGrid');
+    if (!chk) return;
+    var showSystems = true;
+    try {
+      var saved = localStorage.getItem('pouchen.team_show_systems');
+      if (saved !== null) showSystems = saved === 'true';
+    } catch (e) {}
+    chk.checked = showSystems;
+    if (teamGrid) teamGrid.classList.toggle('team-compact-only', !showSystems);
+    chk.onchange = function () {
+      var isChecked = !!this.checked;
+      try { localStorage.setItem('pouchen.team_show_systems', isChecked ? 'true' : 'false'); } catch (e) {}
+      if (teamGrid) teamGrid.classList.toggle('team-compact-only', !isChecked);
+    };
+  }
+
   function renderPlantFilterButtons(plantList) {
     var container = document.getElementById('teamPlantFilters');
     if (!container) return;
@@ -1141,6 +1173,7 @@
     if (!teamGridEl) return;
 
     setupTeamClickModeToggle();
+    setupTeamShowSystemsToggle();
 
     var team = window.POUCHEN_TEAM || [];
     var allSystems = window.POUCHEN_SYSTEMS || [];
@@ -1763,7 +1796,10 @@
     var searchBox = document.getElementById('headerSearchBox') || document.querySelector('.search-box');
     if (searchBox) {
       var isSearchVisible = (route === 'gallery' || route === 'team');
-      searchBox.hidden = !isSearchVisible;
+      searchBox.hidden = false;
+      searchBox.style.visibility = isSearchVisible ? 'visible' : 'hidden';
+      searchBox.style.pointerEvents = isSearchVisible ? '' : 'none';
+      if (false) searchBox.style.display = isSearchVisible ? '' : 'none';
       searchBox.style.display = isSearchVisible ? '' : 'none';
     }
 
@@ -2038,9 +2074,11 @@
       updateGallery();
       populateFormSelects();
       handleRoute();
+      startQuoteTypingAnimation();
     }).catch(function (err) {
       console.error('App init error:', err);
       handleRoute();
+      startQuoteTypingAnimation();
     });
 
     // Category dropdown event
@@ -2201,6 +2239,7 @@
 
     // Locale change event (instant 0ms update, in-place tags preserved)
     window.addEventListener('pouchen:localechange', function () {
+      startQuoteTypingAnimation();
       renderCategoryDropdown();
       renderTagTabs();
       populateFormSelects();
@@ -2225,6 +2264,32 @@
       populateFormSelects();
       if (getActiveRoute() === 'team') renderTeamView();
     });
+  }
+
+  var quoteTypingTimer = null;
+  function startQuoteTypingAnimation() {
+    var el = document.getElementById('systemQuoteText');
+    if (!el) return;
+    if (quoteTypingTimer) {
+      clearTimeout(quoteTypingTimer);
+      quoteTypingTimer = null;
+    }
+    var quoteStr = t('gallery.quote');
+    if (!quoteStr || quoteStr === 'gallery.quote') {
+      quoteStr = '"Just Keep Remember 1 Link URL ( this site ), we will remembered all or your system links URLs"';
+    } else {
+      quoteStr = '"' + quoteStr + '"';
+    }
+    el.textContent = '';
+    var i = 0;
+    function typeNext() {
+      if (i <= quoteStr.length) {
+        el.textContent = quoteStr.slice(0, i);
+        i++;
+        quoteTypingTimer = setTimeout(typeNext, 32);
+      }
+    }
+    typeNext();
   }
 
   // Initialize i18n first, then init app

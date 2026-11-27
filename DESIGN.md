@@ -48,15 +48,18 @@ decisions; `CLAUDE.md` is the contributor context.
 
 ## 3. Information Architecture
 
-Single page, three views switched client-side (hash routes `#/gallery`, `#/feedback`, `#/about`):
+Single-page application with client-side hash routing:
 
 ```
-Header  ─ brand · nav (Gallery / Feedback / About) · search · language · theme
-Main
- ├── #/gallery  ─ filter bar (category chips, tag chips) · result count · card grid · empty state
- ├── #/feedback ─ tabs [Submit feedback | Propose a system] · forms · success/error status
- └── #/about    ─ org info, contacts, disclaimer
-Footer  ─ org · developer · group email · version
+Header  ─ brand · centered nav (Gallery / IT Team / Feedback / About) · bookmarks · search · language · theme
+Main (100% full-width at 100% browser zoom)
+ ├── #/gallery          ─ typing system quote · filter bar (category dropdown, tag tabs, view toggle, actions) · 5-col card grid / list table · empty state
+ ├── #/team             ─ plant filter · Show Systems checkbox · Click Action toggle · member cards (ID/contact + Main/Backup systems)
+ ├── #/feedback         ─ tabs [Send feedback | Propose a system] · forms · webhook/mailto status
+ ├── #/about            ─ organization, developer contacts, architecture, GitLab repo
+ ├── #/bookmarks        ─ category selector · main folder config · Netscape HTML bookmark export
+ ├── #/bookmarks-guide  ─ 3-step SOP guide with larger result preview (fully localized)
+ └── #/admin            ─ full-screen Admin Portal (Ctrl+Alt+L) · Systems/Team/Categories/Tags/GitLab Sync
 ```
 
 ## 4. Design System (UI/UX Standards)
@@ -84,26 +87,23 @@ All color/spacing/radius/shadow values live in `css/styles.css` `:root` and
 - Scale: 12 / 14 / 16 / 18 / 22 / 28 px (rem-based). Body 16px base.
 
 ### 4.3 Layout & spacing
-- Max content width 1200px, centered, 16/24/32px gutters by breakpoint.
+- **Full-screen 100% zoom layout:** `width: 100%; max-width: 100%` (no `html { zoom }` scaling) so localhost and GitLab Pages match identically.
 - 8px spacing rhythm (`--space-1` … `--space-8` = 4,8,12,16,24,32,48,64px).
-- Card grid: `repeat(auto-fill, minmax(300px, 1fr))`, gap 16–20px.
+- **Card grid:** Default `5` columns (`cols-5`) at 100% browser zoom (`repeat(5, minmax(0, 1fr))`), scaling down to 4/3/2/1 columns at smaller breakpoints; plus a sortable List/Table view.
+- **Fixed Header Nav:** CSS Grid (`1fr auto 1fr`) locks `.main-nav` in the exact center regardless of search box visibility; subtle `0.5px` gradient pill containers adapt to light and dark themes.
+- **Font stability:** Categories, Tags, Team plant filters, and system names use `var(--font-sans)` across all locales so switching languages (`en` / `my` / `zh-TW`) never causes font flicker or layout shift.
 - Radius: 8px controls, 12px cards, 999px chips.
 - Shadow: subtle, theme-aware (`--shadow-1`, `--shadow-2`); dark theme relies on borders.
 
 ### 4.4 Components
-- **Header:** sticky, translucent blur, shrinks padding on scroll; search input with
-  inline SVG magnifier and `Esc`-to-clear.
-- **Chips (category/tag):** pill buttons, `aria-pressed`, accent fill when active;
-  keyboard focus ring; selected tags show count badge.
-- **System card:** whole card clickable via the title link (not a nested-anchor trap);
-  hover lifts 2px; focus-visible outline; external-link icon; tag chips are non-interactive
-  labels (clicking a card tag is a progressive enhancement that adds it to the filter).
-- **Status badge:** `Active` (green), `Beta` (amber), `Deprecated` (gray), `Maintenance` (blue).
-- **Forms:** labels above inputs, required marked with `*` + `aria-required`,
-  inline validation messages tied via `aria-describedby`, submit button shows pending state.
-- **Modal/sheet:** feedback view is a full section (not a modal) for mobile friendliness;
-  success state replaces form with confirmation + "Submit another".
-- **Toast/status:** `role="status"` / `aria-live="polite"` region.
+- **Header:** sticky, translucent blur, centered nav, bookmarks shortcut, reserved-width search input, language switcher, theme toggle.
+- **System Quotes Banner:** monospace code-style typing animation above the gallery filter bar, localized in all 3 languages.
+- **Category & Tag Filters:** Category dropdown with explicit down-arrow SVG + equal-width Tag tabs (`ALL` + tags from `data/tags.json`).
+- **System Card:** 2:1 thumbnail with smart blur background, larger system name (`1.12rem` face / `1.22rem` hover), inline `QAS` badges flanking the system name when tagged `qas`, status indicator circle (`.status-dot-*`) at the start of the URL row, hover overlay with selectable IT/backup contacts, pin/star, and drag-and-drop reordering.
+- **Visibility (`hideFromAll`):** Systems marked `hideFromAll: true` are hidden from `ALL` categories and appear only when filtered by their tagged TAGs.
+- **IT Team Directory:** Plant filter pills, `Show Systems` checkbox (toggles full Main/Backup systems vs. compact ID + Contact card in both light and dark themes), and `Direct Open` / `View in Gallery` mode toggle.
+- **Bookmarks Exporter & SOP Guide:** Generates Netscape HTML bookmarks (`PMA` root folder + category subfolders) with a 3-step localized SOP guide (`#/bookmarks-guide`) and large result preview.
+- **Admin Portal (`#/admin` / `Ctrl+Alt+L`):** CRUD for Systems, Team, Categories, Tags, Webhook/Meta, and GitLab API push; supports editable Slug ID, duplicate URL/ID prevention, and `hideFromAll` toggle.
 
 ### 4.5 Motion & states
 - Transitions 150–200ms `ease-out` on color/transform only.

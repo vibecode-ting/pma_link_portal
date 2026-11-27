@@ -192,5 +192,20 @@
   "bookmarks.downloadBtn": "Download Bookmarks HTML (.html)",
   "bookmarks.close": "Close",
   "bookmarks.note": "Universal Netscape bookmark format. Fully compatible with Google Chrome, Firefox, Microsoft Edge, and Safari.",
-  "card.unassigned": "No specific person has been assigned responsibility for this system."
+  "card.unassigned": "No specific person has been assigned responsibility for this system.",
+  "gallery.quote": "Just Keep Remember 1 Link URL ( this site ), we will remembered all or your system links URLs",
+  "team.showSystems": "Show Systems",
+  "bookmarksGuide.back": "← Back to Export",
+  "bookmarksGuide.title": "How to Download and Import Bookmarks to your browser (Guide - SOP)",
+  "bookmarksGuide.subtitle": "Simple 3-step guide for Chrome, Edge, Firefox, and Safari.",
+  "bookmarksGuide.sectionTitle": "3 Easy Steps",
+  "bookmarksGuide.step1.title": "Download Bookmark File",
+  "bookmarksGuide.step1.desc": "Select categories on the Export page and click \"Download PMA_System_Bookmarks.html\".",
+  "bookmarksGuide.step2.title": "Open Bookmark Manager",
+  "bookmarksGuide.step2.desc": "Press Ctrl + Shift + O (Windows) or Cmd + Option + B (Mac) in your browser.",
+  "bookmarksGuide.step3.title": "Import HTML File",
+  "bookmarksGuide.step3.desc": "Click Menu (⋮) → \"Import Bookmarks\" → Choose the downloaded HTML file.",
+  "bookmarksGuide.resultBadge": "🎉 Result Preview",
+  "bookmarksGuide.resultTitle": "PMA Bookmarks Toolbar Folder",
+  "bookmarksGuide.resultDesc": "All systems appear neatly inside the PMA folder on your bookmarks bar."
 }

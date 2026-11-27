@@ -103,10 +103,18 @@
 
     <!-- ============ GALLERY VIEW ============ -->
     <section class="view" id="view-gallery" data-view="gallery">
+      <div class="system-quote-banner" id="systemQuoteBanner" aria-live="polite">
+        <span class="quote-prompt" aria-hidden="true">&gt;_</span>
+        <span class="quote-text" id="systemQuoteText"></span>
+        <span class="quote-cursor" aria-hidden="true">|</span>
+      </div>
       <!-- Unified Gallery Filter & Actions Bar (Tightened vertical spacing, zero duplicate panels) -->
       <div class="gallery-filter-bar">
         <div class="filter-category-wrap">
-          <select id="categorySelect" class="filter-category-select" aria-label="Filter by Category"></select>
+          <div class="category-select-wrap">
+            <select id="categorySelect" class="filter-category-select" aria-label="Filter by Category"></select>
+            <svg class="select-down-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
           <button type="button" id="btnClearCatFilter" class="btn-clear-cat-filter" title="Clear Filter (Show All Categories)">✕ Clear Filter</button>
         </div>
         <div class="gallery-tags-strip">
@@ -153,7 +161,8 @@
       </div>
 
       <!-- Card Grid Container: Default 6 Cards per row -->
-      <div class="card-grid cols-6 density-s" id="cardGrid"></div>
+      <!-- Card Grid Container: Default 5 Cards per row at 100% zoom -->
+      <div class="card-grid cols-5 density-m" id="cardGrid"></div>
 
       <!-- Table View Container (hidden by default) -->
       <div class="table-view-wrap" id="tableViewWrap" hidden>
@@ -335,6 +344,10 @@
           </div>
 
           <div class="team-action-container">
+            <label class="team-show-systems-chk" for="chkTeamShowSystems" title="Show or hide responsible Main &amp; Backup systems">
+              <input type="checkbox" id="chkTeamShowSystems" checked>
+              <span data-i18n="team.showSystems">Show Systems</span>
+            </label>
             <span class="team-toggle-label" data-i18n="team.clickMode.label">System Click Action:</span>
             <div class="team-click-toggle" id="teamClickToggle" role="group" aria-label="System click behavior">
               <button type="button" class="team-mode-btn active" data-mode="open" id="btnModeOpen" title="Directly launch the system URL in a new tab (Default)">
@@ -523,28 +536,28 @@
       <div class="bookmarks-page-header">
         <a href="#/bookmarks" id="btnBackToExport" class="btn btn-ghost btn-back-gallery" role="button">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
-          <span>&#8592; Back to Export</span>
+          <span data-i18n="bookmarksGuide.back">← Back to Export</span>
         </a>
         <div class="bookmarks-hero-wrap">
           <div class="bookmarks-title-row">
             <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="bookmark-page-icon" aria-hidden="true">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
             </svg>
-            <h1 class="bookmarks-page-title">How to Import Bookmarks (SOP)</h1>
+            <h1 class="bookmarks-page-title" data-i18n="bookmarksGuide.title">How to Download and Import Bookmarks to your browser (Guide - SOP)</h1>
           </div>
-          <p class="bookmarks-page-sub">Step-by-step guide to import PMA bookmarks into Chrome, Edge, Firefox, or Safari.</p>
+          <p class="bookmarks-page-sub" data-i18n="bookmarksGuide.subtitle">Simple 3-step guide for Chrome, Edge, Firefox, and Safari.</p>
         </div>
       </div>
 
       <!-- Step by Step SOP Guide with Screenshots -->
       <div class="bookmarks-section-card bookmarks-guide-card">
-        <h2 class="bm-guide-title">How to Import into Your Browser &mdash; 3 Simple Steps</h2>
+        <h2 class="bm-guide-title" data-i18n="bookmarksGuide.sectionTitle">3 Easy Steps</h2>
         <div class="bm-guide-steps">
           <div class="bm-guide-step-card">
             <div class="bm-step-number">1</div>
             <div class="bm-step-content">
-              <h3>Go back to the Export page, select categories, then click &ldquo;Download PMA_System_Bookmarks.html&rdquo;.</h3>
-              <p>Standard RFC HTML bookmark package ready for instant one-click browser import.</p>
+              <h3 data-i18n="bookmarksGuide.step1.title">Download Bookmark File</h3>
+              <p data-i18n="bookmarksGuide.step1.desc">Select categories on the Export page and click "Download PMA_System_Bookmarks.html".</p>
               <div class="bm-screenshot-wrap">
                 <img src="ss/bookmark_1.png" alt="Step 1: Download bookmarks file" class="bm-step-screenshot" loading="lazy">
               </div>
@@ -553,8 +566,8 @@
           <div class="bm-guide-step-card">
             <div class="bm-step-number">2</div>
             <div class="bm-step-content">
-              <h3>Press <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd> in your browser (or <kbd>Cmd</kbd> + <kbd>Option</kbd> + <kbd>B</kbd> on Mac) to open Bookmark Manager.</h3>
-              <p>Works across Google Chrome, Microsoft Edge, Mozilla Firefox, and Safari.</p>
+              <h3 data-i18n="bookmarksGuide.step2.title">Open Bookmark Manager</h3>
+              <p data-i18n="bookmarksGuide.step2.desc">Press Ctrl + Shift + O (Windows) or Cmd + Option + B (Mac) in your browser.</p>
               <div class="bm-screenshot-wrap">
                 <img src="ss/bookmark_2.png" alt="Step 2: Open Bookmark Manager" class="bm-step-screenshot" loading="lazy">
               </div>
@@ -563,8 +576,8 @@
           <div class="bm-guide-step-card">
             <div class="bm-step-number">3</div>
             <div class="bm-step-content">
-              <h3>Click Menu (&#8942;) or Organize &#8594; Select &ldquo;Import Bookmarks&rdquo; &#8594; Choose the downloaded <em>PMA_System_Bookmarks.html</em> file.</h3>
-              <p>All internal systems instantly appear neatly on your bookmarks toolbar!</p>
+              <h3 data-i18n="bookmarksGuide.step3.title">Import HTML File</h3>
+              <p data-i18n="bookmarksGuide.step3.desc">Click Menu (⋮) → "Import Bookmarks" → Choose the downloaded HTML file.</p>
               <div class="bm-screenshot-wrap">
                 <img src="ss/bookmark_3.png" alt="Step 3: Select Import Bookmarks" class="bm-step-screenshot" loading="lazy">
               </div>
@@ -572,12 +585,12 @@
           </div>
         </div>
 
-        <!-- Result Screenshot Preview -->
+        <!-- Result Screenshot Preview (Larger) -->
         <div class="bm-result-card">
           <div class="bm-result-header">
-            <span class="bm-result-badge">&#127881; Result Preview</span>
-            <h3 class="bm-result-title">PMA Bookmarks Toolbar Folder</h3>
-            <p class="bm-result-desc">All applications are neatly arranged under your browser's <strong>PMA</strong> main folder with categorized sub-folders!</p>
+            <span class="bm-result-badge" data-i18n="bookmarksGuide.resultBadge">🎉 Result Preview</span>
+            <h3 class="bm-result-title" data-i18n="bookmarksGuide.resultTitle">PMA Bookmarks Toolbar Folder</h3>
+            <p class="bm-result-desc" data-i18n="bookmarksGuide.resultDesc">All systems appear neatly inside the PMA folder on your bookmarks bar.</p>
           </div>
           <div class="bm-screenshot-wrap bm-result-screenshot-wrap">
             <img src="ss/bookmark_4.png" alt="Result: PMA bookmarks organized in browser bookmarks bar" class="bm-step-screenshot bm-result-screenshot" loading="lazy">

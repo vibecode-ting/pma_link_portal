@@ -192,5 +192,20 @@
   "bookmarks.downloadBtn": "ဘွတ်ခ်မတ် ဖိုင်ကို ဒေါင်းလုဒ်ရယူရန် (.html)",
   "bookmarks.close": "ပိတ်မည်",
   "bookmarks.note": "💡 စံသတ်မှတ်ထားသော Netscape ပုံစံဖြစ်ပြီး Google Chrome, Firefox, Microsoft Edge, Safari အားလုံးတွင် သုံးနိုင်ပါသည်။",
-  "card.unassigned": "ဤစနစ်အတွက် တာဝန်ယူရမည့် သီးခြားပုဂ္ဂိုလ်တစ်ဦးကို သတ်မှတ်ထားခြင်း မရှိပါ။"
+  "card.unassigned": "ဤစနစ်အတွက် တာဝန်ယူရမည့် သီးခြားပုဂ္ဂိုလ်တစ်ဦးကို သတ်မှတ်ထားခြင်း မရှိပါ။",
+  "gallery.quote": "ဤဝဘ်ဆိုက်လင့်ခ် (၁) ခုတည်းကိုသာ မှတ်ထားလိုက်ပါ — သင့်စနစ်လင့်ခ် URL အားလုံးကို ကျွန်ုပ်တို့ မှတ်သားပေးထားပါမည်",
+  "team.showSystems": "စနစ်များ ပြသရန်",
+  "bookmarksGuide.back": "← ထုတ်ယူသည့်စာမျက်နှာသို့ ပြန်သွားရန်",
+  "bookmarksGuide.title": "သင့်ဘရောက်ဆာသို့ Bookmarks ဒေါင်းလုဒ်လုပ်နည်းနှင့် ထည့်သွင်းနည်း (လမ်းညွှန် - SOP)",
+  "bookmarksGuide.subtitle": "Chrome, Edge, Firefox နှင့် Safari တို့အတွက် ရိုးရှင်းသော အဆင့် ၃ ဆင့် လမ်းညွှန်။",
+  "bookmarksGuide.sectionTitle": "လွယ်ကူသော အဆင့် ၃ ဆင့်",
+  "bookmarksGuide.step1.title": "Bookmark ဖိုင် ဒေါင်းလုဒ်လုပ်ပါ",
+  "bookmarksGuide.step1.desc": "Export စာမျက်နှာတွင် အမျိုးအစားများရွေးချယ်ပြီး \"Download PMA_System_Bookmarks.html\" ကို နှိပ်ပါ။",
+  "bookmarksGuide.step2.title": "Bookmark Manager ကိုဖွင့်ပါ",
+  "bookmarksGuide.step2.desc": "ဘရောက်ဆာတွင် Ctrl + Shift + O (Windows) သို့မဟုတ် Cmd + Option + B (Mac) ကို နှိပ်ပါ။",
+  "bookmarksGuide.step3.title": "HTML ဖိုင်ကို ထည့်သွင်းပါ",
+  "bookmarksGuide.step3.desc": "Menu (⋮) → \"Import Bookmarks\" ကိုနှိပ်ပြီး ဒေါင်းလုဒ်လုပ်ထားသော HTML ဖိုင်ကို ရွေးချယ်ပါ။",
+  "bookmarksGuide.resultBadge": "🎉 ရလဒ် နမူနာ",
+  "bookmarksGuide.resultTitle": "PMA Bookmarks Toolbar ဖိုဒါ",
+  "bookmarksGuide.resultDesc": "စနစ်အားလုံးသည် သင့်ဘရောက်ဆာ၏ Bookmarks bar ရှိ PMA ဖိုဒါထဲတွင် စနစ်တကျ ပေါ်လာပါမည်။"
 }
