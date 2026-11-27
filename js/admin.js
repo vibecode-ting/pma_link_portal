@@ -189,7 +189,7 @@
       '    <button type="button" class="admin-tab ' + (currentTab === 'gitlab' ? 'active' : '') + '" data-tab="gitlab">🚀 Git Push &amp; Auto-Deploy</button>' +
       '    <button type="button" class="admin-tab ' + (currentTab === 'categories' ? 'active' : '') + '" data-tab="categories">Categories (' + ((window.POUCHEN_CATEGORIES||[]).filter(function(c){return c.id!=='all';}).length) + ')</button>' +
       '    <button type="button" class="admin-tab ' + (currentTab === 'tags' ? 'active' : '') + '" data-tab="tags">Tags (' + (window.POUCHEN_TAGS||[]).length + ')</button>' +
-      '    <button type="button" class="admin-tab ' + (currentTab === 'webhook' ? 'active' : '') + '" data-tab="webhook">Webhook, Alerts &amp; Meta</button>' +
+      '    <button type="button" class="admin-tab ' + (currentTab === 'webhook' ? 'active' : '') + '" data-tab="webhook">Meta &amp; Version</button>' +
       '    <button type="button" class="admin-tab ' + (currentTab === 'export' ? 'active' : '') + '" data-tab="export">Sync &amp; Export JSON</button>' +
       '  </div>' +
 
@@ -1304,6 +1304,55 @@
      ========================================================================== */
 
   function renderWebhookTab(container) {
+    var dm = window.POUCHEN_DATA_MANAGER;
+    var raw = dm.getRawData();
+    var curVer = raw.version || '1.1.0';
+    var curUpdatedAt = raw.updatedAt || new Date().toISOString();
+
+    container.innerHTML =
+      '<div class="admin-sync-card">' +
+      '  <h3>⚙ System Version &amp; Metadata (<code>data/meta.json</code>)</h3>' +
+      '  <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:16px;">' +
+      '    Manage app version and auto-sync timestamp stored in <code>data/meta.json</code>. Webhooks &amp; fallback contact email are configured in <code>config.js</code> / GitLab CI variables.' +
+      '  </p>' +
+      '  <div class="form-row">' +
+      '    <label class="field">' +
+      '      <span class="field-label">System Version</span>' +
+      '      <input type="text" id="metaVersionInput" value="' + escapeHtml(curVer) + '" placeholder="1.1.0">' +
+      '      <span class="field-hint">Displayed in top header badge (<code>v' + escapeHtml(curVer) + '</code>)</span>' +
+      '    </label>' +
+      '    <label class="field">' +
+      '      <span class="field-label">Last Modified Timestamp (<code>updatedAt</code> — Auto-filled)</span>' +
+      '      <input type="text" id="metaUpdatedAtDisplay" value="' + escapeHtml(curUpdatedAt) + '" readonly style="background:var(--surface-alt); font-family:var(--font-mono); font-size:0.85rem;">' +
+      '    </label>' +
+      '  </div>' +
+      '  <div style="display:flex; gap:12px; margin-top:16px; align-items:center; flex-wrap:wrap;">' +
+      '    <button type="button" class="btn btn-primary" id="btnSaveMeta">💾 Save Meta Settings</button>' +
+      '    <span id="metaSaveResult" style="font-size:0.9rem; font-weight:600;"></span>' +
+      '  </div>' +
+      '  <h4 style="margin:18px 0 8px; font-size:0.88rem; color:var(--text-muted);">Live <code>data/meta.json</code> Preview</h4>' +
+      '  <pre id="metaJsonPreview" style="background:var(--surface-alt); border:1px solid var(--border); border-radius:8px; padding:12px; font-size:0.82rem; overflow:auto; max-height:180px;"></pre>' +
+      '</div>';
+
+    function refreshMetaPreview() {
+      var pre = container.querySelector('#metaJsonPreview');
+      var tsInput = container.querySelector('#metaUpdatedAtDisplay');
+      var d = dm.getRawData();
+      if (tsInput) tsInput.value = d.updatedAt || '';
+      if (pre) pre.textContent = dm.exportMetaJson();
+    }
+    refreshMetaPreview();
+
+    container.querySelector('#btnSaveMeta').addEventListener('click', function () {
+      var ver = container.querySelector('#metaVersionInput').value.trim() || '1.1.0';
+      dm.updateMeta({ version: ver });
+      refreshMetaPreview();
+      var res = container.querySelector('#metaSaveResult');
+      res.textContent = '✓ Saved! Version: v' + ver + ' · updatedAt: ' + dm.getRawData().updatedAt;
+      res.style.color = 'var(--success)';
+      setTimeout(function () { res.textContent = ''; }, 4000);
+    });
+    return;
     var dm = window.POUCHEN_DATA_MANAGER;
     var raw = dm.getRawData();
     var currentUrl = window.POUCHEN_WEBHOOK_URL || (window.POUCHEN_CONFIG ? window.POUCHEN_CONFIG.teamsWebhookUrl : '') || raw.webhookUrl || '';

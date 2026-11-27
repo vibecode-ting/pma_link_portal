@@ -1,6 +1,4 @@
 {
   "version": "1.0.1",
-  "updatedAt": "2026-11-27T06:22:23.029Z",
-  "webhookUrl": "https://default9417e3e0b05943b8938901df136425.6e.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/11/workflows/619045db728b4571bd5f01843af356f7/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=SbOATT_cfAplMfuWaZbGBKJskFEzuXz56XQqIuX_5d8",
-  "contactEmail": "mpc.erp@pouchen.com.mm"
+  "updatedAt": "2026-11-27T06:22:23.029Z"
 }

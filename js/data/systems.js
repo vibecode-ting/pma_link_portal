@@ -438,9 +438,7 @@
   function exportMetaJson() {
     return JSON.stringify({
       version: catalogData.version || '1.1.0',
-      updatedAt: catalogData.updatedAt || new Date().toISOString(),
-      webhookUrl: catalogData.webhookUrl || '',
-      contactEmail: catalogData.contactEmail || ''
+      updatedAt: catalogData.updatedAt || new Date().toISOString()
     }, null, 2);
   }
 

@@ -218,5 +218,6 @@
   "popup.btn.openMail": "Continue to Email App",
   "popup.btn.close": "Close",
   "popup.channel.teams": "Microsoft Teams",
-  "popup.channel.telegram": "Telegram Bot"
+  "popup.channel.telegram": "Telegram Bot",
+  "about.taglines.title": "Portal Highlights"
 }

@@ -951,6 +951,17 @@
     return '';
   }
 
+  function getTeamPlantParam() {
+    var rawHash = window.location.hash || '';
+    var qIndex = rawHash.indexOf('?');
+    if (qIndex !== -1) {
+      var hashParams = new URLSearchParams(rawHash.slice(qIndex + 1));
+      var p = hashParams.get('plant');
+      if (p) return p.trim();
+    }
+    return '';
+  }
+
   /* Smart Member Finder Matcher */
   function matchMember(member, query) {
     if (!query) return true;
@@ -1804,6 +1815,11 @@
     }
 
     if (route === 'team') {
+      var plantParam = getTeamPlantParam();
+      if (plantParam) {
+        currentTeamPlant = plantParam;
+        teamSearchQuery = '';
+      }
       var memberParam = getTeamMemberParam();
       if (memberParam) {
         teamSearchQuery = memberParam;
@@ -2143,6 +2159,11 @@
       if (searchClear) searchClear.hidden = !val;
 
       if (route === 'team') {
+      var plantParam = getTeamPlantParam();
+      if (plantParam) {
+        currentTeamPlant = plantParam;
+        teamSearchQuery = '';
+      }
         teamSearchQuery = val;
         renderTeamView();
         syncTeamUrlState();
@@ -2271,6 +2292,11 @@
       populateFormSelects();
       var route = getActiveRoute();
       if (route === 'team') {
+      var plantParam = getTeamPlantParam();
+      if (plantParam) {
+        currentTeamPlant = plantParam;
+        teamSearchQuery = '';
+      }
         renderTeamView();
       } else if (route === 'bookmarks') {
         if (window.POUCHEN_BOOKMARKS && window.POUCHEN_BOOKMARKS.render) {

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -12,7 +12,7 @@
     /* Theme + language applied before first paint to avoid FOUC */
     (function () {
       try {
-        var t = localStorage.getItem('pouchen.theme') || 'light';
+        var t = localStorage.getItem('pouchen.theme') || 'dark';
         document.documentElement.setAttribute('data-theme', t);
         var l = localStorage.getItem('pouchen.lang');
         if (l) document.documentElement.setAttribute('lang', l);
@@ -395,11 +395,9 @@
             <p class="modern-card-highlight" data-i18n="about.card1.highlight">Pouchen Myanmar Adidas · MM-IT PCB Team</p>
             <p data-i18n="about.card1.desc">Unified internal systems directory managed by the IT software &amp; automation team. Encompasses factory production systems (MES, MPS, Nesting, QAS), enterprise ERP, real-time reporting dashboards, and infrastructure management across all plants.</p>
             <div class="modern-tags-row">
-              <span class="m-tag" data-i18n="about.tag.f2Soft">F2 Project Office Software Team</span>
-              <span class="m-tag" data-i18n="about.tag.f3Hard">F3 Hardware AC IT Team</span>
-              <span class="m-tag" data-i18n="about.tag.f2Oa">F2 Planning OA IT</span>
-              <span class="m-tag" data-i18n="about.tag.pmaBu">PMA BU IT</span>
-              <span class="m-tag" data-i18n="about.tag.pcbIt">PCB IT Team</span>
+              <a href="#/team?plant=BUIT%20-%20PCB%20Team" class="m-tag m-tag-link" title="View BUIT - PCB Team in IT Team">BUIT - PCB Team ↗</a>
+              <a href="#/team?plant=OAIT%20-%20Planning%20Team" class="m-tag m-tag-link" title="View OAIT - Planning Team in IT Team">OAIT - Planning Team ↗</a>
+              <a href="#/team?plant=ACIT%20-%20Infra%20Team" class="m-tag m-tag-link" title="View ACIT - Infra Team in IT Team">ACIT - Infra Team ↗</a>
             </div>
           </div>
         </article>
@@ -443,9 +441,13 @@
 
         <!-- Card 4: Source Code & Version Control -->
         <div class="about-gitlab-col">
-          <div class="about-taglines-card" id="aboutTaglinesCard">
-            <ul class="about-taglines-list" id="aboutTaglinesList"></ul>
-          </div>
+          <article class="modern-card about-taglines-card" id="aboutTaglinesCard">
+            <div class="modern-card-icon">✨</div>
+            <div class="modern-card-body">
+              <h2 data-i18n="about.taglines.title">Portal Highlights</h2>
+              <ul class="about-taglines-list" id="aboutTaglinesList"></ul>
+            </div>
+          </article>
           <article class="modern-card gitlab-card">
           <div class="modern-card-icon">🦊</div>
           <div class="modern-card-body">

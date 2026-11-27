@@ -21,15 +21,6 @@
       }
     } catch (e) { /* private browsing */ }
 
-    var navLangs = navigator.languages || [navigator.language || navigator.userLanguage || ''];
-    for (var i = 0; i < navLangs.length; i++) {
-      var code = (navLangs[i] || '').toLowerCase();
-      if (code.indexOf('my') === 0) return 'my';
-      if (code === 'zh-tw' || code === 'zh-hk' || code === 'zh-mo' || (code.indexOf('zh') === 0 && code.indexOf('cn') === -1)) {
-        return 'zh-TW';
-      }
-      if (code.indexOf('en') === 0) return 'en';
-    }
     return DEFAULT_LOCALE;
   }
 

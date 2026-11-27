@@ -218,5 +218,6 @@
   "popup.btn.openMail": "အီးမေးလ်အက်ပ်သို့ ဆက်သွားမည်",
   "popup.btn.close": "ပိတ်မည်",
   "popup.channel.teams": "Microsoft Teams",
-  "popup.channel.telegram": "Telegram Bot"
+  "popup.channel.telegram": "Telegram Bot",
+  "about.taglines.title": "Portal အဓိကအချက်များ"
 }

@@ -218,5 +218,6 @@
   "popup.btn.openMail": "繼續開啟郵件程式",
   "popup.btn.close": "關閉",
   "popup.channel.teams": "Microsoft Teams",
-  "popup.channel.telegram": "Telegram Bot"
+  "popup.channel.telegram": "Telegram Bot",
+  "about.taglines.title": "入口網站亮點"
 }
