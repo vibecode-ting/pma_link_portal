@@ -152,6 +152,13 @@
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
+    }).then(function (res) {
+      if (!res.ok) {
+        return res.text().then(function (txt) {
+          throw new Error('Telegram HTTP ' + res.status + ': ' + txt);
+        });
+      }
+      return res;
     });
   }
 
