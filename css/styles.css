@@ -6375,3 +6375,121 @@ html[lang="zh-TW"] .team-plant-btn {
 .gitlab-card .modern-card-body p {
   margin-bottom: 10px !important;
 }
+
+/* 11. Flag Language Switcher, Compact Header Search Box & Zoom-Proof Header */
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.lang-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 4px 6px !important;
+  min-width: 0 !important;
+  border-radius: 7px !important;
+  border: 1.5px solid transparent !important;
+  background: transparent !important;
+  opacity: 0.68;
+  transition: all var(--transition-fast) !important;
+  cursor: pointer;
+}
+
+.lang-btn:hover {
+  opacity: 1;
+  background: var(--surface-alt) !important;
+  transform: translateY(-1px);
+}
+
+.lang-btn.active {
+  opacity: 1 !important;
+  border-color: var(--accent) !important;
+  background: var(--accent-tint) !important;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.22);
+}
+
+.lang-flag-img {
+  width: 24px;
+  height: 16px;
+  border-radius: 3px;
+  object-fit: cover;
+  display: block;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+}
+
+/* Reduce Search Box Width in Header */
+.search-box {
+  width: 205px !important;
+  min-width: 140px;
+  flex-shrink: 1;
+}
+
+/* Zoom-Proof Header: prevent overlap/crashing on zoom in +++ or zoom out */
+.header-inner {
+  padding: 0 20px !important;
+  gap: 12px !important;
+}
+
+.brand-wrap,
+.main-nav,
+.header-tools {
+  min-width: 0;
+}
+
+.brand-text strong,
+.brand-text small,
+.nav-link {
+  white-space: nowrap;
+}
+
+@media (max-width: 1280px) {
+  .header-inner {
+    display: flex !important;
+    justify-content: space-between !important;
+    padding: 0 14px !important;
+    gap: 8px !important;
+  }
+  .brand-text small {
+    display: none;
+  }
+  .brand-text strong {
+    font-size: 1.05rem;
+  }
+  .header-logo {
+    height: 38px !important;
+  }
+  .nav-link {
+    padding: 6px 10px !important;
+    font-size: 0.88rem !important;
+  }
+  .search-box {
+    width: 165px !important;
+  }
+}
+
+@media (max-width: 1060px) {
+  .main-nav {
+    display: none !important;
+  }
+  .nav-toggle {
+    display: inline-flex !important;
+  }
+  .search-box {
+    width: 180px !important;
+  }
+}
+
+@media (max-width: 680px) {
+  .brand-text {
+    display: none;
+  }
+  .search-box {
+    width: 135px !important;
+    min-width: 110px;
+  }
+  .header-bookmarks-btn {
+    display: none !important;
+  }
+}
