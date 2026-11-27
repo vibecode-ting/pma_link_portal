@@ -6316,3 +6316,48 @@ html[lang="zh-TW"] .team-plant-btn {
   gap: 10px;
   flex-wrap: wrap;
 }
+
+/* 10. About Page: 3 Taglines Strip Above Compact Source Code Panel */
+.about-gitlab-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.about-taglines-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 12px 18px;
+  box-shadow: var(--shadow-1);
+}
+
+.about-taglines-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.about-tagline-item {
+  font-size: 0.96rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #1E293B;
+}
+
+[data-theme="dark"] .about-tagline-item {
+  color: #F1F5F9;
+}
+
+.gitlab-card {
+  padding: 16px 20px !important;
+  gap: 12px !important;
+  flex: 1;
+}
+
+.gitlab-card .modern-card-body p {
+  margin-bottom: 10px !important;
+}

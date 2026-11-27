@@ -2098,10 +2098,12 @@
       populateFormSelects();
       handleRoute();
       startQuoteTypingAnimation();
+      renderAboutTaglines();
     }).catch(function (err) {
       console.error('App init error:', err);
       handleRoute();
       startQuoteTypingAnimation();
+      renderAboutTaglines();
     });
 
     // Category dropdown event
@@ -2263,6 +2265,7 @@
     // Locale change event (instant 0ms update, in-place tags preserved)
     window.addEventListener('pouchen:localechange', function () {
       startQuoteTypingAnimation();
+      renderAboutTaglines();
       renderCategoryDropdown();
       renderTagTabs();
       populateFormSelects();
@@ -2287,6 +2290,20 @@
       populateFormSelects();
       if (getActiveRoute() === 'team') renderTeamView();
     });
+  }
+
+  function renderAboutTaglines() {
+    var listEl = document.getElementById('aboutTaglinesList');
+    if (!listEl) return;
+    var keys = ['gallery.tagline1', 'gallery.tagline2', 'gallery.tagline3'];
+    var html = '';
+    keys.forEach(function (k) {
+      var raw = t(k);
+      if (!raw || raw === k) return;
+      var formatted = escapeHtml(raw).replace(/\[\[(.*?)\]\]/g, '<span class="tagline-accent">$1</span>');
+      html += '<li class="about-tagline-item">' + formatted + '</li>';
+    });
+    listEl.innerHTML = html;
   }
 
   var quoteCycleTimer = null;
