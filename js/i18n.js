@@ -158,15 +158,11 @@
 
     var initialLocale = detectLocale();
 
-    // Pre-load all supported locales simultaneously for instant 0ms switching
-    return fetchLocale(initialLocale).then(function () {
-      var res = setLocale(initialLocale);
-      SUPPORTED_LOCALES.forEach(function (loc) {
-        if (loc !== initialLocale && !localeCache[loc]) {
-          fetchLocale(loc);
-        }
-      });
-      return res;
+    // Pre-load all supported locales in parallel so multi-language pools are ready immediately
+    return Promise.all(SUPPORTED_LOCALES.map(function (loc) {
+      return fetchLocale(loc);
+    })).then(function () {
+      return setLocale(initialLocale);
     });
   }
 

@@ -5924,12 +5924,12 @@ tr.row-drag-over {
   text-align: center;
 }
 
-html[lang="my"] .system-quote-banner[data-quote-lang="my"] {
+.system-quote-banner[data-quote-lang="my"] {
   font-family: var(--font-myanmar);
   line-height: 1.65;
 }
 
-html[lang="zh-TW"] .system-quote-banner[data-quote-lang="zh-TW"] {
+.system-quote-banner[data-quote-lang="zh-TW"] {
   font-family: var(--font-chinese);
 }
 

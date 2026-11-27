@@ -2273,8 +2273,12 @@
   function buildTaglinePool() {
     var i18n = window.POUCHEN_I18N;
     var cur = getLocale();
-    var allLocales = (i18n && i18n.SUPPORTED_LOCALES) ? i18n.SUPPORTED_LOCALES : ['en', 'my', 'zh-TW'];
-    var orderedLocales = [cur].concat(allLocales.filter(function (l) { return l !== cur; }));
+    var orderMap = {
+      'en': ['en', 'my', 'zh-TW'],
+      'my': ['my', 'en', 'zh-TW'],
+      'zh-TW': ['zh-TW', 'en', 'my']
+    };
+    var orderedLocales = orderMap[cur] || ['en', 'my', 'zh-TW'];
     var keys = ['gallery.tagline1', 'gallery.tagline2', 'gallery.tagline3'];
     var fallback = {
       'gallery.tagline1': 'Just bookmark this [[one link]] — we’ll remember [[all your system URLs]] for you.',
