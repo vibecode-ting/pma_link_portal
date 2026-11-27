@@ -222,5 +222,11 @@
   "popup.btn.close": "ပိတ်မည်",
   "popup.channel.teams": "Microsoft Teams",
   "popup.channel.telegram": "Telegram Bot",
-  "about.taglines.title": "Portal အဓိကအချက်များ"
+  "about.taglines.title": "Portal အဓိကအချက်များ",
+  "pwa.title": "Pouchen Link Portal ကို App အဖြစ် ထည့်သွင်းမလား?",
+  "pwa.desc": "Desktop ပေါ်တွင် Shortcut အဖြစ် တစ်ချက်နှိပ်ဖွင့်နိုင်ရန် ထည့်သွင်းပါ။",
+  "pwa.install": "App ထည့်သွင်းမည်",
+  "pwa.neverShow": "နောက်တစ်ကြိမ် မပြတော့ပါ",
+  "pwa.cancel": "မလုပ်တော့ပါ",
+  "pwa.manualHint": "ဘရောက်ဆာ မနူး (⋮) → \"Install page as app\" သို့မဟုတ် \"Create shortcut\" ကို နှိပ်ပါ။"
 }

@@ -222,5 +222,11 @@
   "popup.btn.close": "關閉",
   "popup.channel.teams": "Microsoft Teams",
   "popup.channel.telegram": "Telegram Bot",
-  "about.taglines.title": "入口網站亮點"
+  "about.taglines.title": "入口網站亮點",
+  "pwa.title": "安裝 Pouchen Link Portal 桌面捷徑",
+  "pwa.desc": "將此網站安裝為桌面應用程式，一鍵快速開啟所有系統。",
+  "pwa.install": "安裝應用程式",
+  "pwa.neverShow": "不再顯示",
+  "pwa.cancel": "取消",
+  "pwa.manualHint": "請點擊瀏覽器選單 (⋮) →「將此網頁安裝為應用程式」或「建立捷徑」。"
 }

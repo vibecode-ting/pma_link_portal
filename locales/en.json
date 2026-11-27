@@ -222,5 +222,11 @@
   "popup.btn.close": "Close",
   "popup.channel.teams": "Microsoft Teams",
   "popup.channel.telegram": "Telegram Bot",
-  "about.taglines.title": "Portal Highlights"
+  "about.taglines.title": "Portal Highlights",
+  "pwa.title": "Install Pouchen Link Portal",
+  "pwa.desc": "Create a Desktop App shortcut for instant one-click access.",
+  "pwa.install": "Install App",
+  "pwa.neverShow": "Never show again",
+  "pwa.cancel": "Cancel",
+  "pwa.manualHint": "Use your browser menu (⋮) → \"Install page as app\" or \"Create shortcut\"."
 }

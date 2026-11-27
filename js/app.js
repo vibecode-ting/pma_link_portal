@@ -1146,7 +1146,7 @@
     var chk = document.getElementById('chkTeamShowSystems');
     var teamGrid = document.getElementById('teamGrid');
     if (!chk) return;
-    var showSystems = true;
+    var showSystems = false;
     try {
       var saved = localStorage.getItem('pouchen.team_show_systems');
       if (saved !== null) showSystems = saved === 'true';
@@ -2117,11 +2117,13 @@
       handleRoute();
       startQuoteTypingAnimation();
       renderAboutTaglines();
+      initStickyHeaderAndPwa();
     }).catch(function (err) {
       console.error('App init error:', err);
       handleRoute();
       startQuoteTypingAnimation();
       renderAboutTaglines();
+      initStickyHeaderAndPwa();
     });
 
     // Category dropdown event
@@ -2318,6 +2320,111 @@
       populateFormSelects();
       if (getActiveRoute() === 'team') renderTeamView();
     });
+  }
+
+  function initStickyHeaderAndPwa() {
+    // 1. Shrink header & freeze filter panel on scroll
+    var header = document.getElementById('siteHeader');
+    function onScroll() {
+      var scrolled = (window.scrollY || window.pageYOffset || 0) > 36;
+      if (header) header.classList.toggle('header-scrolled', scrolled);
+      document.body.classList.toggle('is-scrolled', scrolled);
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+
+    // 2. Register minimal Service Worker for Desktop App installability
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    }
+
+    // 3. Desktop App Install Prompt
+    var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+      window.navigator.standalone === true;
+    var isInstalled = false;
+    var neverShow = false;
+    try {
+      isInstalled = localStorage.getItem('pouchen.pwa_installed') === 'true';
+      neverShow = localStorage.getItem('pouchen.pwa_never_show') === 'true';
+    } catch (e) {}
+
+    if (isStandalone || isInstalled || neverShow) return;
+
+    var deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      deferredPrompt = e;
+    });
+    window.addEventListener('appinstalled', function () {
+      try { localStorage.setItem('pouchen.pwa_installed', 'true'); } catch (ex) {}
+      var b = document.getElementById('pwaInstallBanner');
+      if (b && b.parentNode) b.parentNode.removeChild(b);
+    });
+
+    function showInstallBanner() {
+      if (document.getElementById('pwaInstallBanner')) return;
+      var banner = document.createElement('div');
+      banner.id = 'pwaInstallBanner';
+      banner.className = 'pwa-install-banner';
+      banner.setAttribute('role', 'dialog');
+      banner.setAttribute('aria-label', t('pwa.title'));
+      banner.innerHTML =
+        '<div class="pwa-install-top">' +
+        '  <img src="assets/LOGO.png" alt="Pouchen Logo" class="pwa-install-logo">' +
+        '  <div>' +
+        '    <h4 class="pwa-install-title">' + escapeHtml(t('pwa.title')) + '</h4>' +
+        '    <p class="pwa-install-desc">' + escapeHtml(t('pwa.desc')) + '</p>' +
+        '  </div>' +
+        '</div>' +
+        '<div class="pwa-install-hint" id="pwaManualHint" hidden>' + escapeHtml(t('pwa.manualHint')) + '</div>' +
+        '<div class="pwa-install-footer">' +
+        '  <label class="pwa-never-chk">' +
+        '    <input type="checkbox" id="chkPwaNeverShow">' +
+        '    <span>' + escapeHtml(t('pwa.neverShow')) + '</span>' +
+        '  </label>' +
+        '  <div class="pwa-install-btns">' +
+        '    <button type="button" class="btn btn-sm btn-ghost" id="btnPwaCancel">' + escapeHtml(t('pwa.cancel')) + '</button>' +
+        '    <button type="button" class="btn btn-sm btn-primary" id="btnPwaInstall">' + escapeHtml(t('pwa.install')) + '</button>' +
+        '  </div>' +
+        '</div>';
+
+      document.body.appendChild(banner);
+
+      function dismiss() {
+        var chk = banner.querySelector('#chkPwaNeverShow');
+        if (chk && chk.checked) {
+          try { localStorage.setItem('pouchen.pwa_never_show', 'true'); } catch (ex) {}
+        }
+        if (banner.parentNode) banner.parentNode.removeChild(banner);
+      }
+
+      banner.querySelector('#btnPwaCancel').addEventListener('click', dismiss);
+      banner.querySelector('#chkPwaNeverShow').addEventListener('change', function () {
+        if (this.checked) {
+          try { localStorage.setItem('pouchen.pwa_never_show', 'true'); } catch (ex) {}
+        } else {
+          try { localStorage.removeItem('pouchen.pwa_never_show'); } catch (ex) {}
+        }
+      });
+
+      banner.querySelector('#btnPwaInstall').addEventListener('click', function () {
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          deferredPrompt.userChoice.then(function (choice) {
+            if (choice && choice.outcome === 'accepted') {
+              try { localStorage.setItem('pouchen.pwa_installed', 'true'); } catch (ex) {}
+              dismiss();
+            }
+            deferredPrompt = null;
+          });
+        } else {
+          var hint = banner.querySelector('#pwaManualHint');
+          if (hint) hint.hidden = false;
+        }
+      });
+    }
+
+    setTimeout(showInstallBanner, 1200);
   }
 
   function renderAboutTaglines() {

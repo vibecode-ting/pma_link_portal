@@ -1,0 +1,29 @@
+{
+  "name": "Pouchen Link Portal",
+  "short_name": "Link Portal",
+  "description": "Internal System Gallery for Pouchen Myanmar Adidas (MM-IT PCB Team)",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0e1116",
+  "theme_color": "#0b6bcb",
+  "icons": [
+    {
+      "src": "assets/LOGO.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/LOGO.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -6548,3 +6548,134 @@ html[lang="zh-TW"] .team-plant-btn {
 [data-theme="dark"] .hover-main-contact {
   color: #e2e8f0;
 }
+
+/* 13. Sticky Gallery Filter Bar + Shrunken Header on Scroll */
+body {
+  overflow-x: clip !important;
+}
+
+.site-header {
+  transition: box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.site-header .header-inner {
+  transition: height 0.2s ease, padding 0.2s ease;
+}
+
+.site-header.header-scrolled .header-inner {
+  height: 52px !important;
+}
+
+.site-header.header-scrolled .header-logo {
+  height: 34px !important;
+}
+
+.site-header.header-scrolled .brand-text small {
+  display: none;
+}
+
+.site-header.header-scrolled .brand-text strong {
+  font-size: 1.05rem;
+}
+
+.gallery-filter-bar {
+  position: sticky;
+  top: var(--header-height, 68px);
+  z-index: 90;
+  transition: top 0.2s ease, box-shadow 0.2s ease;
+}
+
+.site-header.header-scrolled ~ .site-main .gallery-filter-bar,
+body.is-scrolled .gallery-filter-bar {
+  top: 52px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.18);
+  backdrop-filter: blur(10px);
+}
+
+/* 14. Desktop App Install Prompt Banner */
+.pwa-install-banner {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 11000;
+  width: min(390px, calc(100vw - 32px));
+  background: var(--surface);
+  color: var(--text);
+  border: 1.5px solid var(--accent);
+  border-radius: 14px;
+  padding: 16px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+  animation: popupPopIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pwa-install-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.pwa-install-logo {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  object-fit: contain;
+  background: var(--surface-alt);
+  padding: 4px;
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.pwa-install-title {
+  font-size: 0.98rem;
+  font-weight: 800;
+  margin: 0 0 2px;
+  color: var(--text);
+}
+
+.pwa-install-desc {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  margin: 0;
+  line-height: 1.35;
+}
+
+.pwa-install-hint {
+  font-size: 0.78rem;
+  color: var(--accent);
+  background: var(--accent-tint);
+  padding: 6px 10px;
+  border-radius: 8px;
+  margin-bottom: 10px;
+  line-height: 1.35;
+}
+
+.pwa-install-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.pwa-never-chk {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.pwa-never-chk input {
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.pwa-install-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
