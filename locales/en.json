@@ -210,5 +210,13 @@
   "bookmarksGuide.step3.desc": "Click Menu (⋮) → \"Import Bookmarks\" → Choose the downloaded HTML file.",
   "bookmarksGuide.resultBadge": "🎉 Result Preview",
   "bookmarksGuide.resultTitle": "PMA Bookmarks Toolbar Folder",
-  "bookmarksGuide.resultDesc": "All systems appear neatly inside the PMA folder on your bookmarks bar."
+  "bookmarksGuide.resultDesc": "All systems appear neatly inside the PMA folder on your bookmarks bar.",
+  "popup.success.title": "Successfully Sent to IT Team",
+  "popup.success.desc": "Your submission has been delivered directly to the MM-IT PCB Team.",
+  "popup.warning.title": "Delivery Failed — Continue to Email?",
+  "popup.warning.desc": "Unable to reach Microsoft Teams or Telegram Bot. Would you like to open your PC's default email app with your drafted message?",
+  "popup.btn.openMail": "Continue to Email App",
+  "popup.btn.close": "Close",
+  "popup.channel.teams": "Microsoft Teams",
+  "popup.channel.telegram": "Telegram Bot"
 }

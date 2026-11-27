@@ -1958,9 +1958,11 @@
         ];
 
         var deliveries = [];
+        var reqChannelIds = [];
 
         // 1. Teams Webhook (Power Automate endpoint)
         if (webhookUrl) {
+          reqChannelIds.push('teams');
           var payload = {
             title: title,
             type: 'proposal',
@@ -1999,6 +2001,7 @@
 
         // 2. Telegram Bot
         if (tg.botToken && tg.chatId) {
+          reqChannelIds.push('telegram');
           var tgLines = [
             '<b>[Pouchen System Gallery] ↗ New System URL Request</b>',
             '',
@@ -2028,6 +2031,26 @@
         }
 
         Promise.allSettled(deliveries).then(function (results) {
+          var channelStatuses = results.map(function (r, idx) {
+            return { id: reqChannelIds[idx], ok: r.status === 'fulfilled' };
+          });
+          var successes = channelStatuses.filter(function (c) { return c.ok; });
+          var mailSubject = '[New System URL Request] ' + sysName;
+          var mailBody = 'System Name: ' + sysName + '\nURL: ' + sysUrl + '\nDepartment: ' + (dept || 'N/A') + '\nRequested By: ' + (contact || 'Anonymous') + '\n\nDescription:\n' + (desc || 'N/A');
+
+          if (successes.length > 0) {
+            if (form) form.reset();
+            closeModal();
+            if (window.POUCHEN_DELIVERY_POPUP) {
+              window.POUCHEN_DELIVERY_POPUP({ ok: true, channels: channelStatuses });
+            }
+          } else {
+            showReqStatus('❌ Failed to send to Teams/Telegram.', 'error');
+            if (window.POUCHEN_DELIVERY_POPUP) {
+              window.POUCHEN_DELIVERY_POPUP({ ok: false, channels: channelStatuses, mailSubject: mailSubject, mailBody: mailBody });
+            }
+          }
+          return;
           var successes = results.filter(function (r) { return r.status === 'fulfilled'; });
           if (successes.length > 0) {
             showReqStatus('✅ Request sent successfully to IT Team! We will review and add it.', 'success');

@@ -210,6 +210,72 @@
     }
   }
 
+  function showDeliveryPopup(opts) {
+    var existing = document.getElementById('deliveryPopupBackdrop');
+    if (existing) existing.remove();
+
+    var isOk = !!opts.ok;
+    var channels = opts.channels || [];
+    var email = (window.POUCHEN_CONFIG && window.POUCHEN_CONFIG.contactEmail) || 'mpc.erp@pouchen.com.mm';
+
+    var channelsHtml = '';
+    if (channels.length > 0) {
+      channelsHtml = '<div class="delivery-channels-list">';
+      channels.forEach(function (ch) {
+        var label = ch.id === 'teams' ? t('popup.channel.teams') : (ch.id === 'telegram' ? t('popup.channel.telegram') : ch.id);
+        channelsHtml += '<span class="delivery-channel-pill ' + (ch.ok ? 'ok' : 'fail') + '">' +
+          (ch.ok ? '✓ ' : '✕ ') + escapeHtml(label) + '</span>';
+      });
+      channelsHtml += '</div>';
+    }
+
+    var actionsHtml = '';
+    if (!isOk && opts.mailSubject !== undefined) {
+      var mailtoUrl = 'mailto:' + encodeURIComponent(email) +
+        '?subject=' + encodeURIComponent(opts.mailSubject) +
+        '&body=' + encodeURIComponent(opts.mailBody || '');
+      actionsHtml += '<a href="' + mailtoUrl + '" class="btn btn-primary" id="popupOpenMailBtn">' +
+        '✉️ ' + escapeHtml(t('popup.btn.openMail')) + '</a>';
+    }
+    actionsHtml += '<button type="button" class="btn ' + (isOk ? 'btn-primary' : 'btn-ghost') + '" id="popupCloseBtn">' +
+      escapeHtml(t('popup.btn.close')) + '</button>';
+
+    var backdrop = document.createElement('div');
+    backdrop.id = 'deliveryPopupBackdrop';
+    backdrop.className = 'delivery-popup-backdrop';
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.innerHTML =
+      '<div class="delivery-popup-card ' + (isOk ? 'is-success' : 'is-warning') + '">' +
+      '  <div class="delivery-popup-icon">' + (isOk ? '✅' : '⚠️') + '</div>' +
+      '  <h3 class="delivery-popup-title">' + escapeHtml(isOk ? t('popup.success.title') : t('popup.warning.title')) + '</h3>' +
+      '  <p class="delivery-popup-desc">' + escapeHtml(isOk ? t('popup.success.desc') : t('popup.warning.desc')) +
+      (!isOk ? ' <br><strong>' + escapeHtml(email) + '</strong>' : '') + '</p>' +
+      channelsHtml +
+      '  <div class="delivery-popup-actions">' + actionsHtml + '</div>' +
+      '</div>';
+
+    document.body.appendChild(backdrop);
+
+    function closePopup() {
+      if (backdrop && backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
+    }
+
+    var closeBtn = backdrop.querySelector('#popupCloseBtn');
+    if (closeBtn) closeBtn.addEventListener('click', closePopup);
+    backdrop.addEventListener('click', function (e) {
+      if (e.target === backdrop) closePopup();
+    });
+    var mailBtn = backdrop.querySelector('#popupOpenMailBtn');
+    if (mailBtn) {
+      mailBtn.addEventListener('click', function () {
+        setTimeout(closePopup, 300);
+      });
+    }
+  }
+
+  window.POUCHEN_DELIVERY_POPUP = showDeliveryPopup;
+
   function renderFallbackMailto(subject, bodyText) {
     var email = (window.POUCHEN_CONFIG && window.POUCHEN_CONFIG.contactEmail) || 'mpc.erp@pouchen.com.mm';
     var mailtoUrl = 'mailto:' + encodeURIComponent(email) +
@@ -290,6 +356,7 @@
     if (!webhookUrl && !hasTelegram) {
       form.hidden = true;
       renderFallbackMailto(mailSubject, mailBody);
+      showDeliveryPopup({ ok: false, channels: [], mailSubject: mailSubject, mailBody: mailBody });
       return;
     }
 
@@ -300,10 +367,13 @@
     }
 
     var deliveries = [];
+    var channelIds = [];
     if (webhookUrl) {
+      channelIds.push('teams');
       deliveries.push(sendToWebhook(webhookUrl, title, facts, message, { type: type, system: system, contact: contact }).then(function () { return 'teams'; }));
     }
     if (hasTelegram) {
+      channelIds.push('telegram');
       deliveries.push(sendToTelegram(tg.botToken, tg.chatId, title, facts, message).then(function () { return 'telegram'; }));
     }
 
@@ -314,9 +384,10 @@
         if (textSpan) textSpan.textContent = t('feedback.submit');
       }
 
-      var successes = results
-        .filter(function (r) { return r.status === 'fulfilled'; })
-        .map(function (r) { return r.value; });
+      var channelStatuses = results.map(function (r, idx) {
+        return { id: channelIds[idx], ok: r.status === 'fulfilled' };
+      });
+      var successes = channelStatuses.filter(function (c) { return c.ok; }).map(function (c) { return c.id; });
 
       if (successes.length > 0) {
         form.hidden = true;
@@ -335,9 +406,11 @@
           message: t(msgKey),
           actions: '<button type="button" class="btn btn-primary btn-reset-form">' + t('status.submitAnother') + '</button>'
         });
+        showDeliveryPopup({ ok: true, channels: channelStatuses });
       } else {
         form.hidden = true;
         renderFallbackMailto(mailSubject, mailBody);
+        showDeliveryPopup({ ok: false, channels: channelStatuses, mailSubject: mailSubject, mailBody: mailBody });
       }
     });
   }
@@ -419,6 +492,7 @@
     if (!webhookUrl && !hasTelegram) {
       form.hidden = true;
       renderFallbackMailto(mailSubject, mailBody);
+      showDeliveryPopup({ ok: false, channels: [], mailSubject: mailSubject, mailBody: mailBody });
       return;
     }
 
@@ -429,7 +503,9 @@
     }
 
     var deliveries = [];
+    var propChannels = [];
     if (webhookUrl) {
+      propChannels.push('teams');
       deliveries.push(sendToWebhook(webhookUrl, title, facts, description || 'No description provided.', {
         type: 'proposal',
         system: name,
@@ -437,6 +513,7 @@
       }).then(function () { return 'teams'; }));
     }
     if (hasTelegram) {
+      propChannels.push('telegram');
       deliveries.push(sendToTelegram(tg.botToken, tg.chatId, title, facts, description || 'No description provided.').then(function () { return 'telegram'; }));
     }
 
@@ -447,9 +524,10 @@
         if (textSpan) textSpan.textContent = t('submit.submit');
       }
 
-      var successes = results
-        .filter(function (r) { return r.status === 'fulfilled'; })
-        .map(function (r) { return r.value; });
+      var channelStatuses = results.map(function (r, idx) {
+        return { id: propChannels[idx], ok: r.status === 'fulfilled' };
+      });
+      var successes = channelStatuses.filter(function (c) { return c.ok; }).map(function (c) { return c.id; });
 
       if (successes.length > 0) {
         form.hidden = true;
@@ -459,9 +537,11 @@
           message: t('submit.disclaimer'),
           actions: '<button type="button" class="btn btn-primary btn-reset-form">' + t('status.submitAnother') + '</button>'
         });
+        showDeliveryPopup({ ok: true, channels: channelStatuses });
       } else {
         form.hidden = true;
         renderFallbackMailto(mailSubject, mailBody);
+        showDeliveryPopup({ ok: false, channels: channelStatuses, mailSubject: mailSubject, mailBody: mailBody });
       }
     });
   }

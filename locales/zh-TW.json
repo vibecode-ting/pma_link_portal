@@ -210,5 +210,13 @@
   "bookmarksGuide.step3.desc": "點擊選單（⋮）→「匯入書籤」→ 選擇剛下載的 HTML 檔案。",
   "bookmarksGuide.resultBadge": "🎉 結果預覽",
   "bookmarksGuide.resultTitle": "PMA 書籤列資料夾",
-  "bookmarksGuide.resultDesc": "所有系統將整齊地顯示在瀏覽器書籤列的 PMA 資料夾中。"
+  "bookmarksGuide.resultDesc": "所有系統將整齊地顯示在瀏覽器書籤列的 PMA 資料夾中。",
+  "popup.success.title": "已成功傳送至 IT 團隊",
+  "popup.success.desc": "您的訊息已直接送達 MM-IT PCB 團隊。",
+  "popup.warning.title": "傳送失敗 — 是否改用電子郵件？",
+  "popup.warning.desc": "無法連線至 Microsoft Teams 或 Telegram Bot。是否直接開啟您電腦的預設郵件程式並帶入已草擬的郵件內容？",
+  "popup.btn.openMail": "繼續開啟郵件程式",
+  "popup.btn.close": "關閉",
+  "popup.channel.teams": "Microsoft Teams",
+  "popup.channel.telegram": "Telegram Bot"
 }

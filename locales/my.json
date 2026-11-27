@@ -210,5 +210,13 @@
   "bookmarksGuide.step3.desc": "Menu (⋮) → \"Import Bookmarks\" ကိုနှိပ်ပြီး ဒေါင်းလုဒ်လုပ်ထားသော HTML ဖိုင်ကို ရွေးချယ်ပါ။",
   "bookmarksGuide.resultBadge": "🎉 ရလဒ် နမူနာ",
   "bookmarksGuide.resultTitle": "PMA Bookmarks Toolbar ဖိုဒါ",
-  "bookmarksGuide.resultDesc": "စနစ်အားလုံးသည် သင့်ဘရောက်ဆာ၏ Bookmarks bar ရှိ PMA ဖိုဒါထဲတွင် စနစ်တကျ ပေါ်လာပါမည်။"
+  "bookmarksGuide.resultDesc": "စနစ်အားလုံးသည် သင့်ဘရောက်ဆာ၏ Bookmarks bar ရှိ PMA ဖိုဒါထဲတွင် စနစ်တကျ ပေါ်လာပါမည်။",
+  "popup.success.title": "IT အဖွဲ့ထံသို့ အောင်မြင်စွာ ပေးပို့ပြီးပါပြီ",
+  "popup.success.desc": "သင့်မက်ဆေ့ချ်ကို MM-IT PCB အဖွဲ့ထံသို့ တိုက်ရိုက် ပေးပို့ပြီးဖြစ်ပါသည်။",
+  "popup.warning.title": "ပေးပို့မှု မအောင်မြင်ပါ — အီးမေးလ်ဖြင့် ဆက်ပို့မလား?",
+  "popup.warning.desc": "Microsoft Teams သို့မဟုတ် Telegram Bot သို့ ချိတ်ဆက်၍မရပါ။ သင့်ကွန်ပျူတာ၏ မူလအီးမေးလ်အက်ပ်ဖြင့် ရေးသားပြီးသားစာကို တိုက်ရိုက်ဖွင့်ပို့လိုပါသလား?",
+  "popup.btn.openMail": "အီးမေးလ်အက်ပ်သို့ ဆက်သွားမည်",
+  "popup.btn.close": "ပိတ်မည်",
+  "popup.channel.teams": "Microsoft Teams",
+  "popup.channel.telegram": "Telegram Bot"
 }
