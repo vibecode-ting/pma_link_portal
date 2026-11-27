@@ -175,6 +175,7 @@
     t: t,
     setLocale: setLocale,
     getLocale: function () { return currentLocale; },
+    getDict: function (loc) { return localeCache[loc] || {}; },
     SUPPORTED_LOCALES: SUPPORTED_LOCALES
   };
 })();

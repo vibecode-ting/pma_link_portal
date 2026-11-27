@@ -2266,30 +2266,103 @@
     });
   }
 
-  var quoteTypingTimer = null;
+  var quoteCycleTimer = null;
+  var quoteShimmerTimer = null;
+  var quotePoolIndex = 0;
+
+  function buildTaglinePool() {
+    var i18n = window.POUCHEN_I18N;
+    var cur = getLocale();
+    var allLocales = (i18n && i18n.SUPPORTED_LOCALES) ? i18n.SUPPORTED_LOCALES : ['en', 'my', 'zh-TW'];
+    var orderedLocales = [cur].concat(allLocales.filter(function (l) { return l !== cur; }));
+    var keys = ['gallery.tagline1', 'gallery.tagline2', 'gallery.tagline3'];
+    var fallback = {
+      'gallery.tagline1': 'Just bookmark this [[one link]] — we’ll remember [[all your system URLs]] for you.',
+      'gallery.tagline2': 'Remember [[one link]]. Access [[every system]].',
+      'gallery.tagline3': '[[One portal link]] to bookmark — [[every factory & IT system URL]] ready when you need it.'
+    };
+    var pool = [];
+    orderedLocales.forEach(function (loc) {
+      var dict = (i18n && i18n.getDict) ? i18n.getDict(loc) : {};
+      keys.forEach(function (k) {
+        var txt = dict[k];
+        if (txt) {
+          pool.push({ lang: loc, text: txt });
+        } else if (loc === 'en') {
+          pool.push({ lang: 'en', text: fallback[k] });
+        }
+      });
+    });
+    if (pool.length === 0) {
+      keys.forEach(function (k) { pool.push({ lang: 'en', text: fallback[k] }); });
+    }
+    return pool;
+  }
+
+  function tokenizeTagline(rawText, lang) {
+    var tokens = [];
+    var parts = rawText.split(/(\[\[.*?\]\])/g);
+    parts.forEach(function (part) {
+      if (!part) return;
+      var isAccent = part.indexOf('[[') === 0 && part.slice(-2) === ']]';
+      var clean = isAccent ? part.slice(2, -2) : part;
+      if (lang === 'zh-TW' && clean.indexOf(' ') === -1) {
+        // Split Chinese phrases into 2-char chunks for smooth staggered reveal
+        for (var c = 0; c < clean.length; c += 2) {
+          tokens.push({ text: clean.slice(c, c + 2), accent: isAccent });
+        }
+      } else {
+        clean.trim().split(/\s+/).forEach(function (w) {
+          if (w) tokens.push({ text: w, accent: isAccent });
+        });
+      }
+    });
+    return tokens;
+  }
+
   function startQuoteTypingAnimation() {
     var el = document.getElementById('systemQuoteText');
-    if (!el) return;
-    if (quoteTypingTimer) {
-      clearTimeout(quoteTypingTimer);
-      quoteTypingTimer = null;
-    }
-    var quoteStr = t('gallery.quote');
-    if (!quoteStr || quoteStr === 'gallery.quote') {
-      quoteStr = '"Just Keep Remember 1 Link URL ( this site ), we will remembered all or your system links URLs"';
-    } else {
-      quoteStr = '"' + quoteStr + '"';
-    }
-    el.textContent = '';
-    var i = 0;
-    function typeNext() {
-      if (i <= quoteStr.length) {
-        el.textContent = quoteStr.slice(0, i);
-        i++;
-        quoteTypingTimer = setTimeout(typeNext, 32);
+    var banner = document.getElementById('systemQuoteBanner');
+    if (!el || !banner) return;
+
+    if (quoteCycleTimer) { clearTimeout(quoteCycleTimer); quoteCycleTimer = null; }
+    if (quoteShimmerTimer) { clearTimeout(quoteShimmerTimer); quoteShimmerTimer = null; }
+
+    var pool = buildTaglinePool();
+    quotePoolIndex = 0;
+
+    function showNext() {
+      if (quotePoolIndex === 0 || pool.length < 9) {
+        var latestPool = buildTaglinePool();
+        if (latestPool.length > pool.length) pool = latestPool;
       }
+      if (!pool.length) return;
+      var item = pool[quotePoolIndex % pool.length];
+      quotePoolIndex = (quotePoolIndex + 1) % pool.length;
+
+      banner.classList.remove('shimmer-active');
+      banner.setAttribute('data-quote-lang', item.lang);
+      el.setAttribute('data-quote-lang', item.lang);
+      el.setAttribute('lang', item.lang);
+
+      var tokens = tokenizeTagline(item.text, item.lang);
+      var html = '';
+      tokens.forEach(function (tok, idx) {
+        var cls = 'tagline-word' + (tok.accent ? ' tagline-accent' : '');
+        html += '<span class="' + cls + '" style="animation-delay:' + (idx * 40) + 'ms">' + escapeHtml(tok.text) + '</span>';
+      });
+      el.innerHTML = html;
+
+      var revealDuration = tokens.length * 40 + 420;
+      quoteShimmerTimer = setTimeout(function () {
+        banner.classList.add('shimmer-active');
+      }, revealDuration);
+
+      // 3 seconds after line finishes revealing, show next line in the loop pool
+      quoteCycleTimer = setTimeout(showNext, revealDuration + 3000);
     }
-    typeNext();
+
+    showNext();
   }
 
   // Initialize i18n first, then init app
