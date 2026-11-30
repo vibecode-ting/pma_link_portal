@@ -2471,30 +2471,31 @@
 
     function syncDetectedIpUI(ip) {
       var curArea = (window.POUCHEN_DATA_MANAGER ? window.POUCHEN_DATA_MANAGER.getCurrentArea() : 'MM').toUpperCase();
-      var defaultIp = (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.getDefaultIpForArea)
-        ? window.POUCHEN_DATA_MANAGER.getDefaultIpForArea(curArea)
-        : (curArea === 'TW' ? '172.17.10.100' : (curArea === 'VN' ? '172.22.10.100' : '172.23.86.119'));
-      var clientIp = ip || window.POUCHEN_DETECTED_IP || defaultIp;
-      if (clientIp.indexOf('.x.x') !== -1) {
-        clientIp = defaultIp;
-      }
+      var clientIp = ip || window.POUCHEN_DETECTED_IP || null;
 
       var el = document.getElementById('headerDetectedIp');
       var txt = document.getElementById('headerIpText');
       var regTag = document.getElementById('headerIpRegion');
       if (!el || !txt) return;
 
-      txt.textContent = clientIp;
-      el.style.display = 'inline-flex';
-
-      var reg = (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.getIpRegion)
-        ? window.POUCHEN_DATA_MANAGER.getIpRegion(clientIp)
-        : null;
-      var regCode = reg ? reg.code : curArea;
-      if (regTag) {
-        regTag.textContent = regCode;
+      if (clientIp) {
+        txt.textContent = clientIp;
+        var reg = (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.getIpRegion)
+          ? window.POUCHEN_DATA_MANAGER.getIpRegion(clientIp)
+          : null;
+        var regCode = reg ? reg.code : curArea;
+        if (regTag) {
+          regTag.textContent = regCode;
+        }
+        el.title = 'Client IPv4: ' + clientIp + ' (' + (reg ? reg.name : curArea) + ') — Click to configure';
+      } else {
+        txt.textContent = 'Auto (' + curArea + ')';
+        if (regTag) {
+          regTag.textContent = curArea;
+        }
+        el.title = 'Client IP not detected (mDNS protected) · Current Area: ' + curArea + ' — Click to set IP';
       }
-      el.title = 'Client IP: ' + clientIp + ' (' + (reg ? reg.name : curArea) + ') — Click to configure';
+      el.style.display = 'inline-flex';
     }
 
     syncDetectedIpUI();
@@ -2519,11 +2520,16 @@
 
     function updateIpModalRegionAlert(val) {
       var s = String(val || '').trim();
-      var regCode = 'MM';
-      var regName = 'Myanmar (MM)';
-      var matchText = t('clientIp.matchedMm');
+      var curArea = (window.POUCHEN_DATA_MANAGER ? window.POUCHEN_DATA_MANAGER.getCurrentArea() : 'MM').toUpperCase();
+      var regCode = curArea;
+      var regName = curArea === 'TW' ? 'Taiwan (TW)' : (curArea === 'VN' ? 'Vietnam (VN)' : 'Myanmar (MM)');
+      var matchText = '';
 
-      if (s.indexOf('172.23.') === 0) {
+      if (!s) {
+        regCode = curArea;
+        regName = curArea === 'TW' ? 'Taiwan (TW)' : (curArea === 'VN' ? 'Vietnam (VN)' : 'Myanmar (MM)');
+        matchText = 'Select a regional preset below or enter client IPv4:';
+      } else if (s.indexOf('172.23.') === 0) {
         regCode = 'MM';
         regName = 'Myanmar (MM)';
         matchText = t('clientIp.matchedMm');
@@ -2535,7 +2541,7 @@
         regCode = 'VN';
         regName = 'Vietnam (VN)';
         matchText = t('clientIp.matchedVn');
-      } else if (s) {
+      } else {
         regCode = 'LAN';
         regName = 'Intranet (Other)';
         matchText = t('clientIp.matchedOther');
@@ -2564,13 +2570,7 @@
         if (window.POUCHEN_I18N && window.POUCHEN_I18N.applyDOMTranslations) {
           window.POUCHEN_I18N.applyDOMTranslations();
         }
-        var curIp = window.POUCHEN_DETECTED_IP || (document.getElementById('headerIpText') ? document.getElementById('headerIpText').textContent.trim() : '');
-        if (curIp.indexOf('.x.x') !== -1) {
-          var curArea = (window.POUCHEN_DATA_MANAGER ? window.POUCHEN_DATA_MANAGER.getCurrentArea() : 'MM').toUpperCase();
-          curIp = (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.getDefaultIpForArea)
-            ? window.POUCHEN_DATA_MANAGER.getDefaultIpForArea(curArea)
-            : '172.23.86.119';
-        }
+        var curIp = window.POUCHEN_DETECTED_IP || '';
         if (clientIpInput) {
           clientIpInput.value = curIp;
           updateIpModalRegionAlert(curIp);
@@ -2616,6 +2616,17 @@
               window.POUCHEN_DATA_MANAGER.setClientIp(val);
             }
             syncDetectedIpUI(val);
+
+            // Auto-switch workspace if IP belongs to a regional subnet
+            var reg = (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.getIpRegion)
+              ? window.POUCHEN_DATA_MANAGER.getIpRegion(val)
+              : null;
+            if (reg && (reg.code === 'MM' || reg.code === 'TW' || reg.code === 'VN')) {
+              var curArea = window.POUCHEN_DATA_MANAGER ? window.POUCHEN_DATA_MANAGER.getCurrentArea() : 'MM';
+              if (curArea !== reg.code && window.POUCHEN_DATA_MANAGER.switchArea) {
+                window.POUCHEN_DATA_MANAGER.switchArea(reg.code);
+              }
+            }
           }
           clientIpModal.hidden = true;
         });
@@ -2624,14 +2635,21 @@
       if (clientIpReset) {
         clientIpReset.addEventListener('click', function () {
           try { localStorage.removeItem('pouchen_client_ip'); } catch (e) {}
+          window.POUCHEN_DETECTED_IP = null;
+          if (clientIpInput) {
+            clientIpInput.value = '';
+            updateIpModalRegionAlert('');
+          }
           if (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.detectLocalIp) {
             window.POUCHEN_DATA_MANAGER.detectLocalIp().then(function (ip) {
               if (clientIpInput) {
                 clientIpInput.value = ip || '';
-                updateIpModalRegionAlert(ip);
+                updateIpModalRegionAlert(ip || '');
               }
               syncDetectedIpUI(ip);
             });
+          } else {
+            syncDetectedIpUI(null);
           }
         });
       }

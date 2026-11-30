@@ -211,8 +211,8 @@
         var matchLan = gatheredIps.find(isInternalIpv4);
         if (matchLan) return resolve(matchLan);
 
-        // Default to active region internal full IP (strictly internal, full IP)
-        resolve(getDefaultIpForArea(currentArea));
+        // If no internal IP detected (browser mDNS protected or no WebRTC), resolve null
+        resolve(null);
       }
 
       try {
@@ -230,11 +230,19 @@
         });
 
         pc.onicecandidate = function (ice) {
-          if (!ice || !ice.candidate || !ice.candidate.candidate) {
+          if (!ice || !ice.candidate) {
             finish();
             return;
           }
-          var cand = ice.candidate.candidate;
+          var cand = ice.candidate.candidate || '';
+          var addr = ice.candidate.address || '';
+          if (addr && isInternalIpv4(addr) && gatheredIps.indexOf(addr) === -1) {
+            gatheredIps.push(addr);
+            if (addr.indexOf('172.23.') === 0 || addr.indexOf('172.17.') === 0 || addr.indexOf('172.22.') === 0) {
+              finish();
+              return;
+            }
+          }
           // Extract any IPv4 addresses in candidate string
           var regex = /([0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3})/g;
           var m;
@@ -264,7 +272,7 @@
       if (ip) {
         window.POUCHEN_DETECTED_IP = ip;
         try {
-          window.dispatchEvent(new CustomEvent('pouchen:ipdetected', { detail: { ip: ip } }));
+          window.dispatchEvent(new CustomEvent('pouchen:ipdetected', { detail: { ip: ip, region: getIpRegion(ip) } }));
         } catch (e) {}
         console.log('[Area] Detected client IPv4:', ip);
       }
@@ -287,7 +295,7 @@
       }
     } catch (e) {}
 
-    // 3. Auto-detect IPv4 address via WebRTC ICE candidate
+    // 3. Auto-detect IPv4 address via WebRTC ICE candidate / saved client IP
     return ipPromise.then(function (ip) {
       if (ip) {
         // Myanmar (MM) subnet: 172.23.x.x
@@ -306,6 +314,15 @@
           return 'VN';
         }
       }
+
+      // Check hostname for regional hints (e.g. tw.pouchen.com, vn.pouchen.com, mm.pouchen.com)
+      try {
+        var h = (window.location.hostname || '').toLowerCase();
+        if (h.indexOf('172.17.') === 0 || h.indexOf('tw.') !== -1 || h.indexOf('-tw') !== -1) return 'TW';
+        if (h.indexOf('172.22.') === 0 || h.indexOf('vn.') !== -1 || h.indexOf('-vn') !== -1) return 'VN';
+        if (h.indexOf('172.23.') === 0 || h.indexOf('mm.') !== -1 || h.indexOf('-mm') !== -1) return 'MM';
+      } catch (e) {}
+
       return 'MM';
     });
   }

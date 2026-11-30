@@ -135,9 +135,9 @@
 
         <!-- IP badge (compact) -->
         <button type="button" id="headerDetectedIp" class="header-ip-badge"
-                title="Client Machine IPv4 & Region (Click to configure)">
+                title="Client Machine IPv4 &amp; Region (Click to configure)">
           <span class="ip-dot"></span>
-          <span id="headerIpText">172.23.86.119</span>
+          <span id="headerIpText">Auto (MM)</span>
           <span id="headerIpRegion" class="ip-region-tag">MM</span>
         </button>
 
@@ -181,16 +181,16 @@
       </div>
       <!-- Unified Gallery Filter & Actions Bar -->
       <div class="gallery-filter-bar">
-        <!-- Left: Category + Search + Clear Filter -->
-        <div class="filter-category-wrap">
+        <!-- LEFT: Vertical 3-Button Stack (Category, Search, Clear Filter) - Same Width -->
+        <div class="filter-left-stack">
           <div class="category-select-wrap">
             <select id="categorySelect" class="filter-category-select" aria-label="Filter by Category"></select>
-            <svg class="select-down-arrow" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+            <svg class="select-down-arrow" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
           </div>
 
           <!-- Inline Search Input between Category and Clear Filter -->
           <div class="filter-search-wrap" id="gallerySearchWrap">
-            <svg class="filter-search-icon" viewBox="0 0 24 24" width="14" height="14" fill="none"
+            <svg class="filter-search-icon" viewBox="0 0 24 24" width="13" height="13" fill="none"
                  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
                  aria-hidden="true">
               <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
@@ -207,43 +207,42 @@
             <span id="gallerySearchHint" class="visually-hidden" data-i18n="search.hint">Search by name, description or tag</span>
           </div>
 
-          <button type="button" id="btnClearCatFilter" class="btn-clear-cat-filter" title="Clear Filter (Show All Categories & Clear Search)">✕ Clear Filter</button>
+          <button type="button" id="btnClearCatFilter" class="btn-clear-cat-filter" title="Clear Filter (Show All Categories &amp; Clear Search)">✕ Clear Filter</button>
         </div>
 
         <div class="gallery-tags-strip">
           <div class="tags-tabs" id="tagChips" role="group" aria-label="Filter by tag"></div>
         </div>
 
-        <!-- Right: Actions & View Switch -->
-        <div class="gallery-hero-actions">
+        <!-- RIGHT: Vertical 3-Button Stack (View Switch, Request URL, Export Bookmarks) - Same Width -->
+        <div class="filter-right-stack">
           <!-- View Mode Toggle (Grid vs List) -->
           <div class="view-mode-switch" role="group" aria-label="View mode">
             <button type="button" class="view-mode-btn active" id="btnViewGrid" title="Grid View" aria-pressed="true">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+              <span>Grid View</span>
             </button>
             <button type="button" class="view-mode-btn" id="btnViewList" title="Table / List View" aria-pressed="false">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+              <span>List View</span>
             </button>
           </div>
 
-          <!-- Action Buttons -->
-          <div class="gallery-action-stack">
-            <!-- Request URL Button -->
-            <button type="button" id="btnRequestUrl" class="btn-request-url" title="Request a new system to be added">
-              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
-              <span data-i18n="gallery.requestUrl">Request URL</span>
-            </button>
+          <!-- Request URL Button -->
+          <button type="button" id="btnRequestUrl" class="btn-request-url" title="Request a new system to be added">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+            <span data-i18n="gallery.requestUrl">Request URL</span>
+          </button>
 
-            <!-- Export to Browser Bookmarks Button -->
-            <a href="#/bookmarks" id="btnExportBookmarks" class="btn-export-bookmarks" role="button" title="Export all systems to browser bookmarks (.html)">
-              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
-                <polyline points="9 10 12 13 15 10"/>
-                <line x1="12" y1="3" x2="12" y2="13"/>
-              </svg>
-              <span data-i18n="gallery.exportBookmarks">Export Bookmarks</span>
-            </a>
-          </div>
+          <!-- Export to Browser Bookmarks Button -->
+          <a href="#/bookmarks" id="btnExportBookmarks" class="btn-export-bookmarks" role="button" title="Export all systems to browser bookmarks (.html)">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+              <polyline points="9 10 12 13 15 10"/>
+              <line x1="12" y1="3" x2="12" y2="13"/>
+            </svg>
+            <span data-i18n="gallery.exportBookmarks">Export Bookmarks</span>
+          </a>
         </div>
       </div>
 

@@ -1461,20 +1461,20 @@ button, input, select, textarea {
   border-color: #4ade80;
 }
 
-/* Gallery Filter Bar: Category Dropdown on Left, Wrapping Auto-Height Tag Strip on Right */
+/* Gallery Filter Bar: Symmetrical 3-column layout (Left Stack, Tags Center, Right Stack) */
 .gallery-filter-bar {
   width: 100%;
   height: auto;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  margin-bottom: 8px;
+  margin-bottom: 6px;
   box-shadow: var(--shadow-1);
-  flex-wrap: wrap;
 }
 
 .filter-category-wrap {
@@ -6507,93 +6507,126 @@ tr.row-drag-over {
    BUTTON SIZES, COMPACT VIEW SWITCH, TEAM FILTER VISIBILITY, QAS BADGE & HOVER
    ========================================================================== */
 
-/* 1. Compact Buttons for Gallery Filter Bar (Single-tier compact height: 32px) */
+/* 1. Gallery Filter Bar: Symmetrical Vertical 3-Button Stacks (Left: Cat/Search/Clear, Right: View/Req/Export) */
+.filter-left-stack,
+.filter-right-stack {
+  width: 195px !important;
+  min-width: 195px !important;
+  max-width: 195px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+  flex-shrink: 0 !important;
+}
+
+/* All 6 items share exact same 100% stack width and compact 28px height */
 .filter-category-select,
+.category-select-wrap,
+.filter-search-wrap,
 .btn-clear-cat-filter,
-.gallery-action-stack .btn-request-url,
-.gallery-action-stack .btn-export-bookmarks {
-  height: 32px !important;
-  min-height: 32px !important;
-  max-height: 32px !important;
+.view-mode-switch,
+.filter-right-stack .btn-request-url,
+.filter-right-stack .btn-export-bookmarks {
+  width: 100% !important;
+  min-width: 100% !important;
+  max-width: 100% !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  max-height: 28px !important;
   box-sizing: border-box !important;
   margin: 0 !important;
-  font-size: 0.8rem !important;
+  font-size: 0.78rem !important;
+  border-radius: 5px !important;
 }
 
 .filter-category-select {
-  width: auto !important;
-  min-width: 140px !important;
-  max-width: 200px !important;
-  padding: 4px 28px 4px 10px !important;
+  padding: 2px 24px 2px 8px !important;
+  line-height: 24px !important;
+  background-image: linear-gradient(135deg, #0b6bcb 0%, #1d4ed8 100%) !important;
 }
 
-.btn-clear-cat-filter {
-  width: auto !important;
-  min-width: 0 !important;
-  max-width: none !important;
-  padding: 4px 10px !important;
-  white-space: nowrap !important;
+.category-select-wrap .select-down-arrow {
+  right: 8px !important;
+  width: 12px !important;
+  height: 12px !important;
 }
 
-.filter-category-wrap {
-  width: auto !important;
-  min-width: 0 !important;
-  max-width: none !important;
+.filter-search-wrap {
+  position: relative !important;
   display: inline-flex !important;
-  flex-direction: row !important;
   align-items: center !important;
-  gap: 6px !important;
-  flex-shrink: 0 !important;
 }
 
-.gallery-action-stack {
-  width: auto !important;
-  min-width: 0 !important;
-  max-width: none !important;
-  display: inline-flex !important;
-  flex-direction: row !important;
-  align-items: center !important;
-  gap: 6px !important;
-  flex-shrink: 0 !important;
-}
-
-.gallery-action-stack .btn-request-url,
-.gallery-action-stack .btn-export-bookmarks {
-  width: auto !important;
-  min-width: 0 !important;
-  max-width: none !important;
-  padding: 4px 10px !important;
-  white-space: nowrap !important;
-}
-
-/* 2. Grid / List View Mode Switch: Compact Horizontal Layout */
-.view-mode-switch {
-  display: inline-flex !important;
-  flex-direction: row !important;
-  justify-content: center !important;
-  align-items: center !important;
-  background: var(--surface-alt) !important;
-  border: 1.5px solid var(--border) !important;
-  border-radius: var(--radius-sm) !important;
-  padding: 2px !important;
-  gap: 2px !important;
-  height: 32px !important;
+.filter-search-input {
+  width: 100% !important;
+  height: 28px !important;
+  padding: 0 24px 0 26px !important;
+  font-size: 0.78rem !important;
+  border-radius: 5px !important;
   box-sizing: border-box !important;
 }
 
-.view-mode-btn {
-  width: 26px !important;
-  height: 26px !important;
+.filter-search-icon {
+  left: 8px !important;
+  width: 12px !important;
+  height: 12px !important;
+}
+
+.filter-search-clear {
+  right: 5px !important;
+  width: 16px !important;
+  height: 16px !important;
+}
+
+.btn-clear-cat-filter {
+  padding: 2px 8px !important;
+  font-size: 0.76rem !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  border-radius: var(--radius-xs, 3px) !important;
+  white-space: nowrap !important;
+}
+
+/* 2. Grid / List View Mode Switch in Right Stack */
+.view-mode-switch {
+  display: flex !important;
+  flex-direction: row !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  background: var(--surface-alt) !important;
+  border: 1.5px solid var(--border) !important;
+  padding: 2px !important;
+  gap: 3px !important;
+}
+
+.view-mode-btn {
+  flex: 1 1 0 !important;
+  height: 22px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  border-radius: 3px !important;
   color: var(--text-muted) !important;
   background: transparent !important;
   border: 1px solid transparent !important;
   cursor: pointer !important;
   transition: all var(--transition-fast) !important;
-  padding: 0 !important;
+  font-size: 0.72rem !important;
+  font-weight: 700 !important;
+  padding: 0 4px !important;
+  white-space: nowrap !important;
+}
+
+.filter-right-stack .btn-request-url,
+.filter-right-stack .btn-export-bookmarks {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 2px 8px !important;
+  font-size: 0.76rem !important;
+  gap: 5px !important;
+  white-space: nowrap !important;
 }
 
 .view-mode-btn:hover {
