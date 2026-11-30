@@ -2496,12 +2496,13 @@
     syncAreaUI(window.POUCHEN_DATA_MANAGER ? window.POUCHEN_DATA_MANAGER.getCurrentArea() : 'MM');
 
     function syncDetectedIpUI(ip) {
-      var clientIp = ip || window.POUCHEN_DETECTED_IP;
       var curArea = (window.POUCHEN_DATA_MANAGER ? window.POUCHEN_DATA_MANAGER.getCurrentArea() : 'MM').toUpperCase();
-      if (!clientIp) {
-        if (curArea === 'TW') clientIp = '172.17.x.x';
-        else if (curArea === 'VN') clientIp = '172.22.x.x';
-        else clientIp = '172.23.x.x';
+      var defaultIp = (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.getDefaultIpForArea)
+        ? window.POUCHEN_DATA_MANAGER.getDefaultIpForArea(curArea)
+        : (curArea === 'TW' ? '172.17.10.100' : (curArea === 'VN' ? '172.22.10.100' : '172.23.86.119'));
+      var clientIp = ip || window.POUCHEN_DETECTED_IP || defaultIp;
+      if (clientIp.indexOf('.x.x') !== -1) {
+        clientIp = defaultIp;
       }
 
       var el = document.getElementById('headerDetectedIp');
@@ -2519,7 +2520,7 @@
       if (regTag) {
         regTag.textContent = regCode;
       }
-      el.title = 'Client IP: ' + clientIp + ' (' + (reg ? reg.name : curArea) + ') — Click to view/set';
+      el.title = 'Client IP: ' + clientIp + ' (' + (reg ? reg.name : curArea) + ') — Click to configure';
     }
 
     syncDetectedIpUI();
@@ -2534,26 +2535,68 @@
     var clientIpModal = document.getElementById('clientIpModal');
     var clientIpInput = document.getElementById('clientIpInput');
     var clientIpClose = document.getElementById('clientIpModalClose');
+    var clientIpCancel = document.getElementById('clientIpCancelBtn');
     var clientIpSave = document.getElementById('clientIpSaveBtn');
     var clientIpReset = document.getElementById('clientIpResetBtn');
     var clientIpRegionName = document.getElementById('clientIpRegionName');
+    var clientIpStatusBadge = document.getElementById('clientIpStatusBadge');
+    var clientIpRoutedArea = document.getElementById('clientIpRoutedArea');
+    var presetButtons = clientIpModal ? clientIpModal.querySelectorAll('.client-ip-preset-btn') : [];
 
     function updateIpModalRegionAlert(val) {
-      if (!clientIpRegionName) return;
-      var r = (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.getIpRegion)
-        ? window.POUCHEN_DATA_MANAGER.getIpRegion(val)
-        : null;
-      if (r) {
-        clientIpRegionName.textContent = r.name;
-      } else {
-        clientIpRegionName.textContent = 'Auto / Unmatched Region';
+      var s = String(val || '').trim();
+      var regCode = 'MM';
+      var regName = 'Myanmar (MM)';
+      var matchText = t('clientIp.matchedMm');
+
+      if (s.indexOf('172.23.') === 0) {
+        regCode = 'MM';
+        regName = 'Myanmar (MM)';
+        matchText = t('clientIp.matchedMm');
+      } else if (s.indexOf('172.17.') === 0) {
+        regCode = 'TW';
+        regName = 'Taiwan (TW)';
+        matchText = t('clientIp.matchedTw');
+      } else if (s.indexOf('172.22.') === 0) {
+        regCode = 'VN';
+        regName = 'Vietnam (VN)';
+        matchText = t('clientIp.matchedVn');
+      } else if (s) {
+        regCode = 'LAN';
+        regName = 'Intranet (Other)';
+        matchText = t('clientIp.matchedOther');
       }
+
+      if (clientIpRegionName) {
+        clientIpRegionName.textContent = matchText;
+      }
+      if (clientIpStatusBadge) {
+        clientIpStatusBadge.textContent = regCode;
+      }
+      if (clientIpRoutedArea) {
+        clientIpRoutedArea.textContent = regName;
+      }
+
+      // Sync active state on preset buttons
+      presetButtons.forEach(function (btn) {
+        var ip = btn.getAttribute('data-ip');
+        btn.classList.toggle('active', ip === s);
+      });
     }
 
     if (clientIpBtn && clientIpModal) {
       clientIpBtn.addEventListener('click', function (e) {
         e.stopPropagation();
-        var curIp = window.POUCHEN_DETECTED_IP || (document.getElementById('headerIpText') ? document.getElementById('headerIpText').textContent : '');
+        if (window.POUCHEN_I18N && window.POUCHEN_I18N.applyDOMTranslations) {
+          window.POUCHEN_I18N.applyDOMTranslations();
+        }
+        var curIp = window.POUCHEN_DETECTED_IP || (document.getElementById('headerIpText') ? document.getElementById('headerIpText').textContent.trim() : '');
+        if (curIp.indexOf('.x.x') !== -1) {
+          var curArea = (window.POUCHEN_DATA_MANAGER ? window.POUCHEN_DATA_MANAGER.getCurrentArea() : 'MM').toUpperCase();
+          curIp = (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.getDefaultIpForArea)
+            ? window.POUCHEN_DATA_MANAGER.getDefaultIpForArea(curArea)
+            : '172.23.86.119';
+        }
         if (clientIpInput) {
           clientIpInput.value = curIp;
           updateIpModalRegionAlert(curIp);
@@ -2568,8 +2611,25 @@
         });
       }
 
+      presetButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var ip = this.getAttribute('data-ip');
+          if (clientIpInput && ip) {
+            clientIpInput.value = ip;
+            updateIpModalRegionAlert(ip);
+            clientIpInput.focus();
+          }
+        });
+      });
+
       if (clientIpClose) {
         clientIpClose.addEventListener('click', function () {
+          clientIpModal.hidden = true;
+        });
+      }
+
+      if (clientIpCancel) {
+        clientIpCancel.addEventListener('click', function () {
           clientIpModal.hidden = true;
         });
       }
@@ -2604,6 +2664,12 @@
 
       clientIpModal.addEventListener('click', function (e) {
         if (e.target === clientIpModal) clientIpModal.hidden = true;
+      });
+
+      window.addEventListener('pouchen:localechange', function () {
+        if (!clientIpModal.hidden && clientIpInput) {
+          updateIpModalRegionAlert(clientIpInput.value.trim());
+        }
       });
     }
   }

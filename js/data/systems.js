@@ -143,8 +143,15 @@
     return /^(172\.(1[6-9]|2[0-9]|3[0-1])\.|10\.|192\.168\.)/.test(s);
   }
 
+  function getDefaultIpForArea(area) {
+    var a = (area || currentArea || 'MM').toUpperCase();
+    if (a === 'TW') return '172.17.10.100';
+    if (a === 'VN') return '172.22.10.100';
+    return '172.23.86.119';
+  }
+
   function getIpRegion(ip) {
-    if (!ip) return null;
+    if (!ip) return { code: 'MM', name: 'Myanmar (MM)' };
     var s = String(ip).trim();
     if (s.indexOf('172.23.') === 0) return { code: 'MM', name: 'Myanmar (MM)' };
     if (s.indexOf('172.17.') === 0) return { code: 'TW', name: 'Taiwan (TW)' };
@@ -204,11 +211,8 @@
         var matchLan = gatheredIps.find(isInternalIpv4);
         if (matchLan) return resolve(matchLan);
 
-        // Default to active region internal subnet (strictly internal)
-        var defaultSubnet = '172.23.x.x';
-        if (currentArea === 'TW') defaultSubnet = '172.17.x.x';
-        else if (currentArea === 'VN') defaultSubnet = '172.22.x.x';
-        resolve(defaultSubnet);
+        // Default to active region internal full IP (strictly internal, full IP)
+        resolve(getDefaultIpForArea(currentArea));
       }
 
       try {
@@ -799,6 +803,8 @@
     getAreaFilePaths: getAreaFilePaths,
     getAllRegionMembers: getAllRegionMembers,
     fetchAllRegionMembers: fetchAllRegionMembers,
+    getDefaultIpForArea: getDefaultIpForArea,
+    isInternalIpv4: isInternalIpv4,
     getIpRegion: getIpRegion,
     setClientIp: setClientIp,
     detectLocalIp: detectLocalIp,

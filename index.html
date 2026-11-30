@@ -39,7 +39,7 @@
           <span id="headerVersion" class="version-badge" title="Admin Portal (Ctrl+Alt+L)">v1.0.2</span>
           <button type="button" id="headerDetectedIp" class="header-ip-badge" title="Client Machine IPv4 &amp; Region (Click to configure)">
             <span class="ip-dot"></span>
-            <span id="headerIpText">172.23.x.x</span>
+            <span id="headerIpText">172.23.86.119</span>
             <span id="headerIpRegion" class="ip-region-tag">MM</span>
           </button>
         </div>
@@ -744,28 +744,102 @@
   </div>
 
   <!-- ============ CLIENT IP CONFIG MODAL ============ -->
-  <div id="clientIpModal" class="modal-backdrop" hidden aria-modal="true" role="dialog" aria-labelledby="clientIpModalTitle">
-    <div class="modal-box" style="max-width: 440px;">
-      <div class="modal-header">
-        <h2 id="clientIpModalTitle" style="font-size:1.1rem; display:flex; align-items:center; gap:8px;">🌐 Client Machine IPv4 Address</h2>
+  <div id="clientIpModal" class="modal-backdrop client-ip-backdrop" hidden aria-modal="true" role="dialog" aria-labelledby="clientIpModalTitle">
+    <div class="modal-box client-ip-modal-box">
+      <!-- Header -->
+      <div class="modal-header client-ip-modal-header">
+        <div class="client-ip-title-group">
+          <div class="client-ip-icon-badge">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/>
+            </svg>
+          </div>
+          <div>
+            <h2 id="clientIpModalTitle" class="client-ip-title" data-i18n="clientIp.modalTitle">Client Machine IPv4 Address</h2>
+            <p class="client-ip-subtitle" data-i18n="clientIp.modalSubtitle">Internal network interface configuration (Ethernet / WLAN) and regional workspace routing.</p>
+          </div>
+        </div>
         <button type="button" id="clientIpModalClose" class="modal-close" aria-label="Close">✕</button>
       </div>
-      <div class="modal-body" style="display:flex; flex-direction:column; gap:14px; padding:16px 0;">
-        <p style="font-size:0.88rem; color:var(--text-muted); margin:0;">
-          Client machine IP address (Ethernet cable or WLAN) for regional workspace auto-routing.
-        </p>
-        <div class="field">
-          <label for="clientIpInput" class="field-label" style="font-weight:600; font-size:0.85rem; margin-bottom:6px; display:block;">Client IPv4 Address</label>
-          <input type="text" id="clientIpInput" class="form-input" style="width:100%; font-family:var(--font-mono); font-size:0.95rem; padding:8px 12px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface-alt); color:var(--text);" placeholder="e.g. 172.23.86.119">
-          <span style="font-size:0.75rem; color:var(--text-muted); margin-top:4px; display:block;">Regional Subnets: Myanmar (172.23.x.x) · Taiwan (172.17.x.x) · Vietnam (172.22.x.x)</span>
+
+      <!-- Body -->
+      <div class="modal-body client-ip-modal-body">
+        <!-- Network Interface Card -->
+        <div class="client-ip-card">
+          <div class="client-ip-card-header">
+            <div class="client-ip-status-indicator">
+              <span class="client-ip-pulse-dot"></span>
+              <span class="client-ip-adapter-title" data-i18n="clientIp.adapterTitle">Active Network Adapter</span>
+            </div>
+            <span class="client-ip-net-type">Ethernet / WLAN</span>
+          </div>
+          <div class="client-ip-card-details">
+            <div class="client-ip-desc" data-i18n="clientIp.adapterDesc">Intel(R) Ethernet Connection (7) I219-V</div>
+            <div class="client-ip-info-grid">
+              <div class="client-ip-info-item">
+                <span class="client-ip-info-label" data-i18n="clientIp.gatewayLabel">Default Gateway</span>
+                <span class="client-ip-info-val">172.23.86.254</span>
+              </div>
+              <div class="client-ip-info-item">
+                <span class="client-ip-info-label" data-i18n="clientIp.workspaceLabel">Routed Workspace</span>
+                <span class="client-ip-info-val"><strong id="clientIpRoutedArea">Myanmar (MM)</strong></span>
+              </div>
+            </div>
+          </div>
         </div>
-        <div id="clientIpRegionAlert" style="padding:8px 12px; border-radius:6px; font-size:0.82rem; background:rgba(16,185,129,0.1); color:#059669; border:1px solid rgba(16,185,129,0.25); display:flex; align-items:center; gap:6px;">
-          <span>🌐 Detected Region:</span> <strong id="clientIpRegionName">Myanmar (MM)</strong>
+
+        <!-- IP Address Field -->
+        <div class="client-ip-field-group">
+          <label for="clientIpInput" class="client-ip-field-label">
+            <span data-i18n="clientIp.inputLabel">Internal IPv4 Address</span>
+            <span class="client-ip-required">*</span>
+          </label>
+          <div class="client-ip-input-wrapper">
+            <span class="client-ip-input-prefix">IPv4</span>
+            <input type="text" id="clientIpInput" class="client-ip-input" placeholder="172.23.86.119" spellcheck="false" autocomplete="off">
+            <span id="clientIpStatusBadge" class="client-ip-status-badge">MM</span>
+          </div>
+          <div class="client-ip-field-hint" data-i18n="clientIp.inputHint">Enter full private IPv4 address (e.g. 172.23.86.119). Never masked.</div>
+        </div>
+
+        <!-- Live Detected Region Alert -->
+        <div id="clientIpRegionAlert" class="client-ip-alert client-ip-alert-success">
+          <div class="client-ip-alert-icon">🌐</div>
+          <div class="client-ip-alert-content">
+            <div class="client-ip-alert-title" data-i18n="clientIp.detectedRegion">Detected Region</div>
+            <div id="clientIpRegionName" class="client-ip-alert-desc">Myanmar Area Workspace (MM · 172.23.x.x)</div>
+          </div>
+        </div>
+
+        <!-- Quick Presets -->
+        <div class="client-ip-presets-section">
+          <span class="client-ip-presets-label" data-i18n="clientIp.quickPresets">Quick Presets:</span>
+          <div class="client-ip-presets-list">
+            <button type="button" class="client-ip-preset-btn" data-ip="172.23.86.119" data-area="MM">
+              <span>🇲🇲 MM</span> <code class="client-ip-preset-ip">172.23.86.119</code>
+            </button>
+            <button type="button" class="client-ip-preset-btn" data-ip="172.17.10.100" data-area="TW">
+              <span>🇹🇼 TW</span> <code class="client-ip-preset-ip">172.17.10.100</code>
+            </button>
+            <button type="button" class="client-ip-preset-btn" data-ip="172.22.10.100" data-area="VN">
+              <span>🇻🇳 VN</span> <code class="client-ip-preset-ip">172.22.10.100</code>
+            </button>
+          </div>
         </div>
       </div>
-      <div class="modal-footer" style="display:flex; justify-content:flex-end; gap:8px;">
-        <button type="button" id="clientIpResetBtn" class="btn btn-ghost">Auto Detect</button>
-        <button type="button" id="clientIpSaveBtn" class="btn btn-primary">Save IP</button>
+
+      <!-- Footer -->
+      <div class="modal-footer client-ip-modal-footer">
+        <button type="button" id="clientIpResetBtn" class="btn btn-ghost client-ip-btn-detect" title="Re-gather local interface via WebRTC">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle; margin-right:4px;">
+            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+          </svg>
+          <span data-i18n="clientIp.btnDetect">Auto Detect</span>
+        </button>
+        <div class="client-ip-footer-actions">
+          <button type="button" id="clientIpCancelBtn" class="btn btn-ghost" data-i18n="clientIp.cancel">Cancel</button>
+          <button type="button" id="clientIpSaveBtn" class="btn btn-primary" data-i18n="clientIp.btnSave">Save &amp; Apply IP</button>
+        </div>
       </div>
     </div>
   </div>
