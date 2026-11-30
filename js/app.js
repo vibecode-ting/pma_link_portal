@@ -252,6 +252,18 @@
   }
 
   /* Comprehensive Filter Catalog (Super Fast In-Memory) */
+  function resolveMember(mId, localTeam) {
+    if (!mId) return null;
+    localTeam = localTeam || window.POUCHEN_TEAM || [];
+    var found = localTeam.find(function (m) { return m.id === mId; });
+    if (found) return found;
+    if (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.getAllRegionMembers) {
+      var all = window.POUCHEN_DATA_MANAGER.getAllRegionMembers();
+      return all.find(function (m) { return m.id === mId; }) || null;
+    }
+    return null;
+  }
+
   function getFilteredSystems() {
     var list = window.POUCHEN_SYSTEMS || [];
     var teamList = window.POUCHEN_TEAM || [];
@@ -278,7 +290,7 @@
 
       // 3. Instant Search across Name, Category, Tags, Description, URL, Support Member
       if (q) {
-        var handler = teamList.find(function (m) { return m.id === sys.handledBy; });
+        var handler = resolveMember(sys.handledBy, teamList);
         var handlerName = handler ? (handler.name + ' ' + (handler.nickname || '')).toLowerCase() : '';
 
         var nameEn = (sys.name && sys.name.en) ? sys.name.en.toLowerCase() : '';
@@ -406,7 +418,7 @@
         var statusKey = 'status.' + (sys.status || 'active');
         var statusClass = 'badge-' + (sys.status || 'active');
 
-        var handler = teamList.find(function (m) { return m.id === sys.handledBy; });
+        var handler = resolveMember(sys.handledBy, teamList);
 
         // Clean truncated URL display
         var displayUrl = (sys.url || '').replace(/^https?:\/\//, '').replace(/\/$/, '');
@@ -444,7 +456,12 @@
 
         // 1. TOP HEADER ROW: Category Badge on Left, Tag Pills on Right
         gridHtml += '  <div class="card-header-bar">';
-        gridHtml += '    <span class="card-cat-badge">' + escapeHtml(catLabel) + '</span>';
+        gridHtml += '    <div style="display:flex;align-items:center;gap:4px;">';
+        gridHtml += '      <span class="card-cat-badge">' + escapeHtml(catLabel) + '</span>';
+        if (sys.crossRegion) {
+          gridHtml += '      <span class="badge badge-cross-region" title="Cross Region IT Support Enabled">🌐 Region</span>';
+        }
+        gridHtml += '    </div>';
         if (tagsHtml) {
           gridHtml += '    <div class="card-tag-pills-wrap">' + tagsHtml + '</div>';
         }
@@ -475,6 +492,10 @@
         // Only show the Main System Handler as System IT : xx (no backup persons)
         if (handler) {
           var handlerName = handler.nickname || handler.name.split(' ')[0];
+          var curArea = window.POUCHEN_DATA_MANAGER ? window.POUCHEN_DATA_MANAGER.getCurrentArea() : 'MM';
+          if (handler.area && handler.area !== curArea) {
+            handlerName = '[' + handler.area + '] ' + handlerName;
+          }
           var handlerExt = handler.extension ? handler.extension.replace('Ext. ', '').replace('Ext: ', '') : '';
           var itLabel = t('card.systemIt', { name: handlerName });
           if (itLabel === 'card.systemIt') itLabel = 'System IT : ' + handlerName;
@@ -509,9 +530,13 @@
         var backupItems = [];
         if (sys.backupBy && Array.isArray(sys.backupBy)) {
           sys.backupBy.forEach(function (bId) {
-            var bm = teamList.find(function (m) { return m.id === bId; });
+            var bm = resolveMember(bId, teamList);
             if (bm) {
               var bmName = bm.name || bm.nickname || bId;
+              var curArea = window.POUCHEN_DATA_MANAGER ? window.POUCHEN_DATA_MANAGER.getCurrentArea() : 'MM';
+              if (bm.area && bm.area !== curArea) {
+                bmName = '[' + bm.area + '] ' + bmName;
+              }
               var bmExt = bm.extension ? bm.extension.replace('Ext. ', '').replace('Ext: ', '').trim() : '';
               backupItems.push({ name: bmName, ext: bmExt });
             } else if (bId) {
@@ -632,7 +657,7 @@
         var catLabel = (sys.category || 'OTHER').toUpperCase();
         var isPinned = pinnedSystems.indexOf(sys.id) !== -1;
 
-        var handler = teamList.find(function (m) { return m.id === sys.handledBy; });
+        var handler = resolveMember(sys.handledBy, teamList);
 
         tableHtml += '<tr data-id="' + sys.id + '">';
         tableHtml += '  <td class="table-pin-col"><button type="button" class="table-pin-btn' + (isPinned ? ' pinned' : '') + '" data-id="' + sys.id + '" title="' + (isPinned ? 'Unpin' : 'Pin to top') + '">' + (isPinned ? '⭐' : '☆') + '</button></td>';
@@ -640,7 +665,7 @@
         var isQasList = (sys.tags || []).some(function (tg) { return (tg || '').toLowerCase() === 'qas'; });
         var qasListBadge = isQasList ? ' <span class="table-qas-badge" title="Quality Assurance System">QAS</span>' : '';
         tableHtml += '  <td class="table-name-cell"><div class="table-name-top"><a href="' + escapeHtml(sys.url) + '" target="_blank" rel="noopener noreferrer" class="table-sys-name" title="Open ' + escapeHtml(name) + '">' + escapeHtml(name) + ' ↗</a>' + qasListBadge + '</div><div class="table-sys-url" title="' + escapeHtml(sys.url) + '"><span class="status-dot status-dot-' + (sys.status || 'active') + '" title="' + t(statusKey) + '"></span><span class="table-url-text">' + escapeHtml(sys.url) + '</span></div></td>';
-        tableHtml += '  <td><span class="card-category">' + escapeHtml(catLabel) + '</span></td>';
+        tableHtml += '  <td><span class="card-category">' + escapeHtml(catLabel) + '</span>' + (sys.crossRegion ? ' <span class="badge badge-cross-region" style="font-size:0.65rem;" title="Cross Region IT Support">🌐 Region</span>' : '') + '</td>';
         // Description hidden from list view per user request
         tableHtml += '  <td>';
         (sys.tags || []).forEach(function (tagId) {
@@ -650,6 +675,10 @@
         tableHtml += '  <td>';
         if (handler) {
           var handlerName = handler.nickname || handler.name.split(' ')[0];
+          var curArea = window.POUCHEN_DATA_MANAGER ? window.POUCHEN_DATA_MANAGER.getCurrentArea() : 'MM';
+          if (handler.area && handler.area !== curArea) {
+            handlerName = '[' + handler.area + '] ' + handlerName;
+          }
           var handlerExt = handler.extension ? handler.extension.replace('Ext. ', '').replace('Ext: ', '') : '';
           var itLabel = t('card.systemIt', { name: handlerName });
           if (itLabel === 'card.systemIt') itLabel = 'System IT : ' + handlerName;
@@ -1807,14 +1836,22 @@
     }
 
     // Header Search box ONLY visible in Gallery & IT team page (Hidden on Feedback, About, Bookmarks, Admin)
-    var searchBox = document.getElementById('headerSearchBox') || document.querySelector('.search-box');
+    var searchBox = document.getElementById('headerSearchWrap') || document.getElementById('headerSearchBox') || document.querySelector('.search-box');
     if (searchBox) {
       var isSearchVisible = (route === 'gallery' || route === 'team');
       searchBox.hidden = false;
       searchBox.style.visibility = isSearchVisible ? 'visible' : 'hidden';
       searchBox.style.pointerEvents = isSearchVisible ? '' : 'none';
-      if (false) searchBox.style.display = isSearchVisible ? '' : 'none';
       searchBox.style.display = isSearchVisible ? '' : 'none';
+      if (!isSearchVisible) {
+        var popover = document.getElementById('searchPopover');
+        if (popover) popover.hidden = true;
+        var toggleBtn = document.getElementById('headerSearchToggleBtn');
+        if (toggleBtn) {
+          toggleBtn.setAttribute('aria-expanded', 'false');
+          toggleBtn.classList.remove('active');
+        }
+      }
     }
 
     if (route === 'team') {
@@ -2159,11 +2196,63 @@
     }
 
     // INSTANT SEARCH IN HEADER & DIRECT KEYBOARD TYPING
+    var headerSearchToggleBtn = document.getElementById('headerSearchToggleBtn');
+    var searchPopover = document.getElementById('searchPopover');
+    var searchBadgeDot = document.getElementById('searchBadgeDot');
+
+    function openSearchPopover() {
+      if (searchPopover) {
+        searchPopover.hidden = false;
+        if (headerSearchToggleBtn) {
+          headerSearchToggleBtn.setAttribute('aria-expanded', 'true');
+          headerSearchToggleBtn.classList.add('active');
+        }
+        if (searchInput) {
+          setTimeout(function () { searchInput.focus(); }, 15);
+        }
+      }
+    }
+
+    function closeSearchPopover() {
+      if (searchPopover) {
+        searchPopover.hidden = true;
+        if (headerSearchToggleBtn) {
+          headerSearchToggleBtn.setAttribute('aria-expanded', 'false');
+          headerSearchToggleBtn.classList.remove('active');
+        }
+      }
+    }
+
+    function toggleSearchPopover() {
+      if (!searchPopover) return;
+      if (searchPopover.hidden) {
+        openSearchPopover();
+      } else {
+        closeSearchPopover();
+      }
+    }
+
+    if (headerSearchToggleBtn) {
+      headerSearchToggleBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        toggleSearchPopover();
+      });
+    }
+
+    document.addEventListener('click', function (e) {
+      if (!searchPopover || searchPopover.hidden) return;
+      var wrap = document.getElementById('headerSearchWrap');
+      if (wrap && !wrap.contains(e.target)) {
+        closeSearchPopover();
+      }
+    });
+
     function triggerSearchChange() {
       if (!searchInput) return;
       var route = getActiveRoute();
       var val = searchInput.value;
       if (searchClear) searchClear.hidden = !val;
+      if (searchBadgeDot) searchBadgeDot.hidden = !val.trim();
 
       if (route === 'team') {
       var plantParam = getTeamPlantParam();
@@ -2187,8 +2276,11 @@
       searchInput.addEventListener('keyup', triggerSearchChange);
       searchInput.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') {
-          this.value = '';
-          triggerSearchChange();
+          if (this.value) {
+            this.value = '';
+            triggerSearchChange();
+          }
+          closeSearchPopover();
         }
       });
     }
@@ -2211,12 +2303,14 @@
 
       if (e.key && e.key.length === 1) {
         e.preventDefault();
+        openSearchPopover();
         searchInput.focus();
         searchInput.value += e.key;
         triggerSearchChange();
       } else if (e.key === 'Backspace') {
         if (searchInput.value.length > 0) {
           e.preventDefault();
+          openSearchPopover();
           searchInput.focus();
           searchInput.value = searchInput.value.slice(0, -1);
           triggerSearchChange();
@@ -2399,6 +2493,26 @@
     });
 
     syncAreaUI(window.POUCHEN_DATA_MANAGER ? window.POUCHEN_DATA_MANAGER.getCurrentArea() : 'MM');
+
+    function syncDetectedIpUI(ip) {
+      var clientIp = ip || window.POUCHEN_DETECTED_IP;
+      var el = document.getElementById('headerDetectedIp');
+      var txt = document.getElementById('headerIpText');
+      if (!el || !txt) return;
+      if (clientIp) {
+        txt.textContent = clientIp;
+        el.style.display = 'inline-flex';
+      } else {
+        el.style.display = 'none';
+      }
+    }
+
+    syncDetectedIpUI();
+    window.addEventListener('pouchen:ipdetected', function (e) {
+      if (e && e.detail && e.detail.ip) {
+        syncDetectedIpUI(e.detail.ip);
+      }
+    });
   }
 
   function initStickyHeaderAndPwa() {
@@ -2528,11 +2642,12 @@
     var i18n = window.POUCHEN_I18N;
     var cur = getLocale();
     var orderMap = {
-      'en': ['en', 'my', 'zh-TW'],
-      'my': ['my', 'en', 'zh-TW'],
-      'zh-TW': ['zh-TW', 'en', 'my']
+      'en': ['en', 'my', 'zh-TW', 'vi'],
+      'my': ['my', 'en', 'zh-TW', 'vi'],
+      'zh-TW': ['zh-TW', 'en', 'my', 'vi'],
+      'vi': ['vi', 'en', 'my', 'zh-TW']
     };
-    var orderedLocales = orderMap[cur] || ['en', 'my', 'zh-TW'];
+    var orderedLocales = orderMap[cur] || ['en', 'my', 'zh-TW', 'vi'];
     var keys = ['gallery.tagline1', 'gallery.tagline2', 'gallery.tagline3'];
     var fallback = {
       'gallery.tagline1': 'Just bookmark this [[one link]] — we’ll remember [[all your system URLs]] for you.',

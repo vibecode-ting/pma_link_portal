@@ -34,7 +34,7 @@
       org: 'Pouchen Taiwan · TW-IT Team',
       flag: 'assets/flags/tw.svg',
       filePrefix: 'tw',
-      ipPattern: null
+      ipPattern: /^172\.17\./
     },
     VN: {
       id: 'VN',
@@ -43,7 +43,7 @@
       org: 'Pouchen Vietnam · VN-IT Team',
       flag: 'assets/flags/vn.svg',
       filePrefix: 'vn',
-      ipPattern: null
+      ipPattern: /^172\.22\./
     }
   };
 
@@ -176,6 +176,18 @@
   }
 
   function resolveInitialArea() {
+    // 0. Kick off local IP detection immediately
+    var ipPromise = detectLocalIp().then(function (ip) {
+      if (ip) {
+        window.POUCHEN_DETECTED_IP = ip;
+        try {
+          window.dispatchEvent(new CustomEvent('pouchen:ipdetected', { detail: { ip: ip } }));
+        } catch (e) {}
+        console.log('[Area] Detected client IPv4:', ip);
+      }
+      return ip;
+    });
+
     // 1. URL search param ?area=MM or #?area=MM
     var queryMatch = window.location.search.match(/[?&]area=([a-zA-Z]+)/i) ||
                      window.location.hash.match(/[?&]area=([a-zA-Z]+)/i);
@@ -193,14 +205,22 @@
     } catch (e) {}
 
     // 3. Auto-detect IPv4 address via WebRTC ICE candidate
-    return detectLocalIp().then(function (ip) {
+    return ipPromise.then(function (ip) {
       if (ip) {
-        window.POUCHEN_DETECTED_IP = ip;
-        console.log('[Area] Detected client IPv4:', ip);
-        // If 172.23.x.x, direct Myanmar (MM) area
+        // Myanmar (MM) subnet: 172.23.x.x
         if (ip.indexOf('172.23.') === 0) {
           console.log('[Area] Matched 172.23.x.x Myanmar subnet -> Selecting MM workspace');
           return 'MM';
+        }
+        // Taiwan (TW) subnet: 172.17.x.x
+        if (ip.indexOf('172.17.') === 0) {
+          console.log('[Area] Matched 172.17.x.x Taiwan subnet -> Selecting TW workspace');
+          return 'TW';
+        }
+        // Vietnam (VN) subnet: 172.22.x.x
+        if (ip.indexOf('172.22.') === 0) {
+          console.log('[Area] Matched 172.22.x.x Vietnam subnet -> Selecting VN workspace');
+          return 'VN';
         }
       }
       return 'MM';
@@ -617,12 +637,78 @@
     return JSON.stringify(out, null, 2);
   }
 
+  function getAllRegionMembers() {
+    var areaKeys = Object.keys(AREAS);
+    var allMembers = [];
+    var seenIds = {};
+
+    // 1. Current in-memory team
+    (catalogData.team || []).forEach(function (m) {
+      if (m && m.id && !seenIds[m.id]) {
+        seenIds[m.id] = true;
+        allMembers.push(Object.assign({}, m, { area: currentArea }));
+      }
+    });
+
+    // 2. Cached members from localStorage for other areas
+    areaKeys.forEach(function (a) {
+      if (a === currentArea) return;
+      try {
+        var raw = localStorage.getItem(getStorageKey(a));
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (parsed && parsed.team) {
+            parsed.team.forEach(function (m) {
+              if (m && m.id && !seenIds[m.id]) {
+                seenIds[m.id] = true;
+                allMembers.push(Object.assign({}, m, { area: a }));
+              }
+            });
+          }
+        }
+      } catch (e) {}
+    });
+
+    return allMembers;
+  }
+
+  function fetchAllRegionMembers() {
+    var areaKeys = Object.keys(AREAS);
+    var promises = areaKeys.map(function (a) {
+      var paths = getAreaFilePaths(a);
+      return fetch(paths.members, { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          return (data && data.members) ? data.members.map(function (m) {
+            return Object.assign({}, m, { area: a });
+          }) : [];
+        })
+        .catch(function () { return []; });
+    });
+
+    return Promise.all(promises).then(function (results) {
+      var map = {};
+      results.forEach(function (list) {
+        list.forEach(function (m) {
+          if (m && m.id) map[m.id] = m;
+        });
+      });
+      // Merge with in-memory team
+      (catalogData.team || []).forEach(function (m) {
+        if (m && m.id) map[m.id] = Object.assign({}, m, { area: currentArea });
+      });
+      return Object.values(map);
+    });
+  }
+
   window.POUCHEN_DATA_MANAGER = {
     loadData: loadData,
     switchArea: switchArea,
     getCurrentArea: getCurrentArea,
     getAvailableAreas: getAvailableAreas,
     getAreaFilePaths: getAreaFilePaths,
+    getAllRegionMembers: getAllRegionMembers,
+    fetchAllRegionMembers: fetchAllRegionMembers,
     reloadFromServer: reloadFromServer,
     markPushed: markPushed,
     persistData: persistData,

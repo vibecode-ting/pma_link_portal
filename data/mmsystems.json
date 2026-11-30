@@ -1,6 +1,6 @@
 {
-  "version": "1.0.1",
-  "updatedAt": "2026-11-30T06:22:00.203694+00:00",
+  "version": "1.0.2",
+  "updatedAt": "2026-11-30T07:25:47.453499+00:00",
   "systems": [
     {
       "id": "MES-SHOE-PRD",
@@ -32,6 +32,7 @@
         "sawdayechan"
       ],
       "hideFromAll": false,
+      "crossRegion": false,
       "addedAt": "2026-11-25"
     },
     {
@@ -64,6 +65,7 @@
         "sawdayechan"
       ],
       "hideFromAll": false,
+      "crossRegion": false,
       "addedAt": "2026-11-26"
     },
     {
@@ -96,6 +98,7 @@
         "sawdayechan"
       ],
       "hideFromAll": false,
+      "crossRegion": false,
       "addedAt": "2026-11-26"
     },
     {
@@ -128,6 +131,7 @@
         "sawdayechan"
       ],
       "hideFromAll": false,
+      "crossRegion": false,
       "addedAt": "2026-11-26"
     },
     {
@@ -160,6 +164,7 @@
         "sawdayechan"
       ],
       "hideFromAll": false,
+      "crossRegion": false,
       "addedAt": "2026-11-26"
     },
     {
@@ -192,6 +197,7 @@
         "sawdayechan"
       ],
       "hideFromAll": false,
+      "crossRegion": false,
       "addedAt": "2026-11-26"
     },
     {
@@ -224,6 +230,7 @@
         "sawdayechan"
       ],
       "hideFromAll": false,
+      "crossRegion": false,
       "addedAt": "2026-11-27"
     }
   ]

@@ -700,7 +700,9 @@
 
       html += '<tr data-id="' + sys.id + '">' +
         '  <td style="text-align:center;">' + iconDisplay + '</td>' +
-        '  <td><span class="admin-mono-badge">' + escapeHtml(sys.id) + '</span>' + (sys.hideFromAll ? '<br><span style="color:#f97316;font-size:0.7rem;font-weight:600;">[Hidden in ALL]</span>' : '') + '</td>' +
+        '  <td><span class="admin-mono-badge">' + escapeHtml(sys.id) + '</span>' +
+        (sys.crossRegion ? '<br><span class="badge badge-cross-region" style="font-size:0.65rem;margin-top:2px;">🌐 Cross-Region</span>' : '') +
+        (sys.hideFromAll ? '<br><span style="color:#f97316;font-size:0.7rem;font-weight:600;">[Hidden in ALL]</span>' : '') + '</td>' +
         '  <td><strong>' + escapeHtml(nameEn) + '</strong><br><span class="admin-text-sub">' + escapeHtml(sys.url) + '</span></td>' +
         '  <td><span class="card-category">' + escapeHtml(sys.category) + '</span></td>' +
         '  <td><span class="badge badge-' + (sys.status || 'active') + '">' + escapeHtml(sys.status || 'active') + '</span></td>' +
@@ -879,7 +881,7 @@
       '    <div class="form-row">' +
       '      <label class="field" style="grid-column: 1 / -1;">' +
       '        <span class="field-label">Backup IT Support (select multiple members)</span>' +
-      '        <div class="admin-tags-picker">';
+      '        <div class="admin-tags-picker" id="sysBackupByPicker">';
     team.forEach(function (m) {
       var checked = currentBackupBy.indexOf(m.id) !== -1 ? 'checked' : '';
       html += '<label class="admin-chk-label"><input type="checkbox" name="sysBackupByChk" value="' + m.id + '" ' + checked + '> ' + escapeHtml(m.name) + '</label> ';
@@ -907,15 +909,22 @@
       '        <label class="field"><span class="field-label">English (en)</span><input type="text" id="sysNameEn" required value="' + (sys && sys.name ? escapeHtml(sys.name.en) : '') + '"></label>' +
       '        <label class="field"><span class="field-label">Burmese (my)</span><input type="text" id="sysNameMy" value="' + (sys && sys.name ? escapeHtml(sys.name.my) : '') + '"></label>' +
       '        <label class="field"><span class="field-label">Traditional Chinese (zh-TW)</span><input type="text" id="sysNameZh" value="' + (sys && sys.name ? escapeHtml(sys.name['zh-TW']) : '') + '"></label>' +
+      '        <label class="field"><span class="field-label">Vietnamese (vi)</span><input type="text" id="sysNameVi" value="' + (sys && sys.name ? escapeHtml(sys.name.vi || '') : '') + '"></label>' +
       '      </div>' +
       '    </fieldset>' +
 
       '    <fieldset class="admin-fieldset">' +
-      '      <legend>Visibility</legend>' +
-      '      <label class="admin-chk-label" style="display:inline-flex;align-items:center;gap:8px;font-weight:700;cursor:pointer;">' +
-      '        <input type="checkbox" id="sysHideFromAll" ' + (sys && sys.hideFromAll ? 'checked' : '') + '>' +
-      '        <span>Hide from ALL Categories (Only display when filtered by its tagged TAGs)</span>' +
-      '      </label>' +
+      '      <legend>Support Scope &amp; Visibility</legend>' +
+      '      <div style="display:flex; flex-direction:column; gap:10px;">' +
+      '        <label class="admin-chk-label" style="display:inline-flex;align-items:center;gap:8px;font-weight:700;cursor:pointer;">' +
+      '          <input type="checkbox" id="sysCrossRegion" ' + (sys && sys.crossRegion ? 'checked' : '') + '>' +
+      '          <span>Cross-Region IT Support (Allow assigning maintainer &amp; backup from other regions: MM, TW, VN)</span>' +
+      '        </label>' +
+      '        <label class="admin-chk-label" style="display:inline-flex;align-items:center;gap:8px;font-weight:700;cursor:pointer;">' +
+      '          <input type="checkbox" id="sysHideFromAll" ' + (sys && sys.hideFromAll ? 'checked' : '') + '>' +
+      '          <span>Hide from ALL Categories (Only display when filtered by its tagged TAGs)</span>' +
+      '        </label>' +
+      '      </div>' +
       '    </fieldset>' +
       '    <fieldset class="admin-fieldset">' +
       '      <legend>Localized Description (Full View)</legend>' +
@@ -923,6 +932,7 @@
       '        <label class="field"><span class="field-label">English (en)</span><textarea id="sysDescEn" rows="5" style="min-height:120px;">' + (sys && sys.description ? escapeHtml(sys.description.en) : '') + '</textarea></label>' +
       '        <label class="field"><span class="field-label">Burmese (my)</span><textarea id="sysDescMy" rows="5" style="min-height:120px;">' + (sys && sys.description ? escapeHtml(sys.description.my) : '') + '</textarea></label>' +
       '        <label class="field"><span class="field-label">Traditional Chinese (zh-TW)</span><textarea id="sysDescZh" rows="5" style="min-height:120px;">' + (sys && sys.description ? escapeHtml(sys.description['zh-TW']) : '') + '</textarea></label>' +
+      '        <label class="field"><span class="field-label">Vietnamese (vi)</span><textarea id="sysDescVi" rows="5" style="min-height:120px;">' + (sys && sys.description ? escapeHtml(sys.description.vi || '') : '') + '</textarea></label>' +
       '      </div>' +
       '    </fieldset>' +
 
@@ -935,6 +945,55 @@
 
     formModal.innerHTML = html;
     formModal.hidden = false;
+
+    var chkCrossRegion = formModal.querySelector('#sysCrossRegion');
+    var handledBySelect = formModal.querySelector('#sysHandledBy');
+    var backupPicker = formModal.querySelector('#sysBackupByPicker');
+
+    function updateMemberPickers(isCross) {
+      var memberList = [];
+      if (isCross && window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.getAllRegionMembers) {
+        memberList = window.POUCHEN_DATA_MANAGER.getAllRegionMembers();
+      } else {
+        memberList = team.slice();
+      }
+
+      var currentSelected = (handledBySelect ? handledBySelect.value : '') || currentHandler;
+      var curBackups = [];
+      formModal.querySelectorAll('input[name="sysBackupByChk"]:checked').forEach(function (c) {
+        curBackups.push(c.value);
+      });
+      if (curBackups.length === 0) curBackups = currentBackupBy.slice();
+
+      var optHtml = '<option value="">— Unassigned / General IT —</option>';
+      memberList.forEach(function (m) {
+        var prefix = m.area ? ('[' + m.area + '] ') : '';
+        var ext = m.extension || m.plant || '';
+        var label = prefix + m.name + (ext ? ' (' + ext + ')' : '');
+        var sel = currentSelected === m.id ? 'selected' : '';
+        optHtml += '<option value="' + m.id + '" ' + sel + '>' + escapeHtml(label) + '</option>';
+      });
+      if (handledBySelect) handledBySelect.innerHTML = optHtml;
+
+      var chkHtml = '';
+      memberList.forEach(function (m) {
+        var prefix = m.area ? ('[' + m.area + '] ') : '';
+        var ext = m.extension || m.plant || '';
+        var label = prefix + m.name + (ext ? ' (' + ext + ')' : '');
+        var checked = curBackups.indexOf(m.id) !== -1 ? 'checked' : '';
+        chkHtml += '<label class="admin-chk-label"><input type="checkbox" name="sysBackupByChk" value="' + m.id + '" ' + checked + '> ' + escapeHtml(label) + '</label> ';
+      });
+      if (backupPicker) backupPicker.innerHTML = chkHtml;
+    }
+
+    if (chkCrossRegion) {
+      if (sys && sys.crossRegion) {
+        updateMemberPickers(true);
+      }
+      chkCrossRegion.addEventListener('change', function () {
+        updateMemberPickers(this.checked);
+      });
+    }
 
     formModal.querySelector('#closeSysForm').addEventListener('click', function () { formModal.hidden = true; });
     formModal.querySelector('#cancelSysForm').addEventListener('click', function () { formModal.hidden = true; });
@@ -973,17 +1032,23 @@
         backupBy.push(c.value);
       });
 
+      var crossRegion = !!(document.getElementById('sysCrossRegion') && document.getElementById('sysCrossRegion').checked);
+      var nameVi = document.getElementById('sysNameVi') ? document.getElementById('sysNameVi').value.trim() : '';
+      var descVi = document.getElementById('sysDescVi') ? document.getElementById('sysDescVi').value.trim() : '';
+
       var newRecord = {
         id: id,
         name: {
           en: document.getElementById('sysNameEn').value.trim() || id,
           my: document.getElementById('sysNameMy').value.trim() || document.getElementById('sysNameEn').value.trim(),
-          'zh-TW': document.getElementById('sysNameZh').value.trim() || document.getElementById('sysNameEn').value.trim()
+          'zh-TW': document.getElementById('sysNameZh').value.trim() || document.getElementById('sysNameEn').value.trim(),
+          vi: nameVi || (sys && sys.name ? (sys.name.vi || '') : '') || document.getElementById('sysNameEn').value.trim()
         },
         description: {
           en: document.getElementById('sysDescEn').value.trim(),
           my: document.getElementById('sysDescMy').value.trim() || document.getElementById('sysDescEn').value.trim(),
-          'zh-TW': document.getElementById('sysDescZh').value.trim() || document.getElementById('sysDescEn').value.trim()
+          'zh-TW': document.getElementById('sysDescZh').value.trim() || document.getElementById('sysDescEn').value.trim(),
+          vi: descVi || (sys && sys.description ? (sys.description.vi || '') : '')
         },
         url: url,
         category: cat,
@@ -992,6 +1057,7 @@
         icon: icon,
         handledBy: handledBy,
         backupBy: backupBy,
+        crossRegion: crossRegion,
         hideFromAll: !!(document.getElementById('sysHideFromAll') && document.getElementById('sysHideFromAll').checked),
         addedAt: (sys && sys.addedAt) ? sys.addedAt : new Date().toISOString().split('T')[0]
       };

@@ -339,6 +339,7 @@
       'Handled By',
       'Backup By',
       'Hide From ALL',
+      'Cross Region Support',
       'Description (EN)',
       'Description (MY)',
       'Description (ZH-TW)',
@@ -371,6 +372,7 @@
         sys.handledBy || '',
         (sys.backupBy || []).join(', '),
         sys.hideFromAll ? 'YES' : 'NO',
+        sys.crossRegion ? 'YES' : 'NO',
         descEn,
         descMy,
         descZh,
@@ -645,6 +647,8 @@
           var backupStr = o['backup by'] || o['backupby'] || o['backups'] || '';
           var hideVal = (o['hide from all'] || o['hide'] || '').toLowerCase();
           var isHide = hideVal === 'yes' || hideVal === 'true' || hideVal === '1';
+          var crossVal = (o['cross region support'] || o['cross region'] || o['crossregion'] || '').toLowerCase();
+          var isCross = crossVal === 'yes' || crossVal === 'true' || crossVal === '1';
 
           return {
             id: id,
@@ -658,6 +662,7 @@
             handledBy: o['handled by'] || o['handledby'] || o['handler'] || '',
             backupBy: backupStr ? backupStr.split(',').map(function (s) { return s.trim(); }).filter(Boolean) : [],
             hideFromAll: isHide,
+            crossRegion: isCross,
             addedAt: o['added date'] || o['addedat'] || new Date().toISOString().split('T')[0]
           };
         }).filter(function (s) { return Boolean(s.id); });

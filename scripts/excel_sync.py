@@ -98,7 +98,7 @@ def export_area(area_code, output_path=None):
     sys_headers = [
         'System ID', 'System Name (EN)', 'System Name (MY)', 'System Name (ZH-TW)', 'System Name (VI)',
         'Category', 'URL', 'Icon', 'Status', 'Tags', 'Handled By', 'Backup By',
-        'Hide From ALL', 'Description (EN)', 'Description (MY)', 'Description (ZH-TW)', 'Description (VI)', 'Added Date'
+        'Hide From ALL', 'Cross Region Support', 'Description (EN)', 'Description (MY)', 'Description (ZH-TW)', 'Description (VI)', 'Added Date'
     ]
     style_sheet(ws_sys, sys_headers)
     for row_idx, sys_obj in enumerate(systems_data, 2):
@@ -125,6 +125,7 @@ def export_area(area_code, output_path=None):
             sys_obj.get('handledBy', ''),
             backup_str,
             'YES' if sys_obj.get('hideFromAll') else 'NO',
+            'YES' if sys_obj.get('crossRegion') else 'NO',
             d_en, d_my, d_zh, d_vi,
             sys_obj.get('addedAt', '')
         ]
@@ -278,6 +279,7 @@ def import_area(area_code, input_path=None):
         tags_raw = r.get('tags') or ''
         backups_raw = r.get('backup by') or r.get('backupby') or r.get('backups') or ''
         hide_val = (r.get('hide from all') or r.get('hide') or '').lower()
+        cross_val = (r.get('cross region support') or r.get('cross region') or r.get('crossregion') or '').lower()
 
         systems.append({
             'id': sys_id,
@@ -291,6 +293,7 @@ def import_area(area_code, input_path=None):
             'handledBy': r.get('handled by') or r.get('handledby') or r.get('handler') or '',
             'backupBy': [b.strip() for b in backups_raw.split(',') if b.strip()],
             'hideFromAll': hide_val in ['yes', 'true', '1'],
+            'crossRegion': cross_val in ['yes', 'true', '1'],
             'addedAt': r.get('added date') or r.get('addedat') or datetime.date.today().isoformat()
         })
 
