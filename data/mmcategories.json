@@ -6,7 +6,8 @@
       "label": {
         "en": "All",
         "my": "အားလုံး",
-        "zh-TW": "全部"
+        "zh-TW": "全部",
+        "vi": "All"
       }
     },
     {
@@ -15,7 +16,8 @@
       "label": {
         "en": "PRODUCTION",
         "my": "PRODUCTION",
-        "zh-TW": "PRODUCTION"
+        "zh-TW": "PRODUCTION",
+        "vi": "PRODUCTION"
       }
     },
     {
@@ -24,7 +26,8 @@
       "label": {
         "en": "UAT-TEST",
         "my": "UAT-TEST",
-        "zh-TW": "UAT-TEST"
+        "zh-TW": "UAT-TEST",
+        "vi": "UAT-TEST"
       }
     }
   ]

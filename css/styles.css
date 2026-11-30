@@ -6899,38 +6899,3 @@ body.is-scrolled .gallery-filter-bar {
   cursor: pointer;
   outline: none;
 }
-
-/* Version Badge inside Header Search Box */
-.version-badge-search {
-  position: absolute;
-  right: 6px;
-  top: 50%;
-  transform: translateY(-50%);
-  padding: 1px 7px;
-  font-size: 0.7rem;
-  font-weight: 700;
-  height: 20px;
-  line-height: 18px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-alt);
-  border: 1px solid var(--border);
-  color: var(--text-muted);
-  cursor: pointer;
-  z-index: 2;
-  user-select: none;
-  transition: all var(--transition-fast);
-}
-
-.version-badge-search:hover {
-  background: var(--accent);
-  color: #fff;
-  border-color: var(--accent);
-}
-
-#searchClear:not([hidden]) ~ #headerVersion {
-  display: none !important;
-}
-
-.search-box .search-input {
-  padding-right: 54px !important;
-}

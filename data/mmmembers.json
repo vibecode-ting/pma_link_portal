@@ -1,6 +1,6 @@
 {
   "version": "1.0.1",
-  "updatedAt": "2026-11-30T05:46:43.763489+00:00",
+  "updatedAt": "2026-11-30T06:22:00.203694+00:00",
   "organization": "Pouchen Myanmar Adidas · MM-IT PCB Team",
   "members": [
     {
@@ -10,7 +10,8 @@
       "role": {
         "en": "Lead Systems & MES Specialist",
         "my": "ဦးဆောင် စနစ်များနှင့် MES အထူးပြု",
-        "zh-TW": "資深系統與 MES 專案工程師"
+        "zh-TW": "資深系統與 MES 專案工程師",
+        "vi": "Lead Systems & MES Specialist"
       },
       "plant": "BUIT - PCB Team",
       "extension": "Ext: 2093",
@@ -39,7 +40,8 @@
       "role": {
         "en": "Sole MES & Integration Engineer",
         "my": "Sole MES နှင့် စနစ်ချိတ်ဆက်မှု အင်ဂျင်နီယာ",
-        "zh-TW": "底部 MES 與系統整合工程師"
+        "zh-TW": "底部 MES 與系統整合工程師",
+        "vi": "Sole MES & Integration Engineer"
       },
       "plant": "BUIT - PCB Team",
       "extension": "Ext: 2056",
@@ -65,7 +67,8 @@
       "role": {
         "en": "WMS & Quality Systems Specialist",
         "my": "ဂိုဒေါင်နှင့် အရည်အသွေးထိန်းစနစ် အထူးပြု",
-        "zh-TW": "倉儲物流與品管系統工程師"
+        "zh-TW": "倉儲物流與品管系統工程師",
+        "vi": "WMS & Quality Systems Specialist"
       },
       "plant": "BUIT - PCB Team",
       "extension": "Ext: 2007",
@@ -91,7 +94,8 @@
       "role": {
         "en": "Systems & Support Specialist",
         "my": "စနစ်နှင့် ပံ့ပိုးကူညီမှု အထူးပြု",
-        "zh-TW": "系統與技術支援專員"
+        "zh-TW": "系統與技術支援專員",
+        "vi": "Systems & Support Specialist"
       },
       "plant": "OAIT - Planning Team",
       "extension": "Ext: 2006",
@@ -114,7 +118,8 @@
       "role": {
         "en": "Systems & Support Specialist",
         "my": "စနစ်နှင့် ပံ့ပိုးကူညီမှု အထူးပြု",
-        "zh-TW": "系統與技術支援專員"
+        "zh-TW": "系統與技術支援專員",
+        "vi": "Systems & Support Specialist"
       },
       "plant": "ACIT - Infra Team",
       "extension": "Ext: 7755",

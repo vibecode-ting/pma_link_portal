@@ -1,18 +1,20 @@
 {
   "version": "1.0.1",
-  "updatedAt": "2026-11-30T05:46:43.763489+00:00",
+  "updatedAt": "2026-11-30T06:22:00.203694+00:00",
   "systems": [
     {
       "id": "MES-SHOE-PRD",
       "name": {
         "en": "SHOE MES PRD",
         "my": "SHOE MES PRD",
-        "zh-TW": "SHOE MES PRD"
+        "zh-TW": "SHOE MES PRD",
+        "vi": "SHOE MES PRD"
       },
       "description": {
         "en": "SHOE MES PRD",
         "my": "SHOE MES PRD",
-        "zh-TW": "SHOE MES PRD"
+        "zh-TW": "SHOE MES PRD",
+        "vi": ""
       },
       "url": "https://pmapcmshmesdcs.pouchen.com",
       "category": "production",
@@ -37,12 +39,14 @@
       "name": {
         "en": "SOLE MES PRD",
         "my": "SOLE MES PRD",
-        "zh-TW": "SOLE MES PRD"
+        "zh-TW": "SOLE MES PRD",
+        "vi": "SOLE MES PRD"
       },
       "description": {
         "en": "",
         "my": "",
-        "zh-TW": ""
+        "zh-TW": "",
+        "vi": ""
       },
       "url": "https://pmapcmsomesdcs.pouchen.com",
       "category": "production",
@@ -67,12 +71,14 @@
       "name": {
         "en": "SHOE MES QAS",
         "my": "SHOE MES QAS",
-        "zh-TW": "SHOE MES QAS"
+        "zh-TW": "SHOE MES QAS",
+        "vi": "SHOE MES QAS"
       },
       "description": {
         "en": "",
         "my": "",
-        "zh-TW": ""
+        "zh-TW": "",
+        "vi": ""
       },
       "url": "https://stwpcmshoeap1-q.pouchen.com",
       "category": "uat-test",
@@ -97,12 +103,14 @@
       "name": {
         "en": "SOLE MES QAS",
         "my": "SOLE MES QAS",
-        "zh-TW": "SOLE MES QAS"
+        "zh-TW": "SOLE MES QAS",
+        "vi": "SOLE MES QAS"
       },
       "description": {
         "en": "",
         "my": "",
-        "zh-TW": ""
+        "zh-TW": "",
+        "vi": ""
       },
       "url": "https://stwpcmsoleap1-q.pouchen.com",
       "category": "uat-test",
@@ -127,12 +135,14 @@
       "name": {
         "en": "SHOE MPS PRD",
         "my": "SHOE MPS PRD",
-        "zh-TW": "SHOE MPS PRD"
+        "zh-TW": "SHOE MPS PRD",
+        "vi": "SHOE MPS PRD"
       },
       "description": {
         "en": "",
         "my": "",
-        "zh-TW": ""
+        "zh-TW": "",
+        "vi": ""
       },
       "url": "https://mpsmm.pouchen.com",
       "category": "production",
@@ -157,12 +167,14 @@
       "name": {
         "en": "SHOE MPS QAS",
         "my": "SHOE MPS QAS",
-        "zh-TW": "SHOE MPS QAS"
+        "zh-TW": "SHOE MPS QAS",
+        "vi": "SHOE MPS QAS"
       },
       "description": {
         "en": "",
         "my": "",
-        "zh-TW": ""
+        "zh-TW": "",
+        "vi": ""
       },
       "url": "https://pccmpsqasv2.pyv.com.vn",
       "category": "uat-test",
@@ -187,12 +199,14 @@
       "name": {
         "en": "SHOE MPS PRD (Copy)",
         "my": "SHOE MPS PRD (Copy)",
-        "zh-TW": "SHOE MPS PRD (Copy)"
+        "zh-TW": "SHOE MPS PRD (Copy)",
+        "vi": "SHOE MPS PRD (Copy)"
       },
       "description": {
         "en": "",
         "my": "",
-        "zh-TW": ""
+        "zh-TW": "",
+        "vi": ""
       },
       "url": "https://mpsmm.pouchen.com",
       "category": "production",

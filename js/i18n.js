@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  var SUPPORTED_LOCALES = ['en', 'my', 'zh-TW'];
+  var SUPPORTED_LOCALES = ['en', 'my', 'zh-TW', 'vi'];
   var DEFAULT_LOCALE = 'en';
   var STORAGE_KEY = 'pouchen.lang';
 

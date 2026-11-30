@@ -96,9 +96,9 @@ def export_area(area_code, output_path=None):
     ws_sys = wb.active
     ws_sys.title = "Systems"
     sys_headers = [
-        'System ID', 'System Name (EN)', 'System Name (MY)', 'System Name (ZH-TW)',
+        'System ID', 'System Name (EN)', 'System Name (MY)', 'System Name (ZH-TW)', 'System Name (VI)',
         'Category', 'URL', 'Icon', 'Status', 'Tags', 'Handled By', 'Backup By',
-        'Hide From ALL', 'Description (EN)', 'Description (MY)', 'Description (ZH-TW)', 'Added Date'
+        'Hide From ALL', 'Description (EN)', 'Description (MY)', 'Description (ZH-TW)', 'Description (VI)', 'Added Date'
     ]
     style_sheet(ws_sys, sys_headers)
     for row_idx, sys_obj in enumerate(systems_data, 2):
@@ -107,14 +107,16 @@ def export_area(area_code, output_path=None):
         n_en = name if isinstance(name, str) else name.get('en', sys_obj.get('id', ''))
         n_my = '' if isinstance(name, str) else name.get('my', '')
         n_zh = '' if isinstance(name, str) else name.get('zh-TW', '')
+        n_vi = '' if isinstance(name, str) else name.get('vi', '')
         d_en = desc if isinstance(desc, str) else desc.get('en', '')
         d_my = '' if isinstance(desc, str) else desc.get('my', '')
         d_zh = '' if isinstance(desc, str) else desc.get('zh-TW', '')
+        d_vi = '' if isinstance(desc, str) else desc.get('vi', '')
         tags_str = ', '.join(sys_obj.get('tags') or [])
         backup_str = ', '.join(sys_obj.get('backupBy') or [])
 
         row_vals = [
-            sys_obj.get('id', ''), n_en, n_my, n_zh,
+            sys_obj.get('id', ''), n_en, n_my, n_zh, n_vi,
             sys_obj.get('category', 'production'),
             sys_obj.get('url', ''),
             sys_obj.get('icon', ''),
@@ -123,7 +125,7 @@ def export_area(area_code, output_path=None):
             sys_obj.get('handledBy', ''),
             backup_str,
             'YES' if sys_obj.get('hideFromAll') else 'NO',
-            d_en, d_my, d_zh,
+            d_en, d_my, d_zh, d_vi,
             sys_obj.get('addedAt', '')
         ]
         for c_idx, val in enumerate(row_vals, 1):
@@ -134,7 +136,7 @@ def export_area(area_code, output_path=None):
 
     # 2. Categories Sheet
     ws_cat = wb.create_sheet(title="Categories")
-    cat_headers = ['Category ID', 'Translation Key', 'Label (EN)', 'Label (MY)', 'Label (ZH-TW)']
+    cat_headers = ['Category ID', 'Translation Key', 'Label (EN)', 'Label (MY)', 'Label (ZH-TW)', 'Label (VI)']
     style_sheet(ws_cat, cat_headers)
     for row_idx, cat in enumerate(categories_data, 2):
         lbl = cat.get('label') or {}
@@ -143,7 +145,8 @@ def export_area(area_code, output_path=None):
             cat.get('key', f"category.{cat.get('id', '')}"),
             lbl.get('en', cat.get('id', '')),
             lbl.get('my', ''),
-            lbl.get('zh-TW', '')
+            lbl.get('zh-TW', ''),
+            lbl.get('vi', '')
         ]
         for c_idx, val in enumerate(row_vals, 1):
             cell = ws_cat.cell(row=row_idx, column=c_idx, value=val)
@@ -153,7 +156,7 @@ def export_area(area_code, output_path=None):
 
     # 3. Tags Sheet
     ws_tag = wb.create_sheet(title="Tags")
-    tag_headers = ['Tag ID', 'Translation Key', 'Label (EN)', 'Label (MY)', 'Label (ZH-TW)']
+    tag_headers = ['Tag ID', 'Translation Key', 'Label (EN)', 'Label (MY)', 'Label (ZH-TW)', 'Label (VI)']
     style_sheet(ws_tag, tag_headers)
     for row_idx, tag in enumerate(tags_data, 2):
         lbl = tag.get('label') or {}
@@ -162,7 +165,8 @@ def export_area(area_code, output_path=None):
             tag.get('key', f"tag.{tag.get('id', '')}"),
             lbl.get('en', tag.get('id', '')),
             lbl.get('my', ''),
-            lbl.get('zh-TW', '')
+            lbl.get('zh-TW', ''),
+            lbl.get('vi', '')
         ]
         for c_idx, val in enumerate(row_vals, 1):
             cell = ws_tag.cell(row=row_idx, column=c_idx, value=val)
@@ -173,7 +177,7 @@ def export_area(area_code, output_path=None):
     # 4. Members Sheet
     ws_mem = wb.create_sheet(title="Members")
     mem_headers = [
-        'Member ID', 'Full Name', 'Nickname', 'Role (EN)', 'Role (MY)', 'Role (ZH-TW)',
+        'Member ID', 'Full Name', 'Nickname', 'Role (EN)', 'Role (MY)', 'Role (ZH-TW)', 'Role (VI)',
         'Plant / Team', 'Extension', 'Mobile', 'Email', 'Teams', 'Avatar', 'Color',
         'Languages', 'Main Systems', 'Backup Systems'
     ]
@@ -183,11 +187,12 @@ def export_area(area_code, output_path=None):
         r_en = r if isinstance(r, str) else r.get('en', '')
         r_my = '' if isinstance(r, str) else r.get('my', '')
         r_zh = '' if isinstance(r, str) else r.get('zh-TW', '')
+        r_vi = '' if isinstance(r, str) else r.get('vi', '')
         row_vals = [
             m.get('id', ''),
             m.get('name', ''),
             m.get('nickname', ''),
-            r_en, r_my, r_zh,
+            r_en, r_my, r_zh, r_vi,
             m.get('plant', ''),
             m.get('extension', ''),
             m.get('mobile', ''),
@@ -265,17 +270,19 @@ def import_area(area_code, input_path=None):
         n_en = r.get('system name (en)') or r.get('name (en)') or r.get('name') or sys_id
         n_my = r.get('system name (my)') or r.get('name (my)') or n_en
         n_zh = r.get('system name (zh-tw)') or r.get('name (zh-tw)') or r.get('name (zh)') or n_en
+        n_vi = r.get('system name (vi)') or r.get('name (vi)') or n_en
         d_en = r.get('description (en)') or r.get('desc (en)') or r.get('description') or ''
         d_my = r.get('description (my)') or r.get('desc (my)') or ''
         d_zh = r.get('description (zh-tw)') or r.get('desc (zh-tw)') or r.get('desc (zh)') or ''
+        d_vi = r.get('description (vi)') or r.get('desc (vi)') or ''
         tags_raw = r.get('tags') or ''
         backups_raw = r.get('backup by') or r.get('backupby') or r.get('backups') or ''
         hide_val = (r.get('hide from all') or r.get('hide') or '').lower()
 
         systems.append({
             'id': sys_id,
-            'name': {'en': n_en, 'my': n_my, 'zh-TW': n_zh},
-            'description': {'en': d_en, 'my': d_my, 'zh-TW': d_zh},
+            'name': {'en': n_en, 'my': n_my, 'zh-TW': n_zh, 'vi': n_vi},
+            'description': {'en': d_en, 'my': d_my, 'zh-TW': d_zh, 'vi': d_vi},
             'url': r.get('url') or r.get('link') or 'https://',
             'category': r.get('category') or 'production',
             'tags': [t.strip().lower() for t in tags_raw.split(',') if t.strip()],
@@ -297,13 +304,14 @@ def import_area(area_code, input_path=None):
         lbl_en = r.get('label (en)') or r.get('name (en)') or r.get('label') or cat_id
         lbl_my = r.get('label (my)') or r.get('name (my)') or lbl_en
         lbl_zh = r.get('label (zh-tw)') or r.get('name (zh-tw)') or r.get('label (zh)') or lbl_en
+        lbl_vi = r.get('label (vi)') or r.get('name (vi)') or lbl_en
         categories.append({
             'id': cat_id,
             'key': r.get('translation key') or r.get('key') or f"category.{cat_id}",
-            'label': {'en': lbl_en, 'my': lbl_my, 'zh-TW': lbl_zh}
+            'label': {'en': lbl_en, 'my': lbl_my, 'zh-TW': lbl_zh, 'vi': lbl_vi}
         })
     if not any(c['id'] == 'all' for c in categories):
-        categories.insert(0, {'id': 'all', 'key': 'category.all', 'label': {'en': 'All', 'my': 'အားလုံး', 'zh-TW': '全部'}})
+        categories.insert(0, {'id': 'all', 'key': 'category.all', 'label': {'en': 'All', 'my': 'အားလုံး', 'zh-TW': '全部', 'vi': 'Tất cả'}})
 
     # 3. Tags
     tag_records = get_sheet_rows('tags')
@@ -315,10 +323,11 @@ def import_area(area_code, input_path=None):
         lbl_en = r.get('label (en)') or r.get('name (en)') or r.get('label') or tag_id.upper()
         lbl_my = r.get('label (my)') or r.get('name (my)') or lbl_en
         lbl_zh = r.get('label (zh-tw)') or r.get('name (zh-tw)') or r.get('label (zh)') or lbl_en
+        lbl_vi = r.get('label (vi)') or r.get('name (vi)') or lbl_en
         tags.append({
             'id': tag_id,
             'key': r.get('translation key') or r.get('key') or f"tag.{tag_id}",
-            'label': {'en': lbl_en, 'my': lbl_my, 'zh-TW': lbl_zh}
+            'label': {'en': lbl_en, 'my': lbl_my, 'zh-TW': lbl_zh, 'vi': lbl_vi}
         })
 
     # 4. Members
@@ -331,6 +340,7 @@ def import_area(area_code, input_path=None):
         r_en = r.get('role (en)') or r.get('role') or 'IT Support'
         r_my = r.get('role (my)') or r_en
         r_zh = r.get('role (zh-tw)') or r.get('role (zh)') or r_en
+        r_vi = r.get('role (vi)') or r_en
         langs = [l.strip().upper() for l in (r.get('languages') or 'EN').split(',') if l.strip()]
         mains = [m.strip() for m in (r.get('main systems') or '').split(',') if m.strip()]
         backs = [b.strip() for b in (r.get('backup systems') or '').split(',') if b.strip()]
@@ -339,7 +349,7 @@ def import_area(area_code, input_path=None):
             'id': mem_id,
             'name': r.get('full name') or r.get('name') or mem_id,
             'nickname': r.get('nickname') or '',
-            'role': {'en': r_en, 'my': r_my, 'zh-TW': r_zh},
+            'role': {'en': r_en, 'my': r_my, 'zh-TW': r_zh, 'vi': r_vi},
             'plant': r.get('plant / team') or r.get('plant') or 'IT Team',
             'extension': r.get('extension') or '',
             'mobile': r.get('mobile') or '',

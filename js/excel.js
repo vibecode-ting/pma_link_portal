@@ -330,6 +330,7 @@
       'System Name (EN)',
       'System Name (MY)',
       'System Name (ZH-TW)',
+      'System Name (VI)',
       'Category',
       'URL',
       'Icon',
@@ -341,6 +342,7 @@
       'Description (EN)',
       'Description (MY)',
       'Description (ZH-TW)',
+      'Description (VI)',
       'Added Date'
     ];
     var sysRows = (catalogData.systems || []).map(function (sys) {
@@ -349,15 +351,18 @@
       var nameEn = typeof n === 'string' ? n : (n.en || sys.id);
       var nameMy = typeof n === 'string' ? '' : (n.my || '');
       var nameZh = typeof n === 'string' ? '' : (n['zh-TW'] || '');
+      var nameVi = typeof n === 'string' ? '' : (n.vi || '');
       var descEn = typeof d === 'string' ? d : (d.en || '');
       var descMy = typeof d === 'string' ? '' : (d.my || '');
       var descZh = typeof d === 'string' ? '' : (d['zh-TW'] || '');
+      var descVi = typeof d === 'string' ? '' : (d.vi || '');
 
       return [
         sys.id || '',
         nameEn,
         nameMy,
         nameZh,
+        nameVi,
         sys.category || 'production',
         sys.url || '',
         sys.icon || '',
@@ -369,6 +374,7 @@
         descEn,
         descMy,
         descZh,
+        descVi,
         sys.addedAt || ''
       ];
     });
@@ -379,7 +385,8 @@
       'Translation Key',
       'Label (EN)',
       'Label (MY)',
-      'Label (ZH-TW)'
+      'Label (ZH-TW)',
+      'Label (VI)'
     ];
     var catRows = (catalogData.categories || []).map(function (cat) {
       var lbl = cat.label || {};
@@ -388,7 +395,8 @@
         cat.key || ('category.' + cat.id),
         lbl.en || cat.id || '',
         lbl.my || '',
-        lbl['zh-TW'] || ''
+        lbl['zh-TW'] || '',
+        lbl.vi || ''
       ];
     });
 
@@ -398,7 +406,8 @@
       'Translation Key',
       'Label (EN)',
       'Label (MY)',
-      'Label (ZH-TW)'
+      'Label (ZH-TW)',
+      'Label (VI)'
     ];
     var tagRows = (catalogData.tags || []).map(function (tag) {
       var lbl = tag.label || {};
@@ -407,7 +416,8 @@
         tag.key || ('tag.' + tag.id),
         lbl.en || tag.id || '',
         lbl.my || '',
-        lbl['zh-TW'] || ''
+        lbl['zh-TW'] || '',
+        lbl.vi || ''
       ];
     });
 
@@ -419,6 +429,7 @@
       'Role (EN)',
       'Role (MY)',
       'Role (ZH-TW)',
+      'Role (VI)',
       'Plant / Team',
       'Extension',
       'Mobile',
@@ -435,6 +446,7 @@
       var roleEn = typeof r === 'string' ? r : (r.en || '');
       var roleMy = typeof r === 'string' ? '' : (r.my || '');
       var roleZh = typeof r === 'string' ? '' : (r['zh-TW'] || '');
+      var roleVi = typeof r === 'string' ? '' : (r.vi || '');
 
       return [
         m.id || '',
@@ -443,6 +455,7 @@
         roleEn,
         roleMy,
         roleZh,
+        roleVi,
         m.plant || '',
         m.extension || '',
         m.mobile || '',
@@ -623,9 +636,11 @@
           var nameEn = o['system name (en)'] || o['name (en)'] || o['name'] || id;
           var nameMy = o['system name (my)'] || o['name (my)'] || nameEn;
           var nameZh = o['system name (zh-tw)'] || o['name (zh-tw)'] || o['name (zh)'] || nameEn;
+          var nameVi = o['system name (vi)'] || o['name (vi)'] || nameEn;
           var descEn = o['description (en)'] || o['desc (en)'] || o['description'] || '';
           var descMy = o['description (my)'] || o['desc (my)'] || '';
           var descZh = o['description (zh-tw)'] || o['desc (zh-tw)'] || o['desc (zh)'] || '';
+          var descVi = o['description (vi)'] || o['desc (vi)'] || '';
           var tagsStr = o['tags'] || '';
           var backupStr = o['backup by'] || o['backupby'] || o['backups'] || '';
           var hideVal = (o['hide from all'] || o['hide'] || '').toLowerCase();
@@ -633,8 +648,8 @@
 
           return {
             id: id,
-            name: { en: nameEn, my: nameMy, 'zh-TW': nameZh },
-            description: { en: descEn, my: descMy, 'zh-TW': descZh },
+            name: { en: nameEn, my: nameMy, 'zh-TW': nameZh, vi: nameVi },
+            description: { en: descEn, my: descMy, 'zh-TW': descZh, vi: descVi },
             url: o['url'] || o['link'] || 'https://',
             category: o['category'] || 'production',
             tags: tagsStr ? tagsStr.split(',').map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean) : [],
@@ -657,10 +672,11 @@
           var lblEn = o['label (en)'] || o['name (en)'] || o['label'] || id;
           var lblMy = o['label (my)'] || o['name (my)'] || lblEn;
           var lblZh = o['label (zh-tw)'] || o['name (zh-tw)'] || o['label (zh)'] || lblEn;
+          var lblVi = o['label (vi)'] || o['name (vi)'] || lblEn;
           return {
             id: id,
             key: key,
-            label: { en: lblEn, my: lblMy, 'zh-TW': lblZh }
+            label: { en: lblEn, my: lblMy, 'zh-TW': lblZh, vi: lblVi }
           };
         }).filter(function (c) { return Boolean(c.id); });
 
@@ -683,10 +699,11 @@
           var lblEn = o['label (en)'] || o['name (en)'] || o['label'] || id.toUpperCase();
           var lblMy = o['label (my)'] || o['name (my)'] || lblEn;
           var lblZh = o['label (zh-tw)'] || o['name (zh-tw)'] || o['label (zh)'] || lblEn;
+          var lblVi = o['label (vi)'] || o['name (vi)'] || lblEn;
           return {
             id: id,
             key: key,
-            label: { en: lblEn, my: lblMy, 'zh-TW': lblZh }
+            label: { en: lblEn, my: lblMy, 'zh-TW': lblZh, vi: lblVi }
           };
         }).filter(function (t) { return Boolean(t.id); });
       }
@@ -700,6 +717,7 @@
           var roleEn = o['role (en)'] || o['role'] || 'IT Support';
           var roleMy = o['role (my)'] || roleEn;
           var roleZh = o['role (zh-tw)'] || o['role (zh)'] || roleEn;
+          var roleVi = o['role (vi)'] || roleEn;
           var mainStr = o['main systems'] || o['mainsystems'] || '';
           var backStr = o['backup systems'] || o['backupsystems'] || '';
           var langStr = o['languages'] || o['lang'] || 'EN';
@@ -708,7 +726,7 @@
             id: id,
             name: name,
             nickname: o['nickname'] || '',
-            role: { en: roleEn, my: roleMy, 'zh-TW': roleZh },
+            role: { en: roleEn, my: roleMy, 'zh-TW': roleZh, vi: roleVi },
             plant: o['plant / team'] || o['plant'] || 'IT Team',
             extension: o['extension'] || o['ext'] || '',
             mobile: o['mobile'] || o['phone'] || '',

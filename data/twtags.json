@@ -6,7 +6,8 @@
       "label": {
         "en": "MES",
         "my": "MES",
-        "zh-TW": "MES"
+        "zh-TW": "MES",
+        "vi": "MES"
       }
     },
     {
@@ -15,7 +16,8 @@
       "label": {
         "en": "MPS",
         "my": "MPS",
-        "zh-TW": "MPS"
+        "zh-TW": "MPS",
+        "vi": "MPS"
       }
     },
     {
@@ -24,7 +26,8 @@
       "label": {
         "en": "PRD",
         "my": "PRD",
-        "zh-TW": "PRD"
+        "zh-TW": "PRD",
+        "vi": "PRD"
       }
     },
     {
@@ -33,7 +36,8 @@
       "label": {
         "en": "QAS",
         "my": "QAS",
-        "zh-TW": "QAS"
+        "zh-TW": "QAS",
+        "vi": "QAS"
       }
     }
   ]
