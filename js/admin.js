@@ -67,6 +67,13 @@
       .replace(/"/g, '&quot;');
   }
 
+  function t(key, fallback) {
+    if (window.POUCHEN_I18N && typeof window.POUCHEN_I18N.t === 'function') {
+      return window.POUCHEN_I18N.t(key, fallback);
+    }
+    return fallback !== undefined ? fallback : key;
+  }
+
   /* ==========================================================================
      LOGIN MODAL
      ========================================================================== */
@@ -156,21 +163,21 @@
     overlay.innerHTML =
       '<div class="admin-modal-card login-card">' +
       '  <div class="admin-modal-header">' +
-      '    <div style="display:flex; align-items:center; gap:8px;">' + adminSvg('lock', 20) + ' <h2 style="margin:0;">Admin Authentication</h2></div>' +
+      '    <div style="display:flex; align-items:center; gap:8px;">' + adminSvg('lock', 20) + ' <h2 style="margin:0;">' + escapeHtml(t('admin.login.modalTitle', 'Admin Authentication')) + '</h2></div>' +
       '    <button type="button" class="admin-close-btn" id="closeLoginModal" aria-label="Close">✕</button>' +
       '  </div>' +
       '  <form id="adminLoginForm" class="form admin-form">' +
       '    <label class="field">' +
-      '      <span class="field-label">Username</span>' +
+      '      <span class="field-label">' + escapeHtml(t('admin.login.username', 'Username')) + '</span>' +
       '      <input type="text" id="adminUser" autocomplete="username" required value="admin">' +
       '    </label>' +
       '    <label class="field">' +
-      '      <span class="field-label">Password</span>' +
+      '      <span class="field-label">' + escapeHtml(t('admin.login.password', 'Password')) + '</span>' +
       '      <input type="password" id="adminPass" autocomplete="current-password" required placeholder="Enter admin password">' +
       '    </label>' +
       '    <div class="field-err" id="loginErr" style="display:none;"></div>' +
       '    <div class="form-footer" style="margin-top:16px;">' +
-      '      <button type="submit" class="btn btn-primary" style="width:100%;">Sign In to Admin Hub</button>' +
+      '      <button type="submit" class="btn btn-primary" style="width:100%;">' + escapeHtml(t('admin.login.submitBtn', 'Sign In to Admin Hub')) + '</button>' +
       '    </div>' +
       '  </form>' +
       '</div>';
@@ -194,7 +201,7 @@
         window.location.hash = '#/admin';
         renderStandalone();
       } else {
-        errEl.textContent = 'Invalid username or password.';
+        errEl.textContent = t('admin.login.invalidCreds', 'Invalid username or password.');
         errEl.style.display = 'block';
       }
     });
@@ -232,11 +239,11 @@
         '  <div style="width:48px; height:48px; margin:0 auto 16px; border-radius:50%; background:var(--accent-tint); color:var(--accent); display:flex; align-items:center; justify-content:center;">' +
         '    ' + adminSvg('lock', 22) +
         '  </div>' +
-        '  <h2 style="font-size:1.25rem; font-weight:700; margin-bottom:8px; color:var(--text);">Admin Authentication Required</h2>' +
-        '  <p style="color:var(--text-muted); font-size:0.88rem; line-height:1.5; margin-bottom:24px;">Please authenticate with your administrator credentials to access the system administration portal.</p>' +
+        '  <h2 style="font-size:1.25rem; font-weight:700; margin-bottom:8px; color:var(--text);">' + escapeHtml(t('admin.login.requiredTitle', 'Admin Authentication Required')) + '</h2>' +
+        '  <p style="color:var(--text-muted); font-size:0.88rem; line-height:1.5; margin-bottom:24px;">' + escapeHtml(t('admin.login.requiredDesc', 'Please authenticate with your administrator credentials to access the system administration portal.')) + '</p>' +
         '  <div style="display:flex; flex-direction:column; gap:10px;">' +
-        '    <button type="button" class="btn btn-primary admin-h9" id="btnPromptLogin" style="width:100%; justify-content:center;">Sign In (Ctrl+Alt+L)</button>' +
-        '    <a href="#/gallery" class="btn btn-secondary admin-h9" style="width:100%; justify-content:center; text-decoration:none;">' + adminSvg('arrow-left', 14) + ' <span>Return to Gallery</span></a>' +
+        '    <button type="button" class="btn btn-primary admin-h9" id="btnPromptLogin" style="width:100%; justify-content:center;">' + escapeHtml(t('admin.login.signInBtn', 'Sign In (Ctrl+Alt+L)')) + '</button>' +
+        '    <a href="#/gallery" class="btn btn-secondary admin-h9" style="width:100%; justify-content:center; text-decoration:none;">' + adminSvg('arrow-left', 14) + ' <span>' + escapeHtml(t('admin.login.returnToGallery', 'Return to Gallery')) + '</span></a>' +
         '  </div>' +
         '</div>';
       var promptBtn = wrap.querySelector('#btnPromptLogin');
@@ -259,14 +266,14 @@
     }[curArea] || { flag: 'assets/flags/mm.svg', name: 'Myanmar (MM)', sub: 'MM Workspace' };
 
     var tabMeta = {
-      'systems': { group: 'Workspace', title: 'Systems' },
-      'team': { group: 'Workspace', title: 'Team Members' },
-      'categories': { group: 'Workspace', title: 'Categories' },
-      'tags': { group: 'Workspace', title: 'Tags' },
-      'gitlab': { group: 'Operations', title: 'Git Push & Deploy' },
-      'export': { group: 'Operations', title: 'Sync & Export JSON' },
-      'webhook': { group: 'Operations', title: 'Meta & Version' },
-      'meta': { group: 'Operations', title: 'Meta & Version' }
+      'systems': { group: t('admin.nav.workspace', 'WORKSPACE'), title: t('admin.nav.systems', 'Systems') },
+      'team': { group: t('admin.nav.workspace', 'WORKSPACE'), title: t('admin.nav.team', 'Team Members') },
+      'categories': { group: t('admin.nav.workspace', 'WORKSPACE'), title: t('admin.nav.categories', 'Categories') },
+      'tags': { group: t('admin.nav.workspace', 'WORKSPACE'), title: t('admin.nav.tags', 'Tags') },
+      'gitlab': { group: t('admin.nav.operations', 'OPERATIONS'), title: t('admin.nav.gitlab', 'Git Push & Deploy') },
+      'export': { group: t('admin.nav.operations', 'OPERATIONS'), title: t('admin.nav.export', 'Sync & Export JSON') },
+      'webhook': { group: t('admin.nav.operations', 'OPERATIONS'), title: t('admin.nav.meta', 'Meta & Version') },
+      'meta': { group: t('admin.nav.operations', 'OPERATIONS'), title: t('admin.nav.meta', 'Meta & Version') }
     };
     var activeMeta = tabMeta[currentTab] || { group: 'Workspace', title: 'Systems' };
 
@@ -278,7 +285,7 @@
       '      <div class="admin-brand-wrap">' +
       '        <img src="assets/LOGO.png" alt="Logo" class="admin-sidebar-logo">' +
       '        <div class="admin-brand-text">' +
-      '          <span class="admin-brand-name">Pouchen Admin</span>' +
+      '          <span class="admin-brand-name">' + escapeHtml(t('admin.brand.title', 'Pouchen Admin')) + '</span>' +
       '          <span class="admin-brand-env" id="adminSidebarEnv">' + escapeHtml(areaInfo.sub) + '</span>' +
       '        </div>' +
       '      </div>' +
@@ -290,43 +297,43 @@
       '    <div class="admin-sidebar-nav">' +
       '      <!-- Workspace Group -->' +
       '      <div class="admin-nav-section">' +
-      '        <div class="admin-nav-heading">WORKSPACE</div>' +
+      '        <div class="admin-nav-heading">' + escapeHtml(t('admin.nav.workspace', 'WORKSPACE')) + '</div>' +
       '        <button type="button" class="admin-nav-item ' + (currentTab === 'systems' ? 'active' : '') + '" data-tab="systems">' +
       '          <span class="admin-nav-icon">' + adminSvg('box', 16) + '</span>' +
-      '          <span class="admin-nav-label">Systems</span>' +
+      '          <span class="admin-nav-label">' + escapeHtml(t('admin.nav.systems', 'Systems')) + '</span>' +
       '          <span class="admin-nav-badge" id="badgeCountSystems">' + sysCount + '</span>' +
       '        </button>' +
       '        <button type="button" class="admin-nav-item ' + (currentTab === 'team' ? 'active' : '') + '" data-tab="team">' +
       '          <span class="admin-nav-icon">' + adminSvg('users', 16) + '</span>' +
-      '          <span class="admin-nav-label">Team Members</span>' +
+      '          <span class="admin-nav-label">' + escapeHtml(t('admin.nav.team', 'Team Members')) + '</span>' +
       '          <span class="admin-nav-badge" id="badgeCountTeam">' + teamCount + '</span>' +
       '        </button>' +
       '        <button type="button" class="admin-nav-item ' + (currentTab === 'categories' ? 'active' : '') + '" data-tab="categories">' +
       '          <span class="admin-nav-icon">' + adminSvg('folder', 16) + '</span>' +
-      '          <span class="admin-nav-label">Categories</span>' +
+      '          <span class="admin-nav-label">' + escapeHtml(t('admin.nav.categories', 'Categories')) + '</span>' +
       '          <span class="admin-nav-badge" id="badgeCountCategories">' + catCount + '</span>' +
       '        </button>' +
       '        <button type="button" class="admin-nav-item ' + (currentTab === 'tags' ? 'active' : '') + '" data-tab="tags">' +
       '          <span class="admin-nav-icon">' + adminSvg('tag', 16) + '</span>' +
-      '          <span class="admin-nav-label">Tags</span>' +
+      '          <span class="admin-nav-label">' + escapeHtml(t('admin.nav.tags', 'Tags')) + '</span>' +
       '          <span class="admin-nav-badge" id="badgeCountTags">' + tagCount + '</span>' +
       '        </button>' +
       '      </div>' +
       '' +
       '      <!-- Operations Group -->' +
       '      <div class="admin-nav-section">' +
-      '        <div class="admin-nav-heading">OPERATIONS</div>' +
+      '        <div class="admin-nav-heading">' + escapeHtml(t('admin.nav.operations', 'OPERATIONS')) + '</div>' +
       '        <button type="button" class="admin-nav-item ' + (currentTab === 'gitlab' ? 'active' : '') + '" data-tab="gitlab">' +
       '          <span class="admin-nav-icon">' + adminSvg('rocket', 16) + '</span>' +
-      '          <span class="admin-nav-label">Git Push &amp; Deploy</span>' +
+      '          <span class="admin-nav-label">' + escapeHtml(t('admin.nav.gitlab', 'Git Push & Deploy')) + '</span>' +
       '        </button>' +
       '        <button type="button" class="admin-nav-item ' + (currentTab === 'export' ? 'active' : '') + '" data-tab="export">' +
       '          <span class="admin-nav-icon">' + adminSvg('download', 16) + '</span>' +
-      '          <span class="admin-nav-label">Sync &amp; Export JSON</span>' +
+      '          <span class="admin-nav-label">' + escapeHtml(t('admin.nav.export', 'Sync & Export JSON')) + '</span>' +
       '        </button>' +
       '        <button type="button" class="admin-nav-item ' + (currentTab === 'webhook' || currentTab === 'meta' ? 'active' : '') + '" data-tab="webhook">' +
       '          <span class="admin-nav-icon">' + adminSvg('settings', 16) + '</span>' +
-      '          <span class="admin-nav-label">Meta &amp; Version</span>' +
+      '          <span class="admin-nav-label">' + escapeHtml(t('admin.nav.meta', 'Meta & Version')) + '</span>' +
       '        </button>' +
       '      </div>' +
       '    </div>' +
@@ -335,11 +342,11 @@
       '    <div class="admin-sidebar-footer">' +
       '      <a href="#/gallery" class="admin-sidebar-foot-btn" id="adminBackGalleryBtn" title="Back to Gallery">' +
       '        <span class="admin-nav-icon">' + adminSvg('arrow-left', 16) + '</span>' +
-      '        <span class="admin-nav-label">Back to Gallery</span>' +
+      '        <span class="admin-nav-label">' + escapeHtml(t('admin.nav.backToGallery', 'Back to Gallery')) + '</span>' +
       '      </a>' +
       '      <button type="button" class="admin-sidebar-foot-btn" id="standaloneLogoutBtn" title="Logout">' +
       '        <span class="admin-nav-icon">' + adminSvg('log-out', 16) + '</span>' +
-      '        <span class="admin-nav-label">Logout</span>' +
+      '        <span class="admin-nav-label">' + escapeHtml(t('admin.nav.logout', 'Logout')) + '</span>' +
       '      </button>' +
       '    </div>' +
       '  </aside>' +
@@ -383,26 +390,26 @@
       '        <!-- Subtle Live Session Status Pill -->' +
       '        <div class="admin-status-pill" title="Live Admin Session">' +
       '          <span class="admin-status-dot"></span>' +
-      '          <span>Live Session</span>' +
+      '          <span>' + escapeHtml(t('admin.topbar.liveSession', 'Live Session')) + '</span>' +
       '        </div>' +
       '' +
       '        <!-- Data / Excel ▾ Dropdown -->' +
       '        <div class="admin-dropdown-wrap" id="adminDataDropdownWrap">' +
       '          <button type="button" class="btn btn-secondary admin-h9" id="adminDataMenuBtn" aria-expanded="false">' +
       '            ' + adminSvg('file-spreadsheet', 15) + ' ' +
-      '            <span>Data / Excel</span>' +
+      '            <span>' + escapeHtml(t('admin.topbar.dataExcel', 'Data / Excel')) + '</span>' +
       '            <span style="opacity:0.6;">' + adminSvg('chevron-down', 12) + '</span>' +
       '          </button>' +
       '          <div class="admin-dropdown-menu" id="adminDataMenu" hidden>' +
       '            <button type="button" class="admin-dropdown-item" id="btnAdminExportExcel">' +
-      '              ' + adminSvg('download', 14) + ' <span>Export Excel (.xlsx)</span>' +
+      '              ' + adminSvg('download', 14) + ' <span>' + escapeHtml(t('admin.topbar.exportExcel', 'Export Excel (.xlsx)')) + '</span>' +
       '            </button>' +
       '            <button type="button" class="admin-dropdown-item" id="btnAdminImportExcel">' +
-      '              ' + adminSvg('upload', 14) + ' <span>Import Excel (.xlsx)</span>' +
+      '              ' + adminSvg('upload', 14) + ' <span>' + escapeHtml(t('admin.topbar.importExcel', 'Import Excel (.xlsx)')) + '</span>' +
       '            </button>' +
       '            <div class="admin-dropdown-divider"></div>' +
       '            <button type="button" class="admin-dropdown-item" id="btnAdminDownloadJson">' +
-      '              ' + adminSvg('box', 14) + ' <span>Download JSON Files</span>' +
+      '              ' + adminSvg('box', 14) + ' <span>' + escapeHtml(t('admin.topbar.downloadJson', 'Download JSON Files')) + '</span>' +
       '            </button>' +
       '          </div>' +
       '          <input type="file" id="adminExcelFileInput" accept=".xlsx" style="display:none;">' +
@@ -411,7 +418,7 @@
       '        <!-- Push & Sync to GitLab (Primary CTA) -->' +
       '        <button type="button" class="btn btn-primary btn-gitlab-cta admin-h9" id="btnQuickGitSync" title="Push changes to GitLab Pages">' +
       '          ' + adminSvg('zap', 14) + ' ' +
-      '          <span>Push &amp; Sync to GitLab</span>' +
+      '          <span>' + escapeHtml(t('admin.topbar.pushGitLab', 'Push & Sync to GitLab')) + '</span>' +
       '        </button>' +
       '' +
       '        <!-- Language Controls -->' +
@@ -654,16 +661,16 @@
       '    <div class="admin-toolbar-left">' +
       '      <div class="admin-search-wrap">' +
       '        <span class="admin-search-icon">' + adminSvg('search', 14) + '</span>' +
-      '        <input type="search" id="adminSysFilter" class="admin-search-field" placeholder="Search systems by name, URL, ID, or tag…">' +
+      '        <input type="search" id="adminSysFilter" class="admin-search-field" placeholder="' + escapeHtml(t('admin.systems.searchPlaceholder', 'Search systems by name, URL, ID, or tag…')) + '">' +
       '      </div>' +
       '      <span class="admin-record-count" id="adminSysCount">' + systems.length + ' systems</span>' +
       '    </div>' +
       '    <div class="admin-toolbar-right">' +
       '      <button type="button" class="btn btn-primary admin-h9" id="btnAddNewSystem">' +
-      '        ' + adminSvg('plus', 14) + ' <span>Add System</span>' +
+      '        ' + adminSvg('plus', 14) + ' <span>' + escapeHtml(t('admin.systems.addBtn', 'Add System')) + '</span>' +
       '      </button>' +
       '      <button type="button" class="btn btn-outline-danger admin-h9" id="btnDeleteAllSystems" title="Delete All Systems">' +
-      '        ' + adminSvg('trash', 14) + ' <span>Delete All</span>' +
+      '        ' + adminSvg('trash', 14) + ' <span>' + escapeHtml(t('admin.systems.deleteAllBtn', 'Delete All')) + '</span>' +
       '      </button>' +
       '    </div>' +
       '  </div>' +
@@ -1013,13 +1020,13 @@
       '    <div class="admin-toolbar-left">' +
       '      <div class="admin-search-wrap">' +
       '        <span class="admin-search-icon">' + adminSvg('search', 14) + '</span>' +
-      '        <input type="search" id="adminTeamFilter" class="admin-search-field" placeholder="Search members by name, plant, or ID…">' +
+      '        <input type="search" id="adminTeamFilter" class="admin-search-field" placeholder="' + escapeHtml(t('admin.team.searchPlaceholder', 'Search members by name, plant, or ID…')) + '">' +
       '      </div>' +
       '      <span class="admin-record-count" id="adminTeamCount">' + team.length + ' members</span>' +
       '    </div>' +
       '    <div class="admin-toolbar-right">' +
       '      <button type="button" class="btn btn-primary admin-h9" id="btnAddNewMember">' +
-      '        ' + adminSvg('plus', 14) + ' <span>Add Team Member</span>' +
+      '        ' + adminSvg('plus', 14) + ' <span>' + escapeHtml(t('admin.team.addBtn', 'Add Team Member')) + '</span>' +
       '      </button>' +
       '    </div>' +
       '  </div>' +
@@ -1335,16 +1342,16 @@
       '    <div class="admin-toolbar-left">' +
       '      <div class="admin-search-wrap">' +
       '        <span class="admin-search-icon">' + adminSvg('search', 14) + '</span>' +
-      '        <input type="search" id="adminCatFilter" class="admin-search-field" placeholder="Search categories…">' +
+      '        <input type="search" id="adminCatFilter" class="admin-search-field" placeholder="' + escapeHtml(t('admin.categories.searchPlaceholder', 'Search categories…')) + '">' +
       '      </div>' +
       '      <span class="admin-record-count" id="adminCatCount">' + categories.length + ' categories</span>' +
       '    </div>' +
       '    <div class="admin-toolbar-right">' +
       '      <button type="button" class="btn btn-primary admin-h9" id="btnAddCat">' +
-      '        ' + adminSvg('plus', 14) + ' <span>Add Category</span>' +
+      '        ' + adminSvg('plus', 14) + ' <span>' + escapeHtml(t('admin.categories.addBtn', 'Add Category')) + '</span>' +
       '      </button>' +
       '      <button type="button" class="btn btn-outline-danger admin-h9" id="btnDeleteAllCats" title="Delete All Categories">' +
-      '        ' + adminSvg('trash', 14) + ' <span>Delete All</span>' +
+      '        ' + adminSvg('trash', 14) + ' <span>' + escapeHtml(t('admin.systems.deleteAllBtn', 'Delete All')) + '</span>' +
       '      </button>' +
       '    </div>' +
       '  </div>' +
@@ -1360,7 +1367,7 @@
         '  <td><strong>' + escapeHtml(labelEn) + '</strong> <span class="admin-text-sub">(' + escapeHtml(c.key || '') + ')</span></td>' +
         '  <td class="col-actions">' +
         (c.id === 'all'
-          ? '<span class="admin-lock-badge">' + adminSvg('lock', 12) + ' <span>System Default</span></span>'
+          ? '<span class="admin-lock-badge">' + adminSvg('lock', 12) + ' <span>' + escapeHtml(t('admin.categories.systemDefault', 'System Default')) + '</span></span>'
           : '<button type="button" class="admin-action-btn btn-edit-cat" data-id="' + c.id + '" title="Edit category">' + adminSvg('edit', 14) + '</button>' +
             '<button type="button" class="admin-action-btn admin-action-danger btn-del-cat" data-id="' + c.id + '" title="Delete category">' + adminSvg('trash', 14) + '</button>') +
         '  </td>' +
@@ -1449,16 +1456,16 @@
       '    <div class="admin-toolbar-left">' +
       '      <div class="admin-search-wrap">' +
       '        <span class="admin-search-icon">' + adminSvg('search', 14) + '</span>' +
-      '        <input type="search" id="adminTagFilter" class="admin-search-field" placeholder="Search tags…">' +
+      '        <input type="search" id="adminTagFilter" class="admin-search-field" placeholder="' + escapeHtml(t('admin.tags.searchPlaceholder', 'Search tags…')) + '">' +
       '      </div>' +
       '      <span class="admin-record-count" id="adminTagCount">' + tags.length + ' tags</span>' +
       '    </div>' +
       '    <div class="admin-toolbar-right">' +
       '      <button type="button" class="btn btn-primary admin-h9" id="btnAddTag">' +
-      '        ' + adminSvg('plus', 14) + ' <span>Add Tag</span>' +
+      '        ' + adminSvg('plus', 14) + ' <span>' + escapeHtml(t('admin.tags.addBtn', 'Add Tag')) + '</span>' +
       '      </button>' +
       '      <button type="button" class="btn btn-outline-danger admin-h9" id="btnDeleteAllTags" title="Delete All Tags">' +
-      '        ' + adminSvg('trash', 14) + ' <span>Delete All</span>' +
+      '        ' + adminSvg('trash', 14) + ' <span>' + escapeHtml(t('admin.systems.deleteAllBtn', 'Delete All')) + '</span>' +
       '      </button>' +
       '    </div>' +
       '  </div>' +
@@ -2171,6 +2178,12 @@
   /* ==========================================================================
      GLOBAL SHORTCUT LISTENER & INITIALIZATION
      ========================================================================== */
+
+  window.addEventListener('pouchen:localechange', function () {
+    if (window.location.hash === '#/admin' || window.location.hash.indexOf('#/admin') === 0) {
+      renderStandalone();
+    }
+  });
 
   function init() {
     window.addEventListener('keydown', function (e) {
