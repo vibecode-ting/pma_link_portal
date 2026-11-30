@@ -27,6 +27,8 @@
   <!-- ============ HEADER ============ -->
   <header class="site-header" id="siteHeader">
     <div class="header-inner">
+
+      <!-- LEFT: Brand -->
       <div class="brand-wrap">
         <a class="brand" href="#/gallery" aria-label="Pouchen Myanmar Adidas — Internal System Gallery">
           <img src="assets/LOGO.png" alt="Pouchen Myanmar Adidas" class="header-logo">
@@ -35,24 +37,27 @@
             <small id="headerAreaSub">Pouchen Myanmar Adidas · MM-IT PCB Team</small>
           </span>
         </a>
-        <div class="header-version-block">
-          <span id="headerVersion" class="version-badge" title="Admin Portal (Ctrl+Alt+L)">v1.0.2</span>
-          <button type="button" id="headerDetectedIp" class="header-ip-badge" title="Client Machine IPv4 &amp; Region (Click to configure)">
-            <span class="ip-dot"></span>
-            <span id="headerIpText">172.23.86.119</span>
-            <span id="headerIpRegion" class="ip-region-tag">MM</span>
-          </button>
-        </div>
+        <span id="headerVersion" class="version-badge" title="Admin Portal (Ctrl+Alt+L)">v1.0.2</span>
       </div>
 
-      <!-- Center Nav Group: Area Workspace Switcher (1st) + Menu Panel (Behind it) -->
+      <!-- CENTER: Area Switcher + Nav -->
       <div class="header-nav-group">
-        <!-- Area Switcher Dropdown (1st Position) -->
+        <!-- Area Workspace Switcher -->
         <div class="area-switch-wrap" id="headerAreaSwitchWrap">
-          <button type="button" class="area-switch-btn" id="headerAreaBtn" aria-expanded="false" aria-haspopup="true" title="Select Area Workspace">
-            <span class="area-icon" aria-hidden="true">🌐</span>
+          <button type="button" class="area-switch-btn" id="headerAreaBtn"
+                  aria-expanded="false" aria-haspopup="true" title="Select Area Workspace">
+            <!-- Lucide: Globe icon -->
+            <svg class="area-globe-icon" viewBox="0 0 24 24" width="14" height="14" fill="none"
+                 stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                 aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/>
+              <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+            </svg>
             <span class="area-code" id="currentAreaLabel">MM</span>
-            <svg class="area-caret" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
+            <svg class="area-caret" viewBox="0 0 24 24" width="11" height="11" fill="none"
+                 stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
           </button>
           <div class="area-menu" id="headerAreaMenu" hidden>
             <div class="area-menu-header" data-i18n="area.selectTitle">Select Area Workspace</div>
@@ -80,7 +85,7 @@
           </div>
         </div>
 
-        <!-- Menu Panel (Behind Area Switcher) -->
+        <!-- Primary Nav -->
         <nav class="main-nav" aria-label="Primary">
           <a href="#/gallery" class="nav-link" data-nav="gallery" data-i18n="nav.gallery">Gallery</a>
           <a href="#/team" class="nav-link" data-nav="team" data-i18n="nav.team">IT Team</a>
@@ -89,40 +94,58 @@
         </nav>
       </div>
 
+      <!-- RIGHT: Tools -->
       <div class="header-tools">
-        <!-- 1. Search systems (Icon Trigger + Floating Popover) -->
+
+        <!-- Search icon trigger + floating popover -->
         <div class="header-search-wrap" id="headerSearchWrap">
-          <button type="button" class="header-search-btn" id="headerSearchToggleBtn" aria-label="Search systems" aria-expanded="false" title="Search systems (Type anywhere or click)">
-            <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none"
-                 stroke="currentColor" stroke-width="2" stroke-linecap="round">
-              <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+          <button type="button" class="icon-btn header-search-btn" id="headerSearchToggleBtn"
+                  aria-label="Search systems" aria-expanded="false"
+                  title="Search systems (or just start typing)">
+            <!-- Lucide: Search -->
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
             </svg>
             <span class="search-badge-dot" id="searchBadgeDot" hidden></span>
           </button>
           <div class="search-popover" id="searchPopover" hidden>
             <div class="search-popover-box">
-              <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none"
-                   stroke="currentColor" stroke-width="2" stroke-linecap="round">
-                <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+              <svg class="search-popover-icon" viewBox="0 0 24 24" width="15" height="15"
+                   fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                   stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
               </svg>
               <input type="search" id="searchInput" class="search-input" autocomplete="off"
                      data-i18n-attr="placeholder:search.placeholder" placeholder="Search systems…"
                      aria-label="Search systems" aria-describedby="searchHint">
-              <button type="button" id="searchClear" class="search-clear" hidden aria-label="Clear search">✕</button>
+              <button type="button" id="searchClear" class="search-clear" hidden aria-label="Clear search">
+                <!-- Lucide: X -->
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor"
+                     stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+                  <path d="M18 6 6 18M6 6l12 12"/>
+                </svg>
+              </button>
               <kbd class="search-kbd-hint">Esc</kbd>
             </div>
             <span id="searchHint" class="visually-hidden" data-i18n="search.hint">Search by name, description or tag</span>
           </div>
         </div>
 
-        <!-- 2. Export bookmark button -->
-        <a href="#/bookmarks" class="header-bookmarks-btn" id="headerBookmarksBtn" title="Export to Browser Bookmarks" aria-label="Export to Browser Bookmarks">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+        <!-- Bookmarks export -->
+        <a href="#/bookmarks" class="icon-btn header-bookmarks-btn" id="headerBookmarksBtn"
+           title="Export to Browser Bookmarks" aria-label="Export to Browser Bookmarks">
+          <!-- Lucide: Bookmark -->
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>
           </svg>
         </a>
 
-        <!-- 3. Language switch -->
+        <!-- Thin divider -->
+        <span class="header-divider" aria-hidden="true"></span>
+
+        <!-- Language flags -->
         <div class="lang-switch" role="group" aria-label="Language">
           <button type="button" class="lang-btn" data-lang="my" lang="my" title="မြန်မာ (Burmese)">
             <img src="assets/flags/mm.svg" alt="MM" class="lang-flag-img">
@@ -138,29 +161,50 @@
           </button>
         </div>
 
-        <!-- 4. Themes -->
+        <!-- Thin divider -->
+        <span class="header-divider" aria-hidden="true"></span>
+
+        <!-- Theme toggle -->
         <button type="button" id="themeToggle" class="icon-btn" data-i18n-attr="aria-label:theme.toggle"
                 aria-label="Toggle dark mode">
-          <svg class="icon-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
-               stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <!-- Lucide: Sun -->
+          <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none"
+               stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+               aria-hidden="true">
             <circle cx="12" cy="12" r="4"/>
-            <path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4m11.4-11.4 1.4-1.4"/>
+            <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/>
           </svg>
-          <svg class="icon-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
-               stroke-width="2" stroke-linecap="round" aria-hidden="true">
-            <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>
+          <!-- Lucide: Moon -->
+          <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none"
+               stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+               aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/>
           </svg>
         </button>
 
-        <button type="button" id="navToggle" class="icon-btn nav-toggle" aria-expanded="false"
-                aria-controls="mobileNav" data-i18n-attr="aria-label:nav.menu" aria-label="Menu">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
-               stroke-width="2" stroke-linecap="round" aria-hidden="true">
-            <path d="M4 7h16M4 12h16M4 17h16"/>
+        <!-- IP badge (compact) -->
+        <button type="button" id="headerDetectedIp" class="header-ip-badge"
+                title="Client Machine IPv4 & Region (Click to configure)">
+          <span class="ip-dot"></span>
+          <span id="headerIpText">172.23.86.119</span>
+          <span id="headerIpRegion" class="ip-region-tag">MM</span>
+        </button>
+
+        <!-- Mobile hamburger (shown only on small screens) -->
+        <button type="button" id="navToggle" class="icon-btn nav-toggle"
+                aria-expanded="false" aria-controls="mobileNav"
+                data-i18n-attr="aria-label:nav.menu" aria-label="Menu">
+          <!-- Lucide: Menu -->
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/>
+            <line x1="4" x2="20" y1="18" y2="18"/>
           </svg>
         </button>
       </div>
     </div>
+
+    <!-- Mobile nav dropdown -->
     <div class="mobile-nav" id="mobileNav" hidden>
       <div class="mobile-area-bar">
         <span class="mobile-area-title" data-i18n="area.workspace">Workspace:</span>
