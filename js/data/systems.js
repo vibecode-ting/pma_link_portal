@@ -134,43 +134,125 @@
     }
   }
 
+  function getIpRegion(ip) {
+    if (!ip) return null;
+    var s = String(ip).trim();
+    if (s.indexOf('172.23.') === 0) return { code: 'MM', name: 'Myanmar (MM)' };
+    if (s.indexOf('172.17.') === 0) return { code: 'TW', name: 'Taiwan (TW)' };
+    if (s.indexOf('172.22.') === 0) return { code: 'VN', name: 'Vietnam (VN)' };
+    if (s.indexOf('10.') === 0 || s.indexOf('192.168.') === 0 || s.indexOf('172.') === 0) {
+      return { code: 'LAN', name: 'Intranet' };
+    }
+    return { code: 'EXT', name: 'External' };
+  }
+
+  function setClientIp(ip) {
+    if (!ip) return;
+    var clean = String(ip).trim();
+    window.POUCHEN_DETECTED_IP = clean;
+    try {
+      localStorage.setItem('pouchen_client_ip', clean);
+    } catch (e) {}
+    try {
+      window.dispatchEvent(new CustomEvent('pouchen:ipdetected', { detail: { ip: clean, region: getIpRegion(clean) } }));
+    } catch (e) {}
+  }
+
   function detectLocalIp() {
     return new Promise(function (resolve) {
-      var resolved = false;
-      function done(ip) {
-        if (!resolved) {
-          resolved = true;
-          resolve(ip);
+      // 1. Check user-saved client IP from localStorage
+      try {
+        var savedIp = localStorage.getItem('pouchen_client_ip');
+        if (savedIp && savedIp.trim()) {
+          return resolve(savedIp.trim());
         }
+      } catch (e) {}
+
+      // 2. Check window.location.hostname
+      try {
+        var host = window.location.hostname || '';
+        if (/^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$/.test(host)) {
+          if (host !== '127.0.0.1' && host !== '0.0.0.0') {
+            return resolve(host);
+          }
+        }
+      } catch (e) {}
+
+      // 3. WebRTC ICE Gathering
+      var resolved = false;
+      var gatheredIps = [];
+
+      function finish() {
+        if (resolved) return;
+        resolved = true;
+        try { pc.close(); } catch (e) {}
+
+        // Prioritize Pouchen factory subnets: MM (172.23), TW (172.17), VN (172.22)
+        var matchPouchen = gatheredIps.find(function (ip) {
+          return ip.indexOf('172.23.') === 0 || ip.indexOf('172.17.') === 0 || ip.indexOf('172.22.') === 0;
+        });
+        if (matchPouchen) return resolve(matchPouchen);
+
+        // Next prioritize other LAN IPs (172.x, 10.x, 192.168.x)
+        var matchLan = gatheredIps.find(function (ip) {
+          return ip.indexOf('172.') === 0 || ip.indexOf('10.') === 0 || ip.indexOf('192.168.') === 0;
+        });
+        if (matchLan) return resolve(matchLan);
+
+        if (gatheredIps.length > 0) return resolve(gatheredIps[0]);
+
+        // Default to active region subnet hint if mDNS hides it
+        var defaultSubnet = '172.23.x.x';
+        if (currentArea === 'TW') defaultSubnet = '172.17.x.x';
+        else if (currentArea === 'VN') defaultSubnet = '172.22.x.x';
+        resolve(defaultSubnet);
       }
+
       try {
         var RTCPC = window.RTCPeerConnection || window.webkitRTCPeerConnection || window.mozRTCPeerConnection;
-        if (!RTCPC) return done(null);
-        var pc = new RTCPC({ iceServers: [] });
-        pc.createDataChannel('detect');
+        if (!RTCPC) return finish();
+
+        var pc = new RTCPC({
+          iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun1.l.google.com:19302' }
+          ]
+        });
+
+        pc.createDataChannel('detect', { reliable: false });
         pc.createOffer().then(function (offer) {
           return pc.setLocalDescription(offer);
         }).catch(function () {
-          done(null);
+          finish();
         });
+
         pc.onicecandidate = function (ice) {
-          if (!ice || !ice.candidate || !ice.candidate.candidate) return;
+          if (!ice || !ice.candidate || !ice.candidate.candidate) {
+            finish();
+            return;
+          }
           var cand = ice.candidate.candidate;
-          var match = cand.match(/([0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3})/);
-          if (match && match[1]) {
-            var ip = match[1];
-            if (ip !== '127.0.0.1' && ip.indexOf('0.') !== 0) {
-              try { pc.close(); } catch (e) {}
-              return done(ip);
+          // Extract any IPv4 addresses in candidate string
+          var regex = /([0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3})/g;
+          var m;
+          while ((m = regex.exec(cand)) !== null) {
+            var foundIp = m[1];
+            if (foundIp !== '127.0.0.1' && foundIp !== '0.0.0.0' && foundIp.indexOf('0.') !== 0) {
+              if (gatheredIps.indexOf(foundIp) === -1) {
+                gatheredIps.push(foundIp);
+                // If it's a Pouchen regional subnet, we can finish early!
+                if (foundIp.indexOf('172.23.') === 0 || foundIp.indexOf('172.17.') === 0 || foundIp.indexOf('172.22.') === 0) {
+                  finish();
+                  return;
+                }
+              }
             }
           }
         };
-        setTimeout(function () {
-          try { pc.close(); } catch (e) {}
-          done(null);
-        }, 800);
+
+        setTimeout(finish, 2000);
       } catch (e) {
-        done(null);
+        finish();
       }
     });
   }
@@ -316,17 +398,22 @@
             catalogData = savedData;
             window.POUCHEN_DATA_LOADED = true;
             syncGlobals();
+            fetchAllRegionMembers();
             return catalogData;
           })
           .catch(function () {
             catalogData = savedData;
             window.POUCHEN_DATA_LOADED = true;
             syncGlobals();
+            fetchAllRegionMembers();
             return catalogData;
           });
       }
 
-      return fetchAllFromServer(currentArea);
+      return fetchAllFromServer(currentArea).then(function (res) {
+        fetchAllRegionMembers();
+        return res;
+      });
     });
   }
 
@@ -637,7 +724,12 @@
     return JSON.stringify(out, null, 2);
   }
 
+  var allRegionMembersCache = [];
+
   function getAllRegionMembers() {
+    if (allRegionMembersCache && allRegionMembersCache.length > 0) {
+      return allRegionMembersCache.slice();
+    }
     var areaKeys = Object.keys(AREAS);
     var allMembers = [];
     var seenIds = {};
@@ -693,11 +785,12 @@
           if (m && m.id) map[m.id] = m;
         });
       });
-      // Merge with in-memory team
+      // Merge with current in-memory team
       (catalogData.team || []).forEach(function (m) {
         if (m && m.id) map[m.id] = Object.assign({}, m, { area: currentArea });
       });
-      return Object.values(map);
+      allRegionMembersCache = Object.values(map);
+      return allRegionMembersCache;
     });
   }
 
@@ -709,6 +802,9 @@
     getAreaFilePaths: getAreaFilePaths,
     getAllRegionMembers: getAllRegionMembers,
     fetchAllRegionMembers: fetchAllRegionMembers,
+    getIpRegion: getIpRegion,
+    setClientIp: setClientIp,
+    detectLocalIp: detectLocalIp,
     reloadFromServer: reloadFromServer,
     markPushed: markPushed,
     persistData: persistData,

@@ -35,12 +35,14 @@
             <small id="headerAreaSub">Pouchen Myanmar Adidas · MM-IT PCB Team</small>
           </span>
         </a>
-        <span id="headerVersion" class="version-badge" title="Admin Portal (Ctrl+Alt+L)">v1.0.2</span>
-        <span id="headerDetectedIp" class="header-ip-badge" title="Detected Client IPv4" style="display: none;">
-          <span class="ip-dot"></span>
-          <span class="ip-label" data-i18n="header.detectedIp">IP:</span>
-          <span id="headerIpText">--</span>
-        </span>
+        <div class="header-version-block">
+          <span id="headerVersion" class="version-badge" title="Admin Portal (Ctrl+Alt+L)">v1.0.2</span>
+          <button type="button" id="headerDetectedIp" class="header-ip-badge" title="Client Machine IPv4 &amp; Region (Click to configure)">
+            <span class="ip-dot"></span>
+            <span id="headerIpText">172.23.x.x</span>
+            <span id="headerIpRegion" class="ip-region-tag">MM</span>
+          </button>
+        </div>
       </div>
 
       <!-- Center Nav Group: Area Workspace Switcher (1st) + Menu Panel (Behind it) -->
@@ -738,6 +740,33 @@
         </div>
         <p id="reqStatus" class="req-status" hidden></p>
       </form>
+    </div>
+  </div>
+
+  <!-- ============ CLIENT IP CONFIG MODAL ============ -->
+  <div id="clientIpModal" class="modal-backdrop" hidden aria-modal="true" role="dialog" aria-labelledby="clientIpModalTitle">
+    <div class="modal-box" style="max-width: 440px;">
+      <div class="modal-header">
+        <h2 id="clientIpModalTitle" style="font-size:1.1rem; display:flex; align-items:center; gap:8px;">🌐 Client Machine IPv4 Address</h2>
+        <button type="button" id="clientIpModalClose" class="modal-close" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:14px; padding:16px 0;">
+        <p style="font-size:0.88rem; color:var(--text-muted); margin:0;">
+          Client machine IP address (Ethernet cable or WLAN) for regional workspace auto-routing.
+        </p>
+        <div class="field">
+          <label for="clientIpInput" class="field-label" style="font-weight:600; font-size:0.85rem; margin-bottom:6px; display:block;">Client IPv4 Address</label>
+          <input type="text" id="clientIpInput" class="form-input" style="width:100%; font-family:var(--font-mono); font-size:0.95rem; padding:8px 12px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface-alt); color:var(--text);" placeholder="e.g. 172.23.86.119">
+          <span style="font-size:0.75rem; color:var(--text-muted); margin-top:4px; display:block;">Regional Subnets: Myanmar (172.23.x.x) · Taiwan (172.17.x.x) · Vietnam (172.22.x.x)</span>
+        </div>
+        <div id="clientIpRegionAlert" style="padding:8px 12px; border-radius:6px; font-size:0.82rem; background:rgba(16,185,129,0.1); color:#059669; border:1px solid rgba(16,185,129,0.25); display:flex; align-items:center; gap:6px;">
+          <span>🌐 Detected Region:</span> <strong id="clientIpRegionName">Myanmar (MM)</strong>
+        </div>
+      </div>
+      <div class="modal-footer" style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" id="clientIpResetBtn" class="btn btn-ghost">Auto Detect</button>
+        <button type="button" id="clientIpSaveBtn" class="btn btn-primary">Save IP</button>
+      </div>
     </div>
   </div>
 

@@ -2490,21 +2490,36 @@
 
     window.addEventListener('pouchen:areachange', function (e) {
       syncAreaUI(e.detail && e.detail.area);
+      syncDetectedIpUI();
     });
 
     syncAreaUI(window.POUCHEN_DATA_MANAGER ? window.POUCHEN_DATA_MANAGER.getCurrentArea() : 'MM');
 
     function syncDetectedIpUI(ip) {
       var clientIp = ip || window.POUCHEN_DETECTED_IP;
+      var curArea = (window.POUCHEN_DATA_MANAGER ? window.POUCHEN_DATA_MANAGER.getCurrentArea() : 'MM').toUpperCase();
+      if (!clientIp) {
+        if (curArea === 'TW') clientIp = '172.17.x.x';
+        else if (curArea === 'VN') clientIp = '172.22.x.x';
+        else clientIp = '172.23.x.x';
+      }
+
       var el = document.getElementById('headerDetectedIp');
       var txt = document.getElementById('headerIpText');
+      var regTag = document.getElementById('headerIpRegion');
       if (!el || !txt) return;
-      if (clientIp) {
-        txt.textContent = clientIp;
-        el.style.display = 'inline-flex';
-      } else {
-        el.style.display = 'none';
+
+      txt.textContent = clientIp;
+      el.style.display = 'inline-flex';
+
+      var reg = (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.getIpRegion)
+        ? window.POUCHEN_DATA_MANAGER.getIpRegion(clientIp)
+        : null;
+      var regCode = reg ? reg.code : curArea;
+      if (regTag) {
+        regTag.textContent = regCode;
       }
+      el.title = 'Client IP: ' + clientIp + ' (' + (reg ? reg.name : curArea) + ') — Click to view/set';
     }
 
     syncDetectedIpUI();
@@ -2513,6 +2528,84 @@
         syncDetectedIpUI(e.detail.ip);
       }
     });
+
+    // Client IP Config Modal
+    var clientIpBtn = document.getElementById('headerDetectedIp');
+    var clientIpModal = document.getElementById('clientIpModal');
+    var clientIpInput = document.getElementById('clientIpInput');
+    var clientIpClose = document.getElementById('clientIpModalClose');
+    var clientIpSave = document.getElementById('clientIpSaveBtn');
+    var clientIpReset = document.getElementById('clientIpResetBtn');
+    var clientIpRegionName = document.getElementById('clientIpRegionName');
+
+    function updateIpModalRegionAlert(val) {
+      if (!clientIpRegionName) return;
+      var r = (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.getIpRegion)
+        ? window.POUCHEN_DATA_MANAGER.getIpRegion(val)
+        : null;
+      if (r) {
+        clientIpRegionName.textContent = r.name;
+      } else {
+        clientIpRegionName.textContent = 'Auto / Unmatched Region';
+      }
+    }
+
+    if (clientIpBtn && clientIpModal) {
+      clientIpBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var curIp = window.POUCHEN_DETECTED_IP || (document.getElementById('headerIpText') ? document.getElementById('headerIpText').textContent : '');
+        if (clientIpInput) {
+          clientIpInput.value = curIp;
+          updateIpModalRegionAlert(curIp);
+        }
+        clientIpModal.hidden = false;
+        setTimeout(function () { if (clientIpInput) clientIpInput.focus(); }, 50);
+      });
+
+      if (clientIpInput) {
+        clientIpInput.addEventListener('input', function () {
+          updateIpModalRegionAlert(this.value.trim());
+        });
+      }
+
+      if (clientIpClose) {
+        clientIpClose.addEventListener('click', function () {
+          clientIpModal.hidden = true;
+        });
+      }
+
+      if (clientIpSave) {
+        clientIpSave.addEventListener('click', function () {
+          var val = clientIpInput ? clientIpInput.value.trim() : '';
+          if (val) {
+            if (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.setClientIp) {
+              window.POUCHEN_DATA_MANAGER.setClientIp(val);
+            }
+            syncDetectedIpUI(val);
+          }
+          clientIpModal.hidden = true;
+        });
+      }
+
+      if (clientIpReset) {
+        clientIpReset.addEventListener('click', function () {
+          try { localStorage.removeItem('pouchen_client_ip'); } catch (e) {}
+          if (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.detectLocalIp) {
+            window.POUCHEN_DATA_MANAGER.detectLocalIp().then(function (ip) {
+              if (clientIpInput) {
+                clientIpInput.value = ip || '';
+                updateIpModalRegionAlert(ip);
+              }
+              syncDetectedIpUI(ip);
+            });
+          }
+        });
+      }
+
+      clientIpModal.addEventListener('click', function (e) {
+        if (e.target === clientIpModal) clientIpModal.hidden = true;
+      });
+    }
   }
 
   function initStickyHeaderAndPwa() {

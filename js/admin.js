@@ -950,14 +950,7 @@
     var handledBySelect = formModal.querySelector('#sysHandledBy');
     var backupPicker = formModal.querySelector('#sysBackupByPicker');
 
-    function updateMemberPickers(isCross) {
-      var memberList = [];
-      if (isCross && window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.getAllRegionMembers) {
-        memberList = window.POUCHEN_DATA_MANAGER.getAllRegionMembers();
-      } else {
-        memberList = team.slice();
-      }
-
+    function renderMemberPickersUI(memberList, isCross) {
       var currentSelected = (handledBySelect ? handledBySelect.value : '') || currentHandler;
       var curBackups = [];
       formModal.querySelectorAll('input[name="sysBackupByChk"]:checked').forEach(function (c) {
@@ -966,24 +959,75 @@
       if (curBackups.length === 0) curBackups = currentBackupBy.slice();
 
       var optHtml = '<option value="">— Unassigned / General IT —</option>';
-      memberList.forEach(function (m) {
-        var prefix = m.area ? ('[' + m.area + '] ') : '';
-        var ext = m.extension || m.plant || '';
-        var label = prefix + m.name + (ext ? ' (' + ext + ')' : '');
-        var sel = currentSelected === m.id ? 'selected' : '';
-        optHtml += '<option value="' + m.id + '" ' + sel + '>' + escapeHtml(label) + '</option>';
-      });
-      if (handledBySelect) handledBySelect.innerHTML = optHtml;
-
       var chkHtml = '';
-      memberList.forEach(function (m) {
-        var prefix = m.area ? ('[' + m.area + '] ') : '';
-        var ext = m.extension || m.plant || '';
-        var label = prefix + m.name + (ext ? ' (' + ext + ')' : '');
-        var checked = curBackups.indexOf(m.id) !== -1 ? 'checked' : '';
-        chkHtml += '<label class="admin-chk-label"><input type="checkbox" name="sysBackupByChk" value="' + m.id + '" ' + checked + '> ' + escapeHtml(label) + '</label> ';
-      });
+
+      if (isCross) {
+        var regionGroups = {
+          'MM': { label: '🇲🇲 Myanmar (MM) IT Team', members: [] },
+          'TW': { label: '🇹🇼 Taiwan (TW) IT Team', members: [] },
+          'VN': { label: '🇻🇳 Vietnam (VN) IT Team', members: [] },
+          'OTHER': { label: '🌐 Other Region IT Team', members: [] }
+        };
+        memberList.forEach(function (m) {
+          var a = (m.area || 'MM').toUpperCase();
+          if (regionGroups[a]) regionGroups[a].members.push(m);
+          else regionGroups.OTHER.members.push(m);
+        });
+
+        // 1. HandledBy Optgroups
+        Object.keys(regionGroups).forEach(function (k) {
+          var grp = regionGroups[k];
+          if (grp.members.length > 0) {
+            optHtml += '<optgroup label="' + escapeHtml(grp.label) + '">';
+            grp.members.forEach(function (m) {
+              var ext = m.extension || m.plant || '';
+              var label = '[' + (m.area || k) + '] ' + m.name + (ext ? ' (' + ext + ')' : '');
+              var sel = currentSelected === m.id ? 'selected' : '';
+              optHtml += '<option value="' + m.id + '" ' + sel + '>' + escapeHtml(label) + '</option>';
+            });
+            optHtml += '</optgroup>';
+          }
+        });
+
+        // 2. BackupBy Grouped Checkboxes
+        Object.keys(regionGroups).forEach(function (k) {
+          var grp = regionGroups[k];
+          if (grp.members.length > 0) {
+            chkHtml += '<div style="width:100%; margin:8px 0 4px; font-weight:700; font-size:0.75rem; color:var(--accent); border-bottom:1px solid var(--border); padding-bottom:2px;">' + escapeHtml(grp.label) + '</div>';
+            grp.members.forEach(function (m) {
+              var ext = m.extension || m.plant || '';
+              var label = '[' + (m.area || k) + '] ' + m.name + (ext ? ' (' + ext + ')' : '');
+              var checked = curBackups.indexOf(m.id) !== -1 ? 'checked' : '';
+              chkHtml += '<label class="admin-chk-label"><input type="checkbox" name="sysBackupByChk" value="' + m.id + '" ' + checked + '> ' + escapeHtml(label) + '</label> ';
+            });
+          }
+        });
+      } else {
+        memberList.forEach(function (m) {
+          var ext = m.extension || m.plant || '';
+          var label = m.name + (ext ? ' (' + ext + ')' : '');
+          var sel = currentSelected === m.id ? 'selected' : '';
+          optHtml += '<option value="' + m.id + '" ' + sel + '>' + escapeHtml(label) + '</option>';
+
+          var checked = curBackups.indexOf(m.id) !== -1 ? 'checked' : '';
+          chkHtml += '<label class="admin-chk-label"><input type="checkbox" name="sysBackupByChk" value="' + m.id + '" ' + checked + '> ' + escapeHtml(label) + '</label> ';
+        });
+      }
+
+      if (handledBySelect) handledBySelect.innerHTML = optHtml;
       if (backupPicker) backupPicker.innerHTML = chkHtml;
+    }
+
+    function updateMemberPickers(isCross) {
+      if (isCross && window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.fetchAllRegionMembers) {
+        window.POUCHEN_DATA_MANAGER.fetchAllRegionMembers().then(function (allList) {
+          renderMemberPickersUI(allList, true);
+        }).catch(function () {
+          renderMemberPickersUI(window.POUCHEN_DATA_MANAGER.getAllRegionMembers(), true);
+        });
+      } else {
+        renderMemberPickersUI(team.slice(), false);
+      }
     }
 
     if (chkCrossRegion) {

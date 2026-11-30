@@ -1,6 +1,79 @@
 {
   "version": "1.0.2",
-  "updatedAt": "2026-11-30T13:39:14+06:30",
+  "updatedAt": "2026-11-30T07:43:20.890909+00:00",
   "organization": "Pouchen Vietnam · VN-IT Team",
-  "members": []
+  "members": [
+    {
+      "id": "nguyenminh",
+      "name": "Nguyen Van Minh",
+      "nickname": "Minh",
+      "role": {
+        "en": "VN Regional Systems & Operations Lead",
+        "my": "VN ဒေသတွင်း စနစ်များနှင့် စီမံခန့်ခွဲမှု ဦးဆောင်",
+        "zh-TW": "越南區系統與維運主管",
+        "vi": "Trưởng nhóm Vận hành & Hệ thống VN"
+      },
+      "plant": "Pouchen VN - IT",
+      "extension": "Ext: 3012",
+      "mobile": "+84 28 3750 0123",
+      "email": "minh.nguyen@pouchen.vn",
+      "teams": "minh.nguyen@pouchen.com",
+      "avatar": "assets/icons/meta_wh.png",
+      "color": "#16a34a",
+      "languages": [
+        "VI",
+        "EN"
+      ],
+      "mainSystems": [],
+      "backupSystems": []
+    },
+    {
+      "id": "trananh",
+      "name": "Tran Tuan Anh",
+      "nickname": "Anh",
+      "role": {
+        "en": "VN Production MES & Database Engineer",
+        "my": "VN ထုတ်လုပ်မှု MES နှင့် ဒေတာဘေ့စ် အင်ဂျင်နီယာ",
+        "zh-TW": "越南生產 MES 與資料庫工程師",
+        "vi": "Kỹ sư MES & Cơ sở dữ liệu Sản xuất"
+      },
+      "plant": "Pouchen VN - IT",
+      "extension": "Ext: 3055",
+      "mobile": "+84 28 3750 0155",
+      "email": "anh.tran@pouchen.vn",
+      "teams": "anh.tran@pouchen.com",
+      "avatar": "assets/icons/meta_wh.png",
+      "color": "#ea580c",
+      "languages": [
+        "VI",
+        "EN"
+      ],
+      "mainSystems": [],
+      "backupSystems": []
+    },
+    {
+      "id": "lehong",
+      "name": "Le Thi Hong",
+      "nickname": "Hong",
+      "role": {
+        "en": "VN Infrastructure & End-User Support Specialist",
+        "my": "VN ကွန်ရက် အခြေခံအဆောက်အအုံနှင့် အသုံးပြုသူ ပံ့ပိုးရေး အထူးပြု",
+        "zh-TW": "越南基礎設施與使用者支援工程師",
+        "vi": "Chuyên viên Hạ tầng & Hỗ trợ Người dùng"
+      },
+      "plant": "Pouchen VN - IT",
+      "extension": "Ext: 3080",
+      "mobile": "+84 28 3750 0180",
+      "email": "hong.le@pouchen.vn",
+      "teams": "hong.le@pouchen.com",
+      "avatar": "assets/icons/meta_wh.png",
+      "color": "#db2777",
+      "languages": [
+        "VI",
+        "EN"
+      ],
+      "mainSystems": [],
+      "backupSystems": []
+    }
+  ]
 }

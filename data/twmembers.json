@@ -1,6 +1,79 @@
 {
   "version": "1.0.2",
-  "updatedAt": "2026-11-30T13:39:14+06:30",
+  "updatedAt": "2026-11-30T07:43:20.762158+00:00",
   "organization": "Pouchen Taiwan · TW-IT Team",
-  "members": []
+  "members": [
+    {
+      "id": "alexlin",
+      "name": "Alex Lin (林志遠)",
+      "nickname": "Alex",
+      "role": {
+        "en": "TW Senior Infrastructure & MES Lead",
+        "my": "TW အကြီးတန်း ကွန်ရက်နှင့် MES ဦးဆောင်",
+        "zh-TW": "台灣資深基礎架構與 MES 主管",
+        "vi": "Trưởng nhóm hạ tầng & MES Đài Loan"
+      },
+      "plant": "TW HQ - IT",
+      "extension": "Ext: 1021",
+      "mobile": "+886 4 2359 0123",
+      "email": "alex.lin@pouchen.com",
+      "teams": "alex.lin@pouchen.com",
+      "avatar": "assets/icons/meta_wh.png",
+      "color": "#2563eb",
+      "languages": [
+        "ZH",
+        "EN"
+      ],
+      "mainSystems": [],
+      "backupSystems": []
+    },
+    {
+      "id": "davidchen",
+      "name": "David Chen (陳冠宇)",
+      "nickname": "David",
+      "role": {
+        "en": "TW SAP ERP & Production Specialist",
+        "my": "TW SAP ERP နှင့် ထုတ်လုပ်မှု အထူးပြု",
+        "zh-TW": "台灣 SAP ERP 與生產系統工程師",
+        "vi": "Chuyên viên SAP ERP & Sản xuất Đài Loan"
+      },
+      "plant": "TW HQ - IT",
+      "extension": "Ext: 1045",
+      "mobile": "+886 4 2359 0145",
+      "email": "david.chen@pouchen.com",
+      "teams": "david.chen@pouchen.com",
+      "avatar": "assets/icons/meta_wh.png",
+      "color": "#0891b2",
+      "languages": [
+        "ZH",
+        "EN"
+      ],
+      "mainSystems": [],
+      "backupSystems": []
+    },
+    {
+      "id": "sarahwang",
+      "name": "Sarah Wang (王淑芬)",
+      "nickname": "Sarah",
+      "role": {
+        "en": "TW Network Security & Cloud Engineer",
+        "my": "TW ကွန်ရက် လုံခြုံရေးနှင့် Cloud အင်ဂျင်နီယာ",
+        "zh-TW": "台灣網路資安與雲端工程師",
+        "vi": "Kỹ sư an ninh mạng & Cloud Đài Loan"
+      },
+      "plant": "TW HQ - IT",
+      "extension": "Ext: 1088",
+      "mobile": "+886 4 2359 0188",
+      "email": "sarah.wang@pouchen.com",
+      "teams": "sarah.wang@pouchen.com",
+      "avatar": "assets/icons/meta_wh.png",
+      "color": "#7c3aed",
+      "languages": [
+        "ZH",
+        "EN"
+      ],
+      "mainSystems": [],
+      "backupSystems": []
+    }
+  ]
 }
