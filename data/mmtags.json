@@ -89,6 +89,16 @@
         "zh-TW": "B160",
         "vi": "B160"
       }
+    },
+    {
+      "id": "it",
+      "key": "tag.it",
+      "label": {
+        "en": "IT",
+        "my": "IT",
+        "zh-TW": "IT",
+        "vi": "IT"
+      }
     }
   ]
 }

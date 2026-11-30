@@ -29,6 +29,16 @@
         "zh-TW": "UAT-TEST",
         "vi": "UAT-TEST"
       }
+    },
+    {
+      "id": "it",
+      "key": "category.it",
+      "label": {
+        "en": "IT",
+        "my": "IT",
+        "zh-TW": "IT",
+        "vi": "IT"
+      }
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
   "version": "1.0.2",
-  "updatedAt": "2026-11-30T07:43:20.745962+00:00",
+  "updatedAt": "2026-11-30T10:22:56.100Z",
   "organization": "Pouchen Myanmar Adidas · MM-IT PCB Team",
   "members": [
     {
@@ -28,9 +28,7 @@
         "SHOE MES PRD",
         "SHOE MES QAS",
         "SHOE MPS PRD",
-        "SHOE MPS QAS",
-        "SHOE MPS PRD (Copy)",
-        "IT_PCB_WH_Metabase"
+        "SHOE MPS QAS"
       ],
       "backupSystems": []
     },
