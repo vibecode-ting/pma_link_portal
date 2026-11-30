@@ -1789,6 +1789,7 @@
   /* Core Router (Guarantees clean view switching) */
   function handleRoute() {
     var route = getActiveRoute();
+    document.body.classList.toggle('admin-mode-active', route === 'admin');
     document.querySelectorAll('.view').forEach(function (v) {
       var isTarget = v.getAttribute('data-view') === route;
       v.hidden = !isTarget;

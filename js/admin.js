@@ -71,6 +71,78 @@
      LOGIN MODAL
      ========================================================================== */
 
+  /* ==========================================================================
+     UNIFORM SVG ICONS HELPER (16px / Lucide Style)
+     ========================================================================== */
+
+  function adminSvg(name, size, extraClass) {
+    size = size || 16;
+    var cls = extraClass ? ' class="' + extraClass + '"' : '';
+    var attr = 'width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"' + cls + ' aria-hidden="true"';
+    switch (name) {
+      case 'box':
+        return '<svg ' + attr + '><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>';
+      case 'users':
+        return '<svg ' + attr + '><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>';
+      case 'folder':
+        return '<svg ' + attr + '><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>';
+      case 'tag':
+        return '<svg ' + attr + '><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg>';
+      case 'rocket':
+        return '<svg ' + attr + '><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg>';
+      case 'download':
+        return '<svg ' + attr + '><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
+      case 'upload':
+        return '<svg ' + attr + '><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>';
+      case 'file-spreadsheet':
+        return '<svg ' + attr + '><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/></svg>';
+      case 'settings':
+        return '<svg ' + attr + '><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>';
+      case 'zap':
+        return '<svg ' + attr + '><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>';
+      case 'arrow-left':
+        return '<svg ' + attr + '><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>';
+      case 'log-out':
+        return '<svg ' + attr + '><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>';
+      case 'search':
+        return '<svg ' + attr + '><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>';
+      case 'plus':
+        return '<svg ' + attr + '><path d="M5 12h14"/><path d="M12 5v14"/></svg>';
+      case 'edit':
+        return '<svg ' + attr + '><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>';
+      case 'copy':
+        return '<svg ' + attr + '><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>';
+      case 'trash':
+        return '<svg ' + attr + '><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>';
+      case 'lock':
+        return '<svg ' + attr + '><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
+      case 'chevron-down':
+        return '<svg ' + attr + '><path d="m6 9 6 6 6-6"/></svg>';
+      case 'chevron-left':
+        return '<svg ' + attr + '><path d="m15 18-6-6 6-6"/></svg>';
+      case 'menu':
+        return '<svg ' + attr + '><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>';
+      case 'sun':
+        return '<svg ' + attr + '><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4m11.4-11.4 1.4-1.4"/></svg>';
+      case 'moon':
+        return '<svg ' + attr + '><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>';
+      case 'mail':
+        return '<svg ' + attr + '><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>';
+      case 'phone':
+        return '<svg ' + attr + '><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>';
+      case 'message-square':
+        return '<svg ' + attr + '><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+      case 'check':
+        return '<svg ' + attr + '><polyline points="20 6 9 17 4 12"/></svg>';
+      case 'save':
+        return '<svg ' + attr + '><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>';
+      case 'clipboard':
+        return '<svg ' + attr + '><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>';
+      default:
+        return '';
+    }
+  }
+
   function createLoginModal() {
     if (document.getElementById('adminLoginModal')) return;
 
@@ -84,7 +156,7 @@
     overlay.innerHTML =
       '<div class="admin-modal-card login-card">' +
       '  <div class="admin-modal-header">' +
-      '    <h2>🔒 Admin Authentication</h2>' +
+      '    <div style="display:flex; align-items:center; gap:8px;">' + adminSvg('lock', 20) + ' <h2 style="margin:0;">Admin Authentication</h2></div>' +
       '    <button type="button" class="admin-close-btn" id="closeLoginModal" aria-label="Close">✕</button>' +
       '  </div>' +
       '  <form id="adminLoginForm" class="form admin-form">' +
@@ -156,10 +228,16 @@
 
     if (!isAuthenticated()) {
       wrap.innerHTML =
-        '<div class="admin-login-prompt panel" style="max-width:440px; margin: 40px auto; text-align:center;">' +
-        '  <h2>🔒 Admin Portal Required</h2>' +
-        '  <p style="color:var(--text-muted); margin: 12px 0 20px;">Please authenticate with your administrator credentials to access the full-screen portal.</p>' +
-        '  <button type="button" class="btn btn-primary" id="btnPromptLogin">Sign In (Ctrl+Alt+L)</button>' +
+        '<div class="admin-login-prompt admin-card" style="max-width:440px; margin: 80px auto; padding: 36px 32px; text-align:center;">' +
+        '  <div style="width:48px; height:48px; margin:0 auto 16px; border-radius:50%; background:var(--accent-tint); color:var(--accent); display:flex; align-items:center; justify-content:center;">' +
+        '    ' + adminSvg('lock', 22) +
+        '  </div>' +
+        '  <h2 style="font-size:1.25rem; font-weight:700; margin-bottom:8px; color:var(--text);">Admin Authentication Required</h2>' +
+        '  <p style="color:var(--text-muted); font-size:0.88rem; line-height:1.5; margin-bottom:24px;">Please authenticate with your administrator credentials to access the system administration portal.</p>' +
+        '  <div style="display:flex; flex-direction:column; gap:10px;">' +
+        '    <button type="button" class="btn btn-primary admin-h9" id="btnPromptLogin" style="width:100%; justify-content:center;">Sign In (Ctrl+Alt+L)</button>' +
+        '    <a href="#/gallery" class="btn btn-secondary admin-h9" style="width:100%; justify-content:center; text-decoration:none;">' + adminSvg('arrow-left', 14) + ' <span>Return to Gallery</span></a>' +
+        '  </div>' +
         '</div>';
       var promptBtn = wrap.querySelector('#btnPromptLogin');
       if (promptBtn) promptBtn.addEventListener('click', openLoginModal);
@@ -168,64 +246,284 @@
 
     var teamCount = (window.POUCHEN_TEAM ? window.POUCHEN_TEAM.length : 0);
     var sysCount = (window.POUCHEN_SYSTEMS ? window.POUCHEN_SYSTEMS.length : 0);
+    var catCount = ((window.POUCHEN_CATEGORIES || []).filter(function (c) { return c.id !== 'all'; })).length;
+    var tagCount = (window.POUCHEN_TAGS ? window.POUCHEN_TAGS.length : 0);
 
     var curArea = window.POUCHEN_DATA_MANAGER ? window.POUCHEN_DATA_MANAGER.getCurrentArea() : 'MM';
+    var curLang = window.POUCHEN_I18N ? window.POUCHEN_I18N.getLocale() : 'en';
+
+    var areaInfo = {
+      'MM': { flag: 'assets/flags/mm.svg', name: 'Myanmar (MM)', sub: 'PMA · MM Workspace' },
+      'TW': { flag: 'assets/flags/tw.svg', name: 'Taiwan (TW)', sub: 'Pouchen Taiwan · TW Workspace' },
+      'VN': { flag: 'assets/flags/vn.svg', name: 'Vietnam (VN)', sub: 'Pouchen Vietnam · VN Workspace' }
+    }[curArea] || { flag: 'assets/flags/mm.svg', name: 'Myanmar (MM)', sub: 'MM Workspace' };
+
+    var tabMeta = {
+      'systems': { group: 'Workspace', title: 'Systems' },
+      'team': { group: 'Workspace', title: 'Team Members' },
+      'categories': { group: 'Workspace', title: 'Categories' },
+      'tags': { group: 'Workspace', title: 'Tags' },
+      'gitlab': { group: 'Operations', title: 'Git Push & Deploy' },
+      'export': { group: 'Operations', title: 'Sync & Export JSON' },
+      'webhook': { group: 'Operations', title: 'Meta & Version' },
+      'meta': { group: 'Operations', title: 'Meta & Version' }
+    };
+    var activeMeta = tabMeta[currentTab] || { group: 'Workspace', title: 'Systems' };
+
     var html =
-      '<div class="admin-fullscreen-shell">' +
-      '  <div class="admin-fullscreen-header">' +
-      '    <div class="admin-header-title">' +
-      '      <h2>⚙️ Full-Screen System Administration Portal</h2>' +
-      '      <span class="admin-auth-badge">Live Admin Session</span>' +
-      '    </div>' +
-      '    <div class="admin-header-actions">' +
-      '      <div class="admin-area-selector">' +
-      '        <span class="admin-area-lbl">Workspace:</span>' +
-      '        <select id="adminAreaSelect" class="admin-area-select-box">' +
-      '          <option value="MM" ' + (curArea === 'MM' ? 'selected' : '') + '>🇲🇲 Myanmar (MM)</option>' +
-      '          <option value="TW" ' + (curArea === 'TW' ? 'selected' : '') + '>🇹🇼 Taiwan (TW)</option>' +
-      '          <option value="VN" ' + (curArea === 'VN' ? 'selected' : '') + '>🇻🇳 Vietnam (VN)</option>' +
-      '        </select>' +
+      '<div class="admin-shell" id="adminShell">' +
+      '  <!-- Collapsible Left Sidebar (240px) -->' +
+      '  <aside class="admin-sidebar" id="adminSidebar">' +
+      '    <div class="admin-sidebar-header">' +
+      '      <div class="admin-brand-wrap">' +
+      '        <img src="assets/LOGO.png" alt="Logo" class="admin-sidebar-logo">' +
+      '        <div class="admin-brand-text">' +
+      '          <span class="admin-brand-name">Pouchen Admin</span>' +
+      '          <span class="admin-brand-env" id="adminSidebarEnv">' + escapeHtml(areaInfo.sub) + '</span>' +
+      '        </div>' +
       '      </div>' +
-      '      <button type="button" class="btn btn-secondary" id="btnAdminExportExcel" title="Export current workspace data to Excel (.xlsx)">📤 Export Excel</button>' +
-      '      <button type="button" class="btn btn-secondary" id="btnAdminImportExcel" title="Import Excel (.xlsx) file to update current workspace">📥 Import Excel</button>' +
-      '      <input type="file" id="adminExcelFileInput" accept=".xlsx" style="display:none;">' +
-      '      <button type="button" class="btn btn-primary" id="btnQuickGitSync" style="background:#16a34a; border-color:#16a34a;">⚡ Push &amp; Sync to GitLab</button>' +
-      '      <a href="#/gallery" class="btn btn-ghost">← Back to Gallery</a>' +
-      '      <button type="button" class="btn btn-ghost" id="standaloneLogoutBtn">Logout</button>' +
+      '      <button type="button" class="admin-sidebar-collapse-btn" id="btnAdminCollapseSidebar" title="Collapse / Expand Sidebar">' +
+      '        ' + adminSvg('chevron-left', 16) +
+      '      </button>' +
       '    </div>' +
-      '  </div>' +
-
-      '  <div class="admin-tabs-bar">' +
-      '    <button type="button" class="admin-tab ' + (currentTab === 'systems' ? 'active' : '') + '" data-tab="systems">Systems (' + sysCount + ')</button>' +
-      '    <button type="button" class="admin-tab ' + (currentTab === 'team' ? 'active' : '') + '" data-tab="team">👥 Team Members (' + teamCount + ')</button>' +
-      '    <button type="button" class="admin-tab ' + (currentTab === 'gitlab' ? 'active' : '') + '" data-tab="gitlab">🚀 Git Push &amp; Auto-Deploy</button>' +
-      '    <button type="button" class="admin-tab ' + (currentTab === 'categories' ? 'active' : '') + '" data-tab="categories">Categories (' + ((window.POUCHEN_CATEGORIES||[]).filter(function(c){return c.id!=='all';}).length) + ')</button>' +
-      '    <button type="button" class="admin-tab ' + (currentTab === 'tags' ? 'active' : '') + '" data-tab="tags">Tags (' + (window.POUCHEN_TAGS||[]).length + ')</button>' +
-      '    <button type="button" class="admin-tab ' + (currentTab === 'webhook' ? 'active' : '') + '" data-tab="webhook">Meta &amp; Version</button>' +
-      '    <button type="button" class="admin-tab ' + (currentTab === 'export' ? 'active' : '') + '" data-tab="export">Sync &amp; Export JSON</button>' +
-      '  </div>' +
-
-      '  <div class="admin-tab-content" id="standaloneTabContent">' +
+      '' +
+      '    <div class="admin-sidebar-nav">' +
+      '      <!-- Workspace Group -->' +
+      '      <div class="admin-nav-section">' +
+      '        <div class="admin-nav-heading">WORKSPACE</div>' +
+      '        <button type="button" class="admin-nav-item ' + (currentTab === 'systems' ? 'active' : '') + '" data-tab="systems">' +
+      '          <span class="admin-nav-icon">' + adminSvg('box', 16) + '</span>' +
+      '          <span class="admin-nav-label">Systems</span>' +
+      '          <span class="admin-nav-badge" id="badgeCountSystems">' + sysCount + '</span>' +
+      '        </button>' +
+      '        <button type="button" class="admin-nav-item ' + (currentTab === 'team' ? 'active' : '') + '" data-tab="team">' +
+      '          <span class="admin-nav-icon">' + adminSvg('users', 16) + '</span>' +
+      '          <span class="admin-nav-label">Team Members</span>' +
+      '          <span class="admin-nav-badge" id="badgeCountTeam">' + teamCount + '</span>' +
+      '        </button>' +
+      '        <button type="button" class="admin-nav-item ' + (currentTab === 'categories' ? 'active' : '') + '" data-tab="categories">' +
+      '          <span class="admin-nav-icon">' + adminSvg('folder', 16) + '</span>' +
+      '          <span class="admin-nav-label">Categories</span>' +
+      '          <span class="admin-nav-badge" id="badgeCountCategories">' + catCount + '</span>' +
+      '        </button>' +
+      '        <button type="button" class="admin-nav-item ' + (currentTab === 'tags' ? 'active' : '') + '" data-tab="tags">' +
+      '          <span class="admin-nav-icon">' + adminSvg('tag', 16) + '</span>' +
+      '          <span class="admin-nav-label">Tags</span>' +
+      '          <span class="admin-nav-badge" id="badgeCountTags">' + tagCount + '</span>' +
+      '        </button>' +
+      '      </div>' +
+      '' +
+      '      <!-- Operations Group -->' +
+      '      <div class="admin-nav-section">' +
+      '        <div class="admin-nav-heading">OPERATIONS</div>' +
+      '        <button type="button" class="admin-nav-item ' + (currentTab === 'gitlab' ? 'active' : '') + '" data-tab="gitlab">' +
+      '          <span class="admin-nav-icon">' + adminSvg('rocket', 16) + '</span>' +
+      '          <span class="admin-nav-label">Git Push &amp; Deploy</span>' +
+      '        </button>' +
+      '        <button type="button" class="admin-nav-item ' + (currentTab === 'export' ? 'active' : '') + '" data-tab="export">' +
+      '          <span class="admin-nav-icon">' + adminSvg('download', 16) + '</span>' +
+      '          <span class="admin-nav-label">Sync &amp; Export JSON</span>' +
+      '        </button>' +
+      '        <button type="button" class="admin-nav-item ' + (currentTab === 'webhook' || currentTab === 'meta' ? 'active' : '') + '" data-tab="webhook">' +
+      '          <span class="admin-nav-icon">' + adminSvg('settings', 16) + '</span>' +
+      '          <span class="admin-nav-label">Meta &amp; Version</span>' +
+      '        </button>' +
+      '      </div>' +
+      '    </div>' +
+      '' +
+      '    <!-- Sidebar Footer -->' +
+      '    <div class="admin-sidebar-footer">' +
+      '      <a href="#/gallery" class="admin-sidebar-foot-btn" id="adminBackGalleryBtn" title="Back to Gallery">' +
+      '        <span class="admin-nav-icon">' + adminSvg('arrow-left', 16) + '</span>' +
+      '        <span class="admin-nav-label">Back to Gallery</span>' +
+      '      </a>' +
+      '      <button type="button" class="admin-sidebar-foot-btn" id="standaloneLogoutBtn" title="Logout">' +
+      '        <span class="admin-nav-icon">' + adminSvg('log-out', 16) + '</span>' +
+      '        <span class="admin-nav-label">Logout</span>' +
+      '      </button>' +
+      '    </div>' +
+      '  </aside>' +
+      '' +
+      '  <!-- Main Column -->' +
+      '  <div class="admin-main">' +
+      '    <!-- Sticky Topbar (56px) -->' +
+      '    <header class="admin-topbar">' +
+      '      <div class="admin-topbar-left">' +
+      '        <button type="button" class="admin-icon-btn admin-h9" id="btnAdminMobileToggle" title="Toggle Sidebar">' +
+      '          ' + adminSvg('menu', 16) +
+      '        </button>' +
+      '        <div class="admin-breadcrumb">' +
+      '          <span class="admin-breadcrumb-section" id="adminCrumbGroup">' + escapeHtml(activeMeta.group) + '</span>' +
+      '          <span class="admin-breadcrumb-sep">/</span>' +
+      '          <strong class="admin-breadcrumb-title" id="adminCrumbTitle">' + escapeHtml(activeMeta.title) + '</strong>' +
+      '        </div>' +
+      '      </div>' +
+      '' +
+      '      <div class="admin-topbar-right">' +
+      '        <!-- Single Compact Workspace Switcher -->' +
+      '        <div class="admin-dropdown-wrap" id="adminAreaDropdownWrap">' +
+      '          <button type="button" class="btn btn-secondary admin-h9" id="adminAreaBtn" aria-expanded="false" title="Switch Workspace">' +
+      '            <img src="' + areaInfo.flag + '" alt="' + curArea + '" style="width:16px; height:12px; border-radius:2px; object-fit:cover;">' +
+      '            <strong style="font-size:0.82rem;">' + curArea + '</strong>' +
+      '            <span style="opacity:0.6;">' + adminSvg('chevron-down', 12) + '</span>' +
+      '          </button>' +
+      '          <div class="admin-dropdown-menu" id="adminAreaMenu" hidden>' +
+      '            <button type="button" class="admin-dropdown-item" data-area="MM">' +
+      '              <img src="assets/flags/mm.svg" style="width:16px;height:12px;border-radius:2px;"> <span>Myanmar (MM)</span>' +
+      '            </button>' +
+      '            <button type="button" class="admin-dropdown-item" data-area="TW">' +
+      '              <img src="assets/flags/tw.svg" style="width:16px;height:12px;border-radius:2px;"> <span>Taiwan (TW)</span>' +
+      '            </button>' +
+      '            <button type="button" class="admin-dropdown-item" data-area="VN">' +
+      '              <img src="assets/flags/vn.svg" style="width:16px;height:12px;border-radius:2px;"> <span>Vietnam (VN)</span>' +
+      '            </button>' +
+      '          </div>' +
+      '        </div>' +
+      '' +
+      '        <!-- Subtle Live Session Status Pill -->' +
+      '        <div class="admin-status-pill" title="Live Admin Session">' +
+      '          <span class="admin-status-dot"></span>' +
+      '          <span>Live Session</span>' +
+      '        </div>' +
+      '' +
+      '        <!-- Data / Excel ▾ Dropdown -->' +
+      '        <div class="admin-dropdown-wrap" id="adminDataDropdownWrap">' +
+      '          <button type="button" class="btn btn-secondary admin-h9" id="adminDataMenuBtn" aria-expanded="false">' +
+      '            ' + adminSvg('file-spreadsheet', 15) + ' ' +
+      '            <span>Data / Excel</span>' +
+      '            <span style="opacity:0.6;">' + adminSvg('chevron-down', 12) + '</span>' +
+      '          </button>' +
+      '          <div class="admin-dropdown-menu" id="adminDataMenu" hidden>' +
+      '            <button type="button" class="admin-dropdown-item" id="btnAdminExportExcel">' +
+      '              ' + adminSvg('download', 14) + ' <span>Export Excel (.xlsx)</span>' +
+      '            </button>' +
+      '            <button type="button" class="admin-dropdown-item" id="btnAdminImportExcel">' +
+      '              ' + adminSvg('upload', 14) + ' <span>Import Excel (.xlsx)</span>' +
+      '            </button>' +
+      '            <div class="admin-dropdown-divider"></div>' +
+      '            <button type="button" class="admin-dropdown-item" id="btnAdminDownloadJson">' +
+      '              ' + adminSvg('box', 14) + ' <span>Download JSON Files</span>' +
+      '            </button>' +
+      '          </div>' +
+      '          <input type="file" id="adminExcelFileInput" accept=".xlsx" style="display:none;">' +
+      '        </div>' +
+      '' +
+      '        <!-- Push & Sync to GitLab (Primary CTA) -->' +
+      '        <button type="button" class="btn btn-primary btn-gitlab-cta admin-h9" id="btnQuickGitSync" title="Push changes to GitLab Pages">' +
+      '          ' + adminSvg('zap', 14) + ' ' +
+      '          <span>Push &amp; Sync to GitLab</span>' +
+      '        </button>' +
+      '' +
+      '        <!-- Language Controls -->' +
+      '        <div class="admin-lang-group" role="group" aria-label="Language">' +
+      '          <button type="button" class="admin-lang-btn ' + (curLang === 'my' ? 'active' : '') + '" data-lang="my" title="မြန်မာ"><img src="assets/flags/mm.svg" alt="MM"></button>' +
+      '          <button type="button" class="admin-lang-btn ' + (curLang === 'en' ? 'active' : '') + '" data-lang="en" title="English"><img src="assets/flags/en.svg" alt="EN"></button>' +
+      '          <button type="button" class="admin-lang-btn ' + (curLang === 'zh-TW' ? 'active' : '') + '" data-lang="zh-TW" title="繁體中文"><img src="assets/flags/tw.svg" alt="TW"></button>' +
+      '          <button type="button" class="admin-lang-btn ' + (curLang === 'vi' ? 'active' : '') + '" data-lang="vi" title="Tiếng Việt"><img src="assets/flags/vn.svg" alt="VI"></button>' +
+      '        </div>' +
+      '' +
+      '        <!-- Theme Toggle -->' +
+      '        <button type="button" class="admin-icon-btn admin-h9" id="adminThemeToggle" title="Toggle theme">' +
+      '          <span class="icon-sun" style="display:inline-flex;">' + adminSvg('sun', 16) + '</span>' +
+      '          <span class="icon-moon" style="display:none;">' + adminSvg('moon', 16) + '</span>' +
+      '        </button>' +
+      '      </div>' +
+      '    </header>' +
+      '' +
+      '    <!-- Content Canvas -->' +
+      '    <main class="admin-canvas">' +
+      '      <div id="standaloneTabContent" class="admin-tab-pane"></div>' +
+      '    </main>' +
       '  </div>' +
       '</div>';
 
     wrap.innerHTML = html;
 
-    var areaSelect = wrap.querySelector('#adminAreaSelect');
-    if (areaSelect) {
-      areaSelect.addEventListener('change', function () {
-        var targetArea = this.value;
-        if (window.POUCHEN_DATA_MANAGER) {
-          window.POUCHEN_DATA_MANAGER.switchArea(targetArea).then(function () {
-            renderStandalone();
-          });
+    // Theme toggle sync
+    var themeToggleBtn = wrap.querySelector('#adminThemeToggle');
+    if (themeToggleBtn) {
+      var syncThemeIcons = function () {
+        var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        var sun = themeToggleBtn.querySelector('.icon-sun');
+        var moon = themeToggleBtn.querySelector('.icon-moon');
+        if (sun) sun.style.display = isDark ? 'none' : 'inline-flex';
+        if (moon) moon.style.display = isDark ? 'inline-flex' : 'none';
+      };
+      syncThemeIcons();
+      themeToggleBtn.addEventListener('click', function () {
+        if (window.POUCHEN_THEME) {
+          window.POUCHEN_THEME.toggle();
+          syncThemeIcons();
         }
       });
     }
 
+    // Language buttons
+    wrap.querySelectorAll('.admin-lang-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var lang = this.getAttribute('data-lang');
+        if (window.POUCHEN_I18N) {
+          window.POUCHEN_I18N.setLocale(lang);
+          renderStandalone();
+        }
+      });
+    });
+
+    // Sidebar collapse toggles
+    var shell = wrap.querySelector('#adminShell');
+    var btnCollapse = wrap.querySelector('#btnAdminCollapseSidebar');
+    var btnMobile = wrap.querySelector('#btnAdminMobileToggle');
+    function toggleCollapse() {
+      if (shell) shell.classList.toggle('sidebar-collapsed');
+    }
+    if (btnCollapse) btnCollapse.addEventListener('click', toggleCollapse);
+    if (btnMobile) btnMobile.addEventListener('click', toggleCollapse);
+
+    // Area dropdown
+    var areaBtn = wrap.querySelector('#adminAreaBtn');
+    var areaMenu = wrap.querySelector('#adminAreaMenu');
+    var dataMenu = wrap.querySelector('#adminDataMenu');
+    if (areaBtn && areaMenu) {
+      areaBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        areaMenu.hidden = !areaMenu.hidden;
+        if (dataMenu) dataMenu.hidden = true;
+      });
+      areaMenu.querySelectorAll('.admin-dropdown-item').forEach(function (opt) {
+        opt.addEventListener('click', function () {
+          var targetArea = this.getAttribute('data-area');
+          areaMenu.hidden = true;
+          if (window.POUCHEN_DATA_MANAGER) {
+            window.POUCHEN_DATA_MANAGER.switchArea(targetArea).then(function () {
+              renderStandalone();
+            });
+          }
+        });
+      });
+    }
+
+    // Data / Excel dropdown
+    var dataBtn = wrap.querySelector('#adminDataMenuBtn');
+    if (dataBtn && dataMenu) {
+      dataBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        dataMenu.hidden = !dataMenu.hidden;
+        if (areaMenu) areaMenu.hidden = true;
+      });
+    }
+
+    // Close dropdowns on click outside
+    document.addEventListener('click', function () {
+      if (areaMenu) areaMenu.hidden = true;
+      if (dataMenu) dataMenu.hidden = true;
+    });
+
+    // Excel Export
     var btnExportXls = wrap.querySelector('#btnAdminExportExcel');
     if (btnExportXls) {
-      btnExportXls.addEventListener('click', function () {
+      btnExportXls.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (dataMenu) dataMenu.hidden = true;
         var a = window.POUCHEN_DATA_MANAGER ? window.POUCHEN_DATA_MANAGER.getCurrentArea() : 'MM';
         var data = window.POUCHEN_DATA_MANAGER ? window.POUCHEN_DATA_MANAGER.getRawData() : {};
         if (window.POUCHEN_EXCEL) {
@@ -234,10 +532,13 @@
       });
     }
 
+    // Excel Import
     var btnImportXls = wrap.querySelector('#btnAdminImportExcel');
     var fileInputXls = wrap.querySelector('#adminExcelFileInput');
     if (btnImportXls && fileInputXls) {
-      btnImportXls.addEventListener('click', function () {
+      btnImportXls.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (dataMenu) dataMenu.hidden = true;
         fileInputXls.value = '';
         fileInputXls.click();
       });
@@ -258,7 +559,7 @@
                     '• Categories: ' + result.stats.categories + '\n' +
                     '• Tags: ' + result.stats.tags + '\n' +
                     '• Members: ' + result.stats.team + '\n\n' +
-                    'The data is now live in browser storage. Click "⚡ Push & Sync to GitLab" to deploy to GitLab Pages.');
+                    'The data is now live in browser storage. Click "Push & Sync to GitLab" to deploy to GitLab Pages.');
               renderStandalone();
             }).catch(function (err) {
               alert('✕ Excel Import Failed: ' + err.message);
@@ -269,27 +570,60 @@
       });
     }
 
+    // Top Download JSON
+    var btnDownloadJson = wrap.querySelector('#btnAdminDownloadJson');
+    if (btnDownloadJson) {
+      btnDownloadJson.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (dataMenu) dataMenu.hidden = true;
+        currentTab = 'export';
+        updateSidebarActive();
+        renderAdminTab('export', document.getElementById('standaloneTabContent'));
+      });
+    }
+
+    // Quick GitLab Push CTA
     var quickSyncBtn = wrap.querySelector('#btnQuickGitSync');
     if (quickSyncBtn) {
       quickSyncBtn.addEventListener('click', function () {
         currentTab = 'gitlab';
-        wrap.querySelectorAll('.admin-tab').forEach(function (b) {
-          b.classList.toggle('active', b.getAttribute('data-tab') === 'gitlab');
-        });
+        updateSidebarActive();
         renderAdminTab('gitlab', document.getElementById('standaloneTabContent'));
+        var pushBtn = document.getElementById('btnPushToGitLab');
+        if (pushBtn) {
+          pushBtn.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
       });
     }
 
-    wrap.querySelector('#standaloneLogoutBtn').addEventListener('click', function () {
-      setAuthenticated(false);
-      renderStandalone();
-    });
+    // Logout
+    var logoutBtn = wrap.querySelector('#standaloneLogoutBtn');
+    if (logoutBtn) {
+      logoutBtn.addEventListener('click', function () {
+        setAuthenticated(false);
+        renderStandalone();
+      });
+    }
 
-    wrap.querySelectorAll('.admin-tab').forEach(function (btn) {
+    // Sidebar navigation items
+    function updateSidebarActive() {
+      var activeGroup = tabMeta[currentTab] ? tabMeta[currentTab].group : 'Workspace';
+      var activeTitle = tabMeta[currentTab] ? tabMeta[currentTab].title : 'Systems';
+      var cGroup = wrap.querySelector('#adminCrumbGroup');
+      var cTitle = wrap.querySelector('#adminCrumbTitle');
+      if (cGroup) cGroup.textContent = activeGroup;
+      if (cTitle) cTitle.textContent = activeTitle;
+
+      wrap.querySelectorAll('.admin-nav-item').forEach(function (btn) {
+        var t = btn.getAttribute('data-tab');
+        btn.classList.toggle('active', t === currentTab || (t === 'webhook' && currentTab === 'meta'));
+      });
+    }
+
+    wrap.querySelectorAll('.admin-nav-item').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        wrap.querySelectorAll('.admin-tab').forEach(function (b) { b.classList.remove('active'); });
-        this.classList.add('active');
         currentTab = this.getAttribute('data-tab');
+        updateSidebarActive();
         renderAdminTab(currentTab, document.getElementById('standaloneTabContent'));
       });
     });
@@ -315,52 +649,66 @@
   function renderSystemsTab(container) {
     var systems = window.POUCHEN_SYSTEMS || [];
     var html =
-      '<div class="admin-toolbar">' +
-      '  <button type="button" class="btn btn-primary" id="btnAddNewSystem">+ Add New System</button>' +
-      '  <button type="button" class="btn btn-ghost" id="btnDeleteAllSystems" style="color:var(--danger); border-color:var(--danger); margin-left:8px;">🗑 Delete All Systems</button>' +
-      '  <input type="text" id="adminSysFilter" class="admin-filter-input" placeholder="Search systems…" style="margin-left:auto;">' +
-      '</div>' +
-      '<div class="admin-table-wrap">' +
-      '  <table class="admin-table">' +
-      '    <thead>' +
-      '      <tr>' +
-      '        <th style="width:50px;">Icon</th>' +
-      '        <th>ID</th>' +
-      '        <th>System Name (EN)</th>' +
-      '        <th>Category</th>' +
-      '        <th>Status</th>' +
-      '        <th>Tags</th>' +
-      '        <th>Actions</th>' +
-      '      </tr>' +
-      '    </thead>' +
-      '    <tbody id="adminSystemsTbody">';
+      '<div class="admin-card">' +
+      '  <div class="admin-card-toolbar">' +
+      '    <div class="admin-toolbar-left">' +
+      '      <div class="admin-search-wrap">' +
+      '        <span class="admin-search-icon">' + adminSvg('search', 14) + '</span>' +
+      '        <input type="search" id="adminSysFilter" class="admin-search-field" placeholder="Search systems by name, URL, ID, or tag…">' +
+      '      </div>' +
+      '      <span class="admin-record-count" id="adminSysCount">' + systems.length + ' systems</span>' +
+      '    </div>' +
+      '    <div class="admin-toolbar-right">' +
+      '      <button type="button" class="btn btn-primary admin-h9" id="btnAddNewSystem">' +
+      '        ' + adminSvg('plus', 14) + ' <span>Add System</span>' +
+      '      </button>' +
+      '      <button type="button" class="btn btn-outline-danger admin-h9" id="btnDeleteAllSystems" title="Delete All Systems">' +
+      '        ' + adminSvg('trash', 14) + ' <span>Delete All</span>' +
+      '      </button>' +
+      '    </div>' +
+      '  </div>' +
+      '  <div class="admin-table-container">' +
+      '    <table class="admin-table">' +
+      '      <thead>' +
+      '        <tr>' +
+      '          <th style="width:48px; text-align:center;">Icon</th>' +
+      '          <th style="width:130px;">ID</th>' +
+      '          <th>System Name &amp; URL</th>' +
+      '          <th style="width:120px;">Category</th>' +
+      '          <th style="width:90px;">Status</th>' +
+      '          <th>Tags</th>' +
+      '          <th class="col-actions" style="width:115px;">Actions</th>' +
+      '        </tr>' +
+      '      </thead>' +
+      '      <tbody id="adminSystemsTbody">';
 
     systems.forEach(function (sys) {
       var nameEn = (sys.name && sys.name.en) ? sys.name.en : sys.id;
       var iconDisplay = '';
       if (sys.icon && (sys.icon.indexOf('/') !== -1 || sys.icon.indexOf('.') !== -1)) {
-        iconDisplay = '<img src="' + escapeHtml(sys.icon) + '" style="width:28px; height:28px; border-radius:4px; object-fit:contain;" alt="icon">';
+        iconDisplay = '<img src="' + escapeHtml(sys.icon) + '" style="width:26px; height:26px; border-radius:4px; object-fit:contain;" alt="icon">';
       } else {
         iconDisplay = '<span class="card-category">' + escapeHtml(sys.icon || 'icon') + '</span>';
       }
 
       html += '<tr data-id="' + sys.id + '">' +
         '  <td style="text-align:center;">' + iconDisplay + '</td>' +
-        '  <td><code>' + escapeHtml(sys.id) + '</code>' + (sys.hideFromAll ? '<br><small style="color:#ea580c;font-weight:700;">[Hidden in ALL]</small>' : '') + '</td>' +
-        '  <td><strong>' + escapeHtml(nameEn) + '</strong><br><small style="opacity:0.7;">' + escapeHtml(sys.url) + '</small></td>' +
+        '  <td><span class="admin-mono-badge">' + escapeHtml(sys.id) + '</span>' + (sys.hideFromAll ? '<br><span style="color:#f97316;font-size:0.7rem;font-weight:600;">[Hidden in ALL]</span>' : '') + '</td>' +
+        '  <td><strong>' + escapeHtml(nameEn) + '</strong><br><span class="admin-text-sub">' + escapeHtml(sys.url) + '</span></td>' +
         '  <td><span class="card-category">' + escapeHtml(sys.category) + '</span></td>' +
         '  <td><span class="badge badge-' + (sys.status || 'active') + '">' + escapeHtml(sys.status || 'active') + '</span></td>' +
         '  <td><small>' + escapeHtml((sys.tags || []).join(', ')) + '</small></td>' +
-        '  <td class="admin-actions-cell">' +
-        '    <button type="button" class="btn-sm btn-edit-sys" data-id="' + sys.id + '">Edit</button>' +
-        '    <button type="button" class="btn-sm btn-secondary btn-clone-sys" data-id="' + sys.id + '" title="Clone this system">Clone</button>' +
-        '    <button type="button" class="btn-sm btn-danger btn-del-sys" data-id="' + sys.id + '">Delete</button>' +
+        '  <td class="col-actions">' +
+        '    <button type="button" class="admin-action-btn btn-edit-sys" data-id="' + sys.id + '" title="Edit system">' + adminSvg('edit', 14) + '</button>' +
+        '    <button type="button" class="admin-action-btn btn-clone-sys" data-id="' + sys.id + '" title="Clone this system">' + adminSvg('copy', 14) + '</button>' +
+        '    <button type="button" class="admin-action-btn admin-action-danger btn-del-sys" data-id="' + sys.id + '" title="Delete system">' + adminSvg('trash', 14) + '</button>' +
         '  </td>' +
         '</tr>';
     });
 
     html += '    </tbody>' +
       '  </table>' +
+      '</div>' +
       '</div>' +
       '<div id="systemFormModal" class="admin-submodal" hidden></div>';
 
@@ -412,6 +760,7 @@
             clone.name.en = (clone.name.en || clone.id) + ' (Copy)';
             if (clone.name.my) clone.name.my = clone.name.my + ' (Copy)';
             if (clone.name['zh-TW']) clone.name['zh-TW'] = clone.name['zh-TW'] + ' (Copy)';
+            if (clone.name.vi) clone.name.vi = clone.name.vi + ' (Copy)';
           }
         }
         clone.addedAt = new Date().toISOString().split('T')[0];
@@ -435,10 +784,16 @@
     var filterInput = container.querySelector('#adminSysFilter');
     if (filterInput) {
       filterInput.addEventListener('input', function () {
-        var q = this.value.toLowerCase();
-        container.querySelectorAll('#adminSystemsTbody tr').forEach(function (row) {
-          row.style.display = row.textContent.toLowerCase().indexOf(q) !== -1 ? '' : 'none';
+        var q = this.value.toLowerCase().trim();
+        var rows = container.querySelectorAll('#adminSystemsTbody tr');
+        var matched = 0;
+        rows.forEach(function (row) {
+          var show = !q || row.textContent.toLowerCase().indexOf(q) !== -1;
+          row.style.display = show ? '' : 'none';
+          if (show) matched++;
         });
+        var countEl = container.querySelector('#adminSysCount');
+        if (countEl) countEl.textContent = q ? (matched + ' of ' + rows.length + ' systems') : (rows.length + ' systems');
       });
     }
   }
@@ -653,65 +1008,79 @@
   function renderTeamTab(container) {
     var team = window.POUCHEN_TEAM || [];
     var html =
-      '<div class="admin-toolbar">' +
-      '  <button type="button" class="btn btn-primary" id="btnAddNewMember">+ Add Team Member</button>' +
-      '  <input type="text" id="adminTeamFilter" class="admin-filter-input" placeholder="Search members…">' +
-      '</div>' +
-      '<div class="admin-table-wrap">' +
-      '  <table class="admin-table">' +
-      '    <thead>' +
-      '      <tr>' +
-      '        <th style="width:50px;">Avatar</th>' +
-      '        <th>Nickname</th>' +
-      '        <th>Full Name &amp; ID</th>' +
-      '        <th>Contacts</th>' +
-      '        <th>Languages</th>' +
-      '        <th>Main Systems</th>' +
-      '        <th>Backup Support</th>' +
-      '        <th>Actions</th>' +
-      '      </tr>' +
-      '    </thead>' +
-      '    <tbody id="adminTeamTbody">';
+      '<div class="admin-card">' +
+      '  <div class="admin-card-toolbar">' +
+      '    <div class="admin-toolbar-left">' +
+      '      <div class="admin-search-wrap">' +
+      '        <span class="admin-search-icon">' + adminSvg('search', 14) + '</span>' +
+      '        <input type="search" id="adminTeamFilter" class="admin-search-field" placeholder="Search members by name, plant, or ID…">' +
+      '      </div>' +
+      '      <span class="admin-record-count" id="adminTeamCount">' + team.length + ' members</span>' +
+      '    </div>' +
+      '    <div class="admin-toolbar-right">' +
+      '      <button type="button" class="btn btn-primary admin-h9" id="btnAddNewMember">' +
+      '        ' + adminSvg('plus', 14) + ' <span>Add Team Member</span>' +
+      '      </button>' +
+      '    </div>' +
+      '  </div>' +
+      '  <div class="admin-table-container">' +
+      '    <table class="admin-table">' +
+      '      <thead>' +
+      '        <tr>' +
+      '          <th style="width:48px; text-align:center;">Avatar</th>' +
+      '          <th style="width:120px;">Nickname</th>' +
+      '          <th>Full Name &amp; ID</th>' +
+      '          <th>Contacts</th>' +
+      '          <th>Languages</th>' +
+      '          <th>Main Systems</th>' +
+      '          <th>Backup Support</th>' +
+      '          <th class="col-actions" style="width:100px;">Actions</th>' +
+      '        </tr>' +
+      '      </thead>' +
+      '      <tbody id="adminTeamTbody">';
 
     team.forEach(function (m) {
       var color = m.color || '#0b6bcb';
       var avatarImg = m.avatar
         ? '<img src="' + escapeHtml(m.avatar) + '" style="width:32px; height:32px; border-radius:50%; border:2px solid ' + color + '; object-fit:contain;" alt="avatar">'
-        : '<span style="font-size:1.5rem;">👤</span>';
+        : '<span style="display:inline-flex; width:32px; height:32px; border-radius:50%; background:var(--surface-alt); align-items:center; justify-content:center; color:var(--text-muted);">' + adminSvg('users', 16) + '</span>';
 
       var flags = (m.languages || []).map(function (code) {
-        if (code === 'EN') return '🇬🇧 EN';
-        if (code === 'MM') return '🇲🇲 MM';
-        if (code === 'TW') return '🇹🇼 TW';
+        if (code === 'EN') return 'EN';
+        if (code === 'MM') return 'MM';
+        if (code === 'TW') return 'TW';
+        if (code === 'VI') return 'VI';
         return code;
       }).join(', ');
 
       var mainSysNames = (m.mainSystems || []).join(', ');
       var backupSysNames = (m.backupSystems || []).join(', ');
-
       var cleanName = (m.name || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
 
       html += '<tr data-id="' + escapeHtml(m.id) + '">' +
         '  <td style="text-align:center;">' + avatarImg + '</td>' +
-        '  <td><strong style="font-size:1.05rem; color:' + color + ';">' + escapeHtml(m.nickname || m.name) + '</strong></td>' +
-        '  <td><strong>' + escapeHtml(cleanName) + '</strong><br><small><code>(' + escapeHtml(m.id) + ')</code></small></td>' +
+        '  <td><strong style="color:' + color + ';">' + escapeHtml(m.nickname || m.name) + '</strong></td>' +
+        '  <td><strong>' + escapeHtml(cleanName) + '</strong><br><span class="admin-mono-badge">' + escapeHtml(m.id) + '</span></td>' +
         '  <td>' +
-        '    <small>✉️ ' + escapeHtml(m.email || '—') + '</small><br>' +
-        (m.teams ? '    <small style="color:#6264a7;">💬 Teams: ' + escapeHtml(m.teams) + '</small><br>' : '') +
-        '    <small>📞 ' + escapeHtml(m.mobile || '—') + ' ' + (m.extension ? '(' + escapeHtml(m.extension) + ')' : '') + '</small>' +
+        '    <div style="display:flex; flex-direction:column; gap:2px; font-size:0.78rem;">' +
+        '      <span style="display:inline-flex; align-items:center; gap:5px; color:var(--text);">' + adminSvg('mail', 12) + ' ' + escapeHtml(m.email || '—') + '</span>' +
+        (m.teams ? '      <span style="display:inline-flex; align-items:center; gap:5px; color:#6366f1;">' + adminSvg('message-square', 12) + ' Teams: ' + escapeHtml(m.teams) + '</span>' : '') +
+        '      <span style="display:inline-flex; align-items:center; gap:5px; color:var(--text-muted);">' + adminSvg('phone', 12) + ' ' + escapeHtml(m.mobile || '—') + (m.extension ? ' (ext ' + escapeHtml(m.extension) + ')' : '') + '</span>' +
+        '    </div>' +
         '  </td>' +
-        '  <td><small>' + escapeHtml(flags || '—') + '</small></td>' +
-        '  <td><span class="badge badge-active">' + (m.mainSystems ? m.mainSystems.length : 0) + '</span> <small style="display:block; max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="' + escapeHtml(mainSysNames) + '">' + escapeHtml(mainSysNames) + '</small></td>' +
-        '  <td><span class="badge badge-beta">' + (m.backupSystems ? m.backupSystems.length : 0) + '</span> <small style="display:block; max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="' + escapeHtml(backupSysNames) + '">' + escapeHtml(backupSysNames) + '</small></td>' +
-        '  <td class="admin-actions-cell">' +
-        '    <button type="button" class="btn-sm btn-edit-member" data-id="' + escapeHtml(m.id) + '">Edit</button>' +
-        '    <button type="button" class="btn-sm btn-danger btn-del-member" data-id="' + escapeHtml(m.id) + '">Delete</button>' +
+        '  <td><span class="admin-record-count" style="font-size:0.72rem;">' + escapeHtml(flags || '—') + '</span></td>' +
+        '  <td><span class="badge badge-active">' + (m.mainSystems ? m.mainSystems.length : 0) + '</span> <small style="display:block; max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="' + escapeHtml(mainSysNames) + '">' + escapeHtml(mainSysNames) + '</small></td>' +
+        '  <td><span class="badge badge-beta">' + (m.backupSystems ? m.backupSystems.length : 0) + '</span> <small style="display:block; max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="' + escapeHtml(backupSysNames) + '">' + escapeHtml(backupSysNames) + '</small></td>' +
+        '  <td class="col-actions">' +
+        '    <button type="button" class="admin-action-btn btn-edit-member" data-id="' + escapeHtml(m.id) + '" title="Edit member">' + adminSvg('edit', 14) + '</button>' +
+        '    <button type="button" class="admin-action-btn admin-action-danger btn-del-member" data-id="' + escapeHtml(m.id) + '" title="Delete member">' + adminSvg('trash', 14) + '</button>' +
         '  </td>' +
         '</tr>';
     });
 
     html += '    </tbody>' +
       '  </table>' +
+      '</div>' +
       '</div>' +
       '<div id="memberFormModal" class="admin-submodal" hidden></div>';
 
@@ -732,8 +1101,8 @@
     container.querySelectorAll('.btn-del-member').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var id = this.getAttribute('data-id');
-        if (confirm('Are you sure you want to remove team member "' + id + '"?')) {
-          window.POUCHEN_DATA_MANAGER.deleteTeamMember(id);
+        if (confirm('Are you sure you want to delete member "' + id + '"?')) {
+          window.POUCHEN_DATA_MANAGER.deleteMember(id);
           renderTeamTab(container);
         }
       });
@@ -742,10 +1111,16 @@
     var filterInput = container.querySelector('#adminTeamFilter');
     if (filterInput) {
       filterInput.addEventListener('input', function () {
-        var q = this.value.toLowerCase();
-        container.querySelectorAll('#adminTeamTbody tr').forEach(function (row) {
-          row.style.display = row.textContent.toLowerCase().indexOf(q) !== -1 ? '' : 'none';
+        var q = this.value.toLowerCase().trim();
+        var rows = container.querySelectorAll('#adminTeamTbody tr');
+        var matched = 0;
+        rows.forEach(function (row) {
+          var show = !q || row.textContent.toLowerCase().indexOf(q) !== -1;
+          row.style.display = show ? '' : 'none';
+          if (show) matched++;
         });
+        var countEl = container.querySelector('#adminTeamCount');
+        if (countEl) countEl.textContent = q ? (matched + ' of ' + rows.length + ' members') : (rows.length + ' members');
       });
     }
   }
@@ -955,30 +1330,44 @@
   function renderCategoriesTab(container) {
     var categories = window.POUCHEN_CATEGORIES || [];
     var html =
-      '<div class="admin-toolbar">' +
-      '  <button type="button" class="btn btn-primary" id="btnAddCat">+ Add Category</button>' +
-      '  <button type="button" class="btn btn-ghost" id="btnDeleteAllCats" style="color:var(--danger); border-color:var(--danger); margin-left:8px;">🗑 Delete All Categories</button>' +
-      '</div>' +
-      '<div class="admin-table-wrap">' +
-      '  <table class="admin-table">' +
-      '    <thead><tr><th>ID</th><th>Label</th><th>Actions</th></tr></thead>' +
-      '    <tbody>';
+      '<div class="admin-card">' +
+      '  <div class="admin-card-toolbar">' +
+      '    <div class="admin-toolbar-left">' +
+      '      <div class="admin-search-wrap">' +
+      '        <span class="admin-search-icon">' + adminSvg('search', 14) + '</span>' +
+      '        <input type="search" id="adminCatFilter" class="admin-search-field" placeholder="Search categories…">' +
+      '      </div>' +
+      '      <span class="admin-record-count" id="adminCatCount">' + categories.length + ' categories</span>' +
+      '    </div>' +
+      '    <div class="admin-toolbar-right">' +
+      '      <button type="button" class="btn btn-primary admin-h9" id="btnAddCat">' +
+      '        ' + adminSvg('plus', 14) + ' <span>Add Category</span>' +
+      '      </button>' +
+      '      <button type="button" class="btn btn-outline-danger admin-h9" id="btnDeleteAllCats" title="Delete All Categories">' +
+      '        ' + adminSvg('trash', 14) + ' <span>Delete All</span>' +
+      '      </button>' +
+      '    </div>' +
+      '  </div>' +
+      '  <div class="admin-table-container">' +
+      '    <table class="admin-table">' +
+      '      <thead><tr><th style="width:180px;">ID</th><th>Label &amp; Translation Key</th><th class="col-actions" style="width:140px;">Actions</th></tr></thead>' +
+      '      <tbody id="adminCatsTbody">';
 
     categories.forEach(function (c) {
       var labelEn = (c.label && c.label.en) || c.id.toUpperCase();
-      html += '<tr>' +
-        '  <td><code>' + escapeHtml(c.id) + '</code></td>' +
-        '  <td><strong>' + escapeHtml(labelEn) + '</strong> <small>(' + escapeHtml(c.key || '') + ')</small></td>' +
-        '  <td class="admin-actions-cell">' +
+      html += '<tr data-id="' + escapeHtml(c.id) + '">' +
+        '  <td><span class="admin-mono-badge">' + escapeHtml(c.id) + '</span></td>' +
+        '  <td><strong>' + escapeHtml(labelEn) + '</strong> <span class="admin-text-sub">(' + escapeHtml(c.key || '') + ')</span></td>' +
+        '  <td class="col-actions">' +
         (c.id === 'all'
-          ? '<small style="opacity:0.6;">System Default</small>'
-          : '<button type="button" class="btn-sm btn-edit-cat" data-id="' + c.id + '" style="margin-right:6px;">✏️ Edit</button>' +
-            '<button type="button" class="btn-sm btn-danger btn-del-cat" data-id="' + c.id + '">🗑 Delete</button>') +
+          ? '<span class="admin-lock-badge">' + adminSvg('lock', 12) + ' <span>System Default</span></span>'
+          : '<button type="button" class="admin-action-btn btn-edit-cat" data-id="' + c.id + '" title="Edit category">' + adminSvg('edit', 14) + '</button>' +
+            '<button type="button" class="admin-action-btn admin-action-danger btn-del-cat" data-id="' + c.id + '" title="Delete category">' + adminSvg('trash', 14) + '</button>') +
         '  </td>' +
         '</tr>';
     });
 
-    html += '</tbody></table></div>';
+    html += '</tbody></table></div></div>';
     container.innerHTML = html;
 
     container.querySelector('#btnAddCat').addEventListener('click', function () {
@@ -989,7 +1378,7 @@
         window.POUCHEN_DATA_MANAGER.addCategory({
           id: id,
           key: 'category.' + id,
-          label: { en: label || id.toUpperCase(), my: label || id.toUpperCase(), 'zh-TW': label || id.toUpperCase() }
+          label: { en: label || id.toUpperCase(), my: label || id.toUpperCase(), 'zh-TW': label || id.toUpperCase(), vi: label || id.toUpperCase() }
         });
         renderCategoriesTab(container);
       }
@@ -1019,7 +1408,7 @@
         window.POUCHEN_DATA_MANAGER.updateCategory(id, {
           id: newId,
           key: 'category.' + newId,
-          label: { en: newLabel || newId.toUpperCase(), my: newLabel || newId.toUpperCase(), 'zh-TW': newLabel || newId.toUpperCase() }
+          label: { en: newLabel || newId.toUpperCase(), my: newLabel || newId.toUpperCase(), 'zh-TW': newLabel || newId.toUpperCase(), vi: newLabel || newId.toUpperCase() }
         });
         renderCategoriesTab(container);
       });
@@ -1034,48 +1423,74 @@
         }
       });
     });
-  }
 
-  /* ==========================================================================
-     TAB 3: TAGS MANAGEMENT
-     ========================================================================== */
+    var catFilter = container.querySelector('#adminCatFilter');
+    if (catFilter) {
+      catFilter.addEventListener('input', function () {
+        var q = this.value.toLowerCase().trim();
+        var rows = container.querySelectorAll('#adminCatsTbody tr');
+        var matched = 0;
+        rows.forEach(function (row) {
+          var show = !q || row.textContent.toLowerCase().indexOf(q) !== -1;
+          row.style.display = show ? '' : 'none';
+          if (show) matched++;
+        });
+        var countEl = container.querySelector('#adminCatCount');
+        if (countEl) countEl.textContent = q ? (matched + ' of ' + rows.length + ' categories') : (rows.length + ' categories');
+      });
+    }
+  }
 
   function renderTagsTab(container) {
     var tags = window.POUCHEN_TAGS || [];
     var html =
-      '<div class="admin-toolbar">' +
-      '  <button type="button" class="btn btn-primary" id="btnAddTag">+ Add Tag</button>' +
-      '  <button type="button" class="btn btn-ghost" id="btnDeleteAllTags" style="color:var(--danger); border-color:var(--danger); margin-left:8px;">🗑 Delete All Tags</button>' +
-      '</div>' +
-      '<div class="admin-table-wrap">' +
-      '  <table class="admin-table">' +
-      '    <thead><tr><th>ID</th><th>Label</th><th>Actions</th></tr></thead>' +
-      '    <tbody>';
+      '<div class="admin-card">' +
+      '  <div class="admin-card-toolbar">' +
+      '    <div class="admin-toolbar-left">' +
+      '      <div class="admin-search-wrap">' +
+      '        <span class="admin-search-icon">' + adminSvg('search', 14) + '</span>' +
+      '        <input type="search" id="adminTagFilter" class="admin-search-field" placeholder="Search tags…">' +
+      '      </div>' +
+      '      <span class="admin-record-count" id="adminTagCount">' + tags.length + ' tags</span>' +
+      '    </div>' +
+      '    <div class="admin-toolbar-right">' +
+      '      <button type="button" class="btn btn-primary admin-h9" id="btnAddTag">' +
+      '        ' + adminSvg('plus', 14) + ' <span>Add Tag</span>' +
+      '      </button>' +
+      '      <button type="button" class="btn btn-outline-danger admin-h9" id="btnDeleteAllTags" title="Delete All Tags">' +
+      '        ' + adminSvg('trash', 14) + ' <span>Delete All</span>' +
+      '      </button>' +
+      '    </div>' +
+      '  </div>' +
+      '  <div class="admin-table-container">' +
+      '    <table class="admin-table">' +
+      '      <thead><tr><th style="width:180px;">ID</th><th>Label &amp; Translation Key</th><th class="col-actions" style="width:140px;">Actions</th></tr></thead>' +
+      '      <tbody id="adminTagsTbody">';
 
-    tags.forEach(function (t) {
-      var labelEn = (t.label && t.label.en) || t.id.toUpperCase();
-      html += '<tr>' +
-        '  <td><code>' + escapeHtml(t.id) + '</code></td>' +
-        '  <td><strong>' + escapeHtml(labelEn) + '</strong> <small>(' + escapeHtml(t.key || '') + ')</small></td>' +
-        '  <td class="admin-actions-cell">' +
-        '    <button type="button" class="btn-sm btn-edit-tag" data-id="' + t.id + '" style="margin-right:6px;">✏️ Edit</button>' +
-        '    <button type="button" class="btn-sm btn-danger btn-del-tag" data-id="' + t.id + '">🗑 Delete</button>' +
+    tags.forEach(function (tag) {
+      var labelEn = (tag.label && tag.label.en) || tag.id.toUpperCase();
+      html += '<tr data-id="' + escapeHtml(tag.id) + '">' +
+        '  <td><span class="admin-mono-badge">' + escapeHtml(tag.id) + '</span></td>' +
+        '  <td><strong>' + escapeHtml(labelEn) + '</strong> <span class="admin-text-sub">(' + escapeHtml(tag.key || '') + ')</span></td>' +
+        '  <td class="col-actions">' +
+        '    <button type="button" class="admin-action-btn btn-edit-tag" data-id="' + tag.id + '" title="Edit tag">' + adminSvg('edit', 14) + '</button>' +
+        '    <button type="button" class="admin-action-btn admin-action-danger btn-del-tag" data-id="' + tag.id + '" title="Delete tag">' + adminSvg('trash', 14) + '</button>' +
         '  </td>' +
         '</tr>';
     });
 
-    html += '</tbody></table></div>';
+    html += '</tbody></table></div></div>';
     container.innerHTML = html;
 
     container.querySelector('#btnAddTag').addEventListener('click', function () {
-      var id = prompt('Enter new Tag ID (lowercase, e.g. b170):');
+      var id = prompt('Enter new Tag ID (lowercase, e.g. sap):');
       if (id) {
         id = id.toLowerCase().replace(/[^a-z0-9_-]/g, '');
         var label = prompt('Enter English Name / Label for this tag:', id.toUpperCase());
         window.POUCHEN_DATA_MANAGER.addTag({
           id: id,
           key: 'tag.' + id,
-          label: { en: label || id.toUpperCase(), my: label || id.toUpperCase(), 'zh-TW': label || id.toUpperCase() }
+          label: { en: label || id.toUpperCase(), my: label || id.toUpperCase(), 'zh-TW': label || id.toUpperCase(), vi: label || id.toUpperCase() }
         });
         renderTagsTab(container);
       }
@@ -1083,8 +1498,8 @@
 
     container.querySelector('#btnDeleteAllTags').addEventListener('click', function () {
       if (confirm('Delete ALL tags? This cannot be undone.')) {
-        var allTags = window.POUCHEN_TAGS || [];
-        allTags.forEach(function (t) { window.POUCHEN_DATA_MANAGER.deleteTag(t.id); });
+        var tagsList = (window.POUCHEN_TAGS || []).slice();
+        tagsList.forEach(function (t) { window.POUCHEN_DATA_MANAGER.deleteTag(t.id); });
         renderTagsTab(container);
       }
     });
@@ -1105,7 +1520,7 @@
         window.POUCHEN_DATA_MANAGER.updateTag(id, {
           id: newId,
           key: 'tag.' + newId,
-          label: { en: newLabel || newId.toUpperCase(), my: newLabel || newId.toUpperCase(), 'zh-TW': newLabel || newId.toUpperCase() }
+          label: { en: newLabel || newId.toUpperCase(), my: newLabel || newId.toUpperCase(), 'zh-TW': newLabel || newId.toUpperCase(), vi: newLabel || newId.toUpperCase() }
         });
         renderTagsTab(container);
       });
@@ -1120,19 +1535,31 @@
         }
       });
     });
-  }
 
-  /* ==========================================================================
-     TAB: GIT PUSH & GITLAB WORKFLOW AUTO-DEPLOYMENT
-     ========================================================================== */
+    var tagFilter = container.querySelector('#adminTagFilter');
+    if (tagFilter) {
+      tagFilter.addEventListener('input', function () {
+        var q = this.value.toLowerCase().trim();
+        var rows = container.querySelectorAll('#adminTagsTbody tr');
+        var matched = 0;
+        rows.forEach(function (row) {
+          var show = !q || row.textContent.toLowerCase().indexOf(q) !== -1;
+          row.style.display = show ? '' : 'none';
+          if (show) matched++;
+        });
+        var countEl = container.querySelector('#adminTagCount');
+        if (countEl) countEl.textContent = q ? (matched + ' of ' + rows.length + ' tags') : (rows.length + ' tags');
+      });
+    }
+  }
 
   function renderGitLabTab(container) {
     var gitCfg = window.POUCHEN_DATA_MANAGER.getGitLabConfig();
     var webhookUrl = window.POUCHEN_WEBHOOK_URL || (window.POUCHEN_CONFIG ? window.POUCHEN_CONFIG.teamsWebhookUrl : '');
 
     var html =
-      '<div class="admin-sync-card">' +
-      '  <h3>🚀 Git Push &amp; GitLab Workflow Auto-Deployment</h3>' +
+      '<div class="admin-card" style="padding:24px;">' +
+      '  <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">' + adminSvg('rocket', 20) + ' <h3 style="margin:0; font-size:1.15rem; font-weight:700;">Git Push &amp; GitLab Workflow Auto-Deployment</h3></div>' +
       '  <p style="color:var(--text-muted); font-size:0.9rem; margin:8px 0 16px;">' +
       '    Sync your live systems and team assignments directly into branch <code>main</code> on internal GitLab ' +
       '    (<code>' + escapeHtml(gitCfg.url) + '/' + escapeHtml(gitCfg.projectId) + '</code>). ' +
@@ -1165,13 +1592,11 @@
       '  </div>' +
 
       '  <div style="display:flex; gap:10px; margin-top:20px; flex-wrap:wrap; align-items:center;">' +
-      '    <button type="button" class="btn btn-primary" id="btnPushToGitLab" style="background:#16a34a; border-color:#16a34a; font-weight:700;">' +
-      '      ⚡ Push &amp; Trigger Auto-Redeploy' +
-      '    </button>' +
-      '    <button type="button" class="btn btn-ghost" id="btnSaveGitSettings">💾 Save Git Settings</button>' +
-      '    <button type="button" class="btn btn-ghost" id="btnTriggerWebhookSync">📡 Sync to Teams Channel</button>' +
-      '    <button type="button" class="btn btn-ghost" id="btnDownloadAllJson">📦 Download JSON Files</button>' +
-      '    <button type="button" class="btn btn-ghost" id="btnCopyGitCli">📋 Copy Git CLI Command</button>' +
+      '    <button type="button" class="btn btn-primary btn-gitlab-cta admin-h9" id="btnPushToGitLab">' + adminSvg('zap', 14) + ' <span>Push &amp; Trigger Auto-Redeploy</span></button>' +
+      '    <button type="button" class="btn btn-secondary admin-h9" id="btnSaveGitSettings">' + adminSvg('save', 14) + ' <span>Save Git Settings</span></button>' +
+      '    <button type="button" class="btn btn-secondary admin-h9" id="btnTriggerWebhookSync">' + adminSvg('message-square', 14) + ' <span>Sync to Teams</span></button>' +
+      '    <button type="button" class="btn btn-secondary admin-h9" id="btnDownloadAllJson">' + adminSvg('download', 14) + ' <span>Download JSON</span></button>' +
+      '    <button type="button" class="btn btn-secondary admin-h9" id="btnCopyGitCli">' + adminSvg('clipboard', 14) + ' <span>Copy Git CLI</span></button>' +
       '  </div>' +
 
       '  <div class="sync-status-terminal" id="gitlabSyncLog">' +
@@ -1382,8 +1807,8 @@
     var curUpdatedAt = raw.updatedAt || new Date().toISOString();
 
     container.innerHTML =
-      '<div class="admin-sync-card">' +
-      '  <h3>⚙ System Version &amp; Metadata (<code>data/meta.json</code>)</h3>' +
+      '<div class="admin-card" style="padding:24px;">' +
+      '  <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">' + adminSvg('settings', 20) + ' <h3 style="margin:0; font-size:1.15rem; font-weight:700;">System Version &amp; Metadata (<code>data/meta.json</code>)</h3></div>' +
       '  <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:16px;">' +
       '    Manage app version and auto-sync timestamp stored in <code>data/meta.json</code>. Webhooks &amp; fallback contact email are configured in <code>config.js</code> / GitLab CI variables.' +
       '  </p>' +
@@ -1399,7 +1824,7 @@
       '    </label>' +
       '  </div>' +
       '  <div style="display:flex; gap:12px; margin-top:16px; align-items:center; flex-wrap:wrap;">' +
-      '    <button type="button" class="btn btn-primary" id="btnSaveMeta">💾 Save Meta Settings</button>' +
+      '    <button type="button" class="btn btn-primary admin-h9" id="btnSaveMeta">' + adminSvg('save', 14) + ' <span>Save Meta Settings</span></button>' +
       '    <span id="metaSaveResult" style="font-size:0.9rem; font-weight:600;"></span>' +
       '  </div>' +
       '  <h4 style="margin:18px 0 8px; font-size:0.88rem; color:var(--text-muted);">Live <code>data/meta.json</code> Preview</h4>' +
@@ -1453,8 +1878,8 @@
       '  </p>' +
       '</div>' +
 
-      '<div class="admin-sync-card">' +
-      '  <h3>⚙ System Version &amp; Metadata (<code>data/meta.json</code>)</h3>' +
+      '<div class="admin-card" style="padding:24px;">' +
+      '  <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">' + adminSvg('settings', 20) + ' <h3 style="margin:0; font-size:1.15rem; font-weight:700;">System Version &amp; Metadata (<code>data/meta.json</code>)</h3></div>' +
       '  <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:16px;">' +
       '    Update system version and contact info stored in <code>data/meta.json</code>. <strong>updatedAt</strong> is automatically filled with the current timestamp whenever data is modified.' +
       '  </p>' +
@@ -1476,7 +1901,7 @@
       '    </label>' +
       '  </div>' +
       '  <div style="display:flex; gap:12px; margin-top:16px; align-items:center; flex-wrap:wrap;">' +
-      '    <button type="button" class="btn btn-primary" id="btnSaveMeta">💾 Save Meta Settings</button>' +
+      '    <button type="button" class="btn btn-primary admin-h9" id="btnSaveMeta">' + adminSvg('save', 14) + ' <span>Save Meta Settings</span></button>' +
       '    <span id="metaSaveResult" style="font-size:0.9rem; font-weight:600;"></span>' +
       '  </div>' +
       '  <h4 style="margin:18px 0 8px; font-size:0.88rem; color:var(--text-muted);">Live <code>data/meta.json</code> Preview</h4>' +
@@ -1591,10 +2016,10 @@
     var memFile = areaPaths.members.split('/').pop();
 
     var html =
-      '<div class="admin-sync-card" style="margin-bottom:24px; border:1px solid #0284c7; background:rgba(2, 132, 199, 0.04);">' +
+      '<div class="admin-card" style="padding:24px; margin-bottom:24px;">' +
       '  <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">' +
       '    <div>' +
-      '      <h3 style="color:#0284c7; margin:0 0 6px;">📊 Excel (.xlsx) Two-Way Spreadsheet Management</h3>' +
+      '      <div style="display:flex; align-items:center; gap:10px; margin-bottom:6px;">' + adminSvg('file-spreadsheet', 20) + ' <h3 style="margin:0; font-size:1.15rem; font-weight:700;">Excel (.xlsx) Two-Way Spreadsheet Management</h3></div>' +
       '      <p style="color:var(--text-muted); font-size:0.9rem; margin:0;">' +
       '        Manage all Systems, Categories, Tags, and IT Team Members in Microsoft Excel. Export the template, modify rows, and import back to reflect changes instantly.' +
       '      </p>' +
