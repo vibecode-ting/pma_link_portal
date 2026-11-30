@@ -232,6 +232,37 @@
       "hideFromAll": false,
       "crossRegion": false,
       "addedAt": "2026-11-27"
+    },
+    {
+      "id": "IT_PCB_WH_Metabase",
+      "name": {
+        "en": "IT PCB WH Metabase",
+        "my": "IT PCB WH Metabase",
+        "zh-TW": "IT PCB WH Metabase",
+        "vi": "IT PCB WH Metabase"
+      },
+      "description": {
+        "en": "IT PCB Warehouse Metabase BI & Analytics Portal",
+        "my": "IT PCB ဂိုဒေါင် Metabase အစီရင်ခံစာနှင့် အချက်အလက်စနစ်",
+        "zh-TW": "IT PCB 倉儲 Metabase 商業智能與數據分析平台",
+        "vi": "Cổng thông tin phân tích & BI Metabase kho IT PCB"
+      },
+      "url": "https://metabase.pouchen.com",
+      "category": "production",
+      "tags": [
+        "prd",
+        "b150"
+      ],
+      "status": "active",
+      "icon": "assets/icons/meta_wh.png",
+      "handledBy": "tinghah",
+      "backupBy": [
+        "harrylihhz",
+        "sawdayechan"
+      ],
+      "hideFromAll": false,
+      "crossRegion": true,
+      "addedAt": "2026-11-30"
     }
   ]
 }

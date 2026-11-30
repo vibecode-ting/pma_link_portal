@@ -17,7 +17,7 @@
   "clientIp.gatewayLabel": "預設閘道 (Gateway)",
   "clientIp.workspaceLabel": "對應區域工作區",
   "clientIp.inputLabel": "內部 IPv4 位址",
-  "clientIp.inputHint": "請輸入完整私有 IPv4 位址（例如 172.23.86.119），不隱藏或遮罩。",
+  "clientIp.inputHint": "使用者端機台內部 IPv4 位址（例如 172.23.x.x、172.17.x.x、172.22.x.x），不隱藏或遮罩。",
   "clientIp.detectedRegion": "判定區域",
   "clientIp.quickPresets": "快速預設",
   "clientIp.btnDetect": "自動偵測",

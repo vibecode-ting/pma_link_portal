@@ -18,13 +18,15 @@
       "mobile": "+84 28 3750 0123",
       "email": "minh.nguyen@pouchen.vn",
       "teams": "minh.nguyen@pouchen.com",
-      "avatar": "assets/icons/meta_wh.png",
+      "avatar": "assets/icons/avatar.svg",
       "color": "#16a34a",
       "languages": [
         "VI",
         "EN"
       ],
-      "mainSystems": [],
+      "mainSystems": [
+        "IT_PCB_WH_Metabase"
+      ],
       "backupSystems": []
     },
     {
@@ -42,7 +44,7 @@
       "mobile": "+84 28 3750 0155",
       "email": "anh.tran@pouchen.vn",
       "teams": "anh.tran@pouchen.com",
-      "avatar": "assets/icons/meta_wh.png",
+      "avatar": "assets/icons/avatar.svg",
       "color": "#ea580c",
       "languages": [
         "VI",
@@ -66,7 +68,7 @@
       "mobile": "+84 28 3750 0180",
       "email": "hong.le@pouchen.vn",
       "teams": "hong.le@pouchen.com",
-      "avatar": "assets/icons/meta_wh.png",
+      "avatar": "assets/icons/avatar.svg",
       "color": "#db2777",
       "languages": [
         "VI",

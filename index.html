@@ -847,21 +847,20 @@
         </div>
       </div>
 
-      <!-- Footer -->
+      <!-- Footer: Exactly Two Symmetrical Buttons (Same Size, Width & Height) -->
       <div class="modal-footer client-ip-modal-footer">
-        <button type="button" id="clientIpResetBtn" class="btn btn-ghost client-ip-btn-detect" title="Detect local interface via WebRTC (prompts once to unmask browser mDNS)">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle; margin-right:4px;">
+        <button type="button" id="clientIpResetBtn" class="btn btn-ghost client-ip-btn-detect" title="Detect local interface via WebRTC (prompts browser permission to unmask local IP)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
           </svg>
           <span data-i18n="clientIp.btnDetect">Auto Detect</span>
         </button>
-        <button type="button" id="clientIpClearBtn" class="btn btn-ghost" title="Clear saved IP and reset to Not Detected">
-          <span data-i18n="clientIp.btnClear">Clear IP</span>
+        <button type="button" id="clientIpSaveBtn" class="btn btn-primary client-ip-btn-save" title="Save and apply IP to regional routing">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+          <span data-i18n="clientIp.btnSave">Save &amp; Apply IP</span>
         </button>
-        <div class="client-ip-footer-actions">
-          <button type="button" id="clientIpCancelBtn" class="btn btn-ghost" data-i18n="clientIp.cancel">Cancel</button>
-          <button type="button" id="clientIpSaveBtn" class="btn btn-primary" data-i18n="clientIp.btnSave">Save &amp; Apply IP</button>
-        </div>
       </div>
     </div>
   </div>
