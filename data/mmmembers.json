@@ -1,28 +1,28 @@
 {
   "version": "1.0.1",
-  "updatedAt": "2026-11-27T06:22:23.029Z",
-  "organization": "B150 ( PMA ) | PCB IT Team",
+  "updatedAt": "2026-11-30T05:46:43.763489+00:00",
+  "organization": "Pouchen Myanmar Adidas · MM-IT PCB Team",
   "members": [
     {
       "id": "tinghah",
-      "nickname": "Ting",
       "name": "Htet Aung Hlaing",
-      "mobile": "+959 786579514",
-      "email": "ting.hah@pouchen.com.mm",
-      "teams": "ting.hah@pouchen.com",
-      "extension": "Ext: 2093",
-      "plant": "BUIT - PCB Team",
+      "nickname": "Ting",
       "role": {
         "en": "Lead Systems & MES Specialist",
         "my": "ဦးဆောင် စနစ်များနှင့် MES အထူးပြု",
         "zh-TW": "資深系統與 MES 專案工程師"
       },
+      "plant": "BUIT - PCB Team",
+      "extension": "Ext: 2093",
+      "mobile": "+959 786579514",
+      "email": "ting.hah@pouchen.com.mm",
+      "teams": "ting.hah@pouchen.com",
+      "avatar": "assets/icons/ting.png",
+      "color": "#0b6bcb",
       "languages": [
         "EN",
         "MM"
       ],
-      "color": "#0b6bcb",
-      "avatar": "assets/icons/ting.png",
       "mainSystems": [
         "SHOE MES PRD",
         "SHOE MES QAS",
@@ -34,24 +34,24 @@
     },
     {
       "id": "harrylihhz",
-      "nickname": "Henry",
       "name": "Hein Htet Zaw",
-      "mobile": "+959 762112723",
-      "email": "heinhtetzaw@pouchen.com.mm",
-      "teams": "heinhtetzaw@pouchen.com",
-      "extension": "Ext: 2056",
-      "plant": "BUIT - PCB Team",
+      "nickname": "Henry",
       "role": {
         "en": "Sole MES & Integration Engineer",
         "my": "Sole MES နှင့် စနစ်ချိတ်ဆက်မှု အင်ဂျင်နီယာ",
         "zh-TW": "底部 MES 與系統整合工程師"
       },
+      "plant": "BUIT - PCB Team",
+      "extension": "Ext: 2056",
+      "mobile": "+959 762112723",
+      "email": "heinhtetzaw@pouchen.com.mm",
+      "teams": "heinhtetzaw@pouchen.com",
+      "avatar": "assets/icons/henry.png",
+      "color": "#16a34a",
       "languages": [
         "EN",
         "MM"
       ],
-      "color": "#16a34a",
-      "avatar": "assets/icons/henry.png",
       "mainSystems": [
         "SOLE MES PRD",
         "SOLE MES QAS"
@@ -60,24 +60,24 @@
     },
     {
       "id": "sawdayechan",
-      "nickname": "DD",
       "name": "Saw D Aye Chan",
-      "mobile": "+959 789685963",
-      "email": "sawdayechan.sdac@pouchen.com.mm",
-      "teams": "sawdayechan.sdac@pouchen.com",
-      "extension": "Ext: 2007",
-      "plant": "BUIT - PCB Team",
+      "nickname": "DD",
       "role": {
         "en": "WMS & Quality Systems Specialist",
         "my": "ဂိုဒေါင်နှင့် အရည်အသွေးထိန်းစနစ် အထူးပြု",
         "zh-TW": "倉儲物流與品管系統工程師"
       },
+      "plant": "BUIT - PCB Team",
+      "extension": "Ext: 2007",
+      "mobile": "+959 789685963",
+      "email": "sawdayechan.sdac@pouchen.com.mm",
+      "teams": "sawdayechan.sdac@pouchen.com",
+      "avatar": "assets/icons/dd.png",
+      "color": "#7c3aed",
       "languages": [
         "EN",
         "MM"
       ],
-      "color": "#7c3aed",
-      "avatar": "assets/icons/dd.png",
       "mainSystems": [],
       "backupSystems": [
         "SHOE MES PRD",
@@ -86,47 +86,47 @@
     },
     {
       "id": "lamyatoo",
-      "nickname": "La Myat",
       "name": "La Myat Oo",
-      "email": "lamyatoo@pouchen.com.mm",
-      "teams": "lamyatoo037@gmail.com",
-      "mobile": "+959 751442167",
-      "extension": "Ext: 2006",
-      "plant": "OAIT - Planning Team",
-      "color": "#0b6bcb",
-      "avatar": "assets/icons/avatar.svg",
-      "languages": [
-        "EN",
-        "MM"
-      ],
+      "nickname": "La Myat",
       "role": {
         "en": "Systems & Support Specialist",
         "my": "စနစ်နှင့် ပံ့ပိုးကူညီမှု အထူးပြု",
         "zh-TW": "系統與技術支援專員"
       },
+      "plant": "OAIT - Planning Team",
+      "extension": "Ext: 2006",
+      "mobile": "+959 751442167",
+      "email": "lamyatoo@pouchen.com.mm",
+      "teams": "lamyatoo037@gmail.com",
+      "avatar": "assets/icons/avatar.svg",
+      "color": "#0b6bcb",
+      "languages": [
+        "EN",
+        "MM"
+      ],
       "mainSystems": [],
       "backupSystems": []
     },
     {
       "id": "nyeinlwinoo",
-      "nickname": "Nyein",
       "name": "Nyein Lwin Oo",
-      "email": "nyeinlwinoo@pouchen.com.mm",
-      "teams": "",
-      "mobile": "+959 123456789",
-      "extension": "Ext: 7755",
-      "plant": "ACIT - Infra Team",
-      "color": "#0b6bcb",
-      "avatar": "assets/icons/avatar.svg",
-      "languages": [
-        "EN",
-        "MM"
-      ],
+      "nickname": "Nyein",
       "role": {
         "en": "Systems & Support Specialist",
         "my": "စနစ်နှင့် ပံ့ပိုးကူညီမှု အထူးပြု",
         "zh-TW": "系統與技術支援專員"
       },
+      "plant": "ACIT - Infra Team",
+      "extension": "Ext: 7755",
+      "mobile": "+959 123456789",
+      "email": "nyeinlwinoo@pouchen.com.mm",
+      "teams": "",
+      "avatar": "assets/icons/avatar.svg",
+      "color": "#0b6bcb",
+      "languages": [
+        "EN",
+        "MM"
+      ],
       "mainSystems": [],
       "backupSystems": []
     }

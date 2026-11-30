@@ -2117,12 +2117,14 @@
       handleRoute();
       startQuoteTypingAnimation();
       renderAboutTaglines();
+      initAreaSwitcher();
       initStickyHeaderAndPwa();
     }).catch(function (err) {
       console.error('App init error:', err);
       handleRoute();
       startQuoteTypingAnimation();
       renderAboutTaglines();
+      initAreaSwitcher();
       initStickyHeaderAndPwa();
     });
 
@@ -2320,6 +2322,82 @@
       populateFormSelects();
       if (getActiveRoute() === 'team') renderTeamView();
     });
+  }
+
+
+  function initAreaSwitcher() {
+    var areaBtn = document.getElementById('headerAreaBtn');
+    var areaMenu = document.getElementById('headerAreaMenu');
+    var areaWrap = document.getElementById('headerAreaSwitchWrap');
+    var curLabel = document.getElementById('currentAreaLabel');
+
+    function syncAreaUI(area) {
+      var a = (area || (window.POUCHEN_DATA_MANAGER ? window.POUCHEN_DATA_MANAGER.getCurrentArea() : 'MM')).toUpperCase();
+      if (curLabel) curLabel.textContent = a;
+      document.querySelectorAll('.area-opt').forEach(function (btn) {
+        var isMatch = btn.getAttribute('data-area') === a;
+        btn.classList.toggle('active', isMatch);
+        btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+      });
+      document.querySelectorAll('.mobile-area-btn').forEach(function (btn) {
+        var isMatch = btn.getAttribute('data-area') === a;
+        btn.classList.toggle('active', isMatch);
+      });
+      var subEl = document.getElementById('headerAreaSub');
+      if (subEl && window.POUCHEN_AREAS && window.POUCHEN_AREAS[a]) {
+        subEl.textContent = window.POUCHEN_AREAS[a].org;
+      }
+    }
+
+    if (areaBtn && areaMenu) {
+      areaBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var isOpen = !areaMenu.hidden;
+        areaMenu.hidden = isOpen;
+        areaBtn.setAttribute('aria-expanded', String(!isOpen));
+      });
+
+      document.addEventListener('click', function (e) {
+        if (areaWrap && !areaWrap.contains(e.target)) {
+          areaMenu.hidden = true;
+          areaBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !areaMenu.hidden) {
+          areaMenu.hidden = true;
+          areaBtn.setAttribute('aria-expanded', 'false');
+          areaBtn.focus();
+        }
+      });
+
+      document.querySelectorAll('.area-opt').forEach(function (opt) {
+        opt.addEventListener('click', function () {
+          var targetArea = this.getAttribute('data-area');
+          if (targetArea && window.POUCHEN_DATA_MANAGER) {
+            window.POUCHEN_DATA_MANAGER.switchArea(targetArea);
+          }
+          areaMenu.hidden = true;
+          areaBtn.setAttribute('aria-expanded', 'false');
+        });
+      });
+    }
+
+    document.querySelectorAll('.mobile-area-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var targetArea = this.getAttribute('data-area');
+        if (targetArea && window.POUCHEN_DATA_MANAGER) {
+          window.POUCHEN_DATA_MANAGER.switchArea(targetArea);
+        }
+      });
+    });
+
+    window.addEventListener('pouchen:areachange', function (e) {
+      syncAreaUI(e.detail && e.detail.area);
+    });
+
+    syncAreaUI(window.POUCHEN_DATA_MANAGER ? window.POUCHEN_DATA_MANAGER.getCurrentArea() : 'MM');
   }
 
   function initStickyHeaderAndPwa() {

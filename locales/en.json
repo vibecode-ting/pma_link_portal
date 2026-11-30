@@ -228,5 +228,15 @@
   "pwa.install": "Install App",
   "pwa.neverShow": "Never show again",
   "pwa.cancel": "Cancel",
-  "pwa.manualHint": "Use your browser menu (⋮) → \"Install page as app\" or \"Create shortcut\"."
+  "pwa.manualHint": "Use your browser menu (⋮) → \"Install page as app\" or \"Create shortcut\".",
+  "area.selectTitle": "Select Area Workspace",
+  "area.workspace": "Workspace",
+  "area.mm": "Myanmar (MM)",
+  "area.tw": "Taiwan (TW)",
+  "area.vn": "Vietnam (VN)",
+  "excel.export": "Export Excel",
+  "excel.import": "Import Excel",
+  "excel.exportBtn": "Export Excel (.xlsx) Template",
+  "excel.importBtn": "Import Excel (.xlsx) to Update",
+  "excel.instructions": "Excel Management SOP"
 }

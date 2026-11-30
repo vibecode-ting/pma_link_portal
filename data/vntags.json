@@ -1,0 +1,40 @@
+{
+  "tags": [
+    {
+      "id": "mes",
+      "key": "tag.mes",
+      "label": {
+        "en": "MES",
+        "my": "MES",
+        "zh-TW": "MES"
+      }
+    },
+    {
+      "id": "mps",
+      "key": "tag.mps",
+      "label": {
+        "en": "MPS",
+        "my": "MPS",
+        "zh-TW": "MPS"
+      }
+    },
+    {
+      "id": "prd",
+      "key": "tag.prd",
+      "label": {
+        "en": "PRD",
+        "my": "PRD",
+        "zh-TW": "PRD"
+      }
+    },
+    {
+      "id": "qas",
+      "key": "tag.qas",
+      "label": {
+        "en": "QAS",
+        "my": "QAS",
+        "zh-TW": "QAS"
+      }
+    }
+  ]
+}

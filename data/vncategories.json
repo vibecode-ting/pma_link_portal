@@ -1,0 +1,31 @@
+{
+  "categories": [
+    {
+      "id": "all",
+      "key": "category.all",
+      "label": {
+        "en": "All",
+        "my": "အားလုံး",
+        "zh-TW": "全部"
+      }
+    },
+    {
+      "id": "production",
+      "key": "category.production",
+      "label": {
+        "en": "PRODUCTION",
+        "my": "PRODUCTION",
+        "zh-TW": "PRODUCTION"
+      }
+    },
+    {
+      "id": "uat-test",
+      "key": "category.uat-test",
+      "label": {
+        "en": "UAT-TEST",
+        "my": "UAT-TEST",
+        "zh-TW": "UAT-TEST"
+      }
+    }
+  ]
+}

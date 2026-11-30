@@ -169,6 +169,7 @@
     var teamCount = (window.POUCHEN_TEAM ? window.POUCHEN_TEAM.length : 0);
     var sysCount = (window.POUCHEN_SYSTEMS ? window.POUCHEN_SYSTEMS.length : 0);
 
+    var curArea = window.POUCHEN_DATA_MANAGER ? window.POUCHEN_DATA_MANAGER.getCurrentArea() : 'MM';
     var html =
       '<div class="admin-fullscreen-shell">' +
       '  <div class="admin-fullscreen-header">' +
@@ -177,6 +178,17 @@
       '      <span class="admin-auth-badge">Live Admin Session</span>' +
       '    </div>' +
       '    <div class="admin-header-actions">' +
+      '      <div class="admin-area-selector">' +
+      '        <span class="admin-area-lbl">Workspace:</span>' +
+      '        <select id="adminAreaSelect" class="admin-area-select-box">' +
+      '          <option value="MM" ' + (curArea === 'MM' ? 'selected' : '') + '>🇲🇲 Myanmar (MM)</option>' +
+      '          <option value="TW" ' + (curArea === 'TW' ? 'selected' : '') + '>🇹🇼 Taiwan (TW)</option>' +
+      '          <option value="VN" ' + (curArea === 'VN' ? 'selected' : '') + '>🇻🇳 Vietnam (VN)</option>' +
+      '        </select>' +
+      '      </div>' +
+      '      <button type="button" class="btn btn-secondary" id="btnAdminExportExcel" title="Export current workspace data to Excel (.xlsx)">📤 Export Excel</button>' +
+      '      <button type="button" class="btn btn-secondary" id="btnAdminImportExcel" title="Import Excel (.xlsx) file to update current workspace">📥 Import Excel</button>' +
+      '      <input type="file" id="adminExcelFileInput" accept=".xlsx" style="display:none;">' +
       '      <button type="button" class="btn btn-primary" id="btnQuickGitSync" style="background:#16a34a; border-color:#16a34a;">⚡ Push &amp; Sync to GitLab</button>' +
       '      <a href="#/gallery" class="btn btn-ghost">← Back to Gallery</a>' +
       '      <button type="button" class="btn btn-ghost" id="standaloneLogoutBtn">Logout</button>' +
@@ -198,6 +210,64 @@
       '</div>';
 
     wrap.innerHTML = html;
+
+    var areaSelect = wrap.querySelector('#adminAreaSelect');
+    if (areaSelect) {
+      areaSelect.addEventListener('change', function () {
+        var targetArea = this.value;
+        if (window.POUCHEN_DATA_MANAGER) {
+          window.POUCHEN_DATA_MANAGER.switchArea(targetArea).then(function () {
+            renderStandalone();
+          });
+        }
+      });
+    }
+
+    var btnExportXls = wrap.querySelector('#btnAdminExportExcel');
+    if (btnExportXls) {
+      btnExportXls.addEventListener('click', function () {
+        var a = window.POUCHEN_DATA_MANAGER ? window.POUCHEN_DATA_MANAGER.getCurrentArea() : 'MM';
+        var data = window.POUCHEN_DATA_MANAGER ? window.POUCHEN_DATA_MANAGER.getRawData() : {};
+        if (window.POUCHEN_EXCEL) {
+          window.POUCHEN_EXCEL.exportToExcel(a, data);
+        }
+      });
+    }
+
+    var btnImportXls = wrap.querySelector('#btnAdminImportExcel');
+    var fileInputXls = wrap.querySelector('#adminExcelFileInput');
+    if (btnImportXls && fileInputXls) {
+      btnImportXls.addEventListener('click', function () {
+        fileInputXls.value = '';
+        fileInputXls.click();
+      });
+
+      fileInputXls.addEventListener('change', function (e) {
+        var file = e.target.files && e.target.files[0];
+        if (!file) return;
+        var a = window.POUCHEN_DATA_MANAGER ? window.POUCHEN_DATA_MANAGER.getCurrentArea() : 'MM';
+        var reader = new FileReader();
+        reader.onload = function (evt) {
+          if (window.POUCHEN_EXCEL) {
+            window.POUCHEN_EXCEL.importFromExcel(evt.target.result).then(function (result) {
+              if (window.POUCHEN_DATA_MANAGER) {
+                window.POUCHEN_DATA_MANAGER.replaceAllData(result);
+              }
+              alert('✓ Successfully imported Excel data for ' + a + ' workspace:\n\n' +
+                    '• Systems: ' + result.stats.systems + '\n' +
+                    '• Categories: ' + result.stats.categories + '\n' +
+                    '• Tags: ' + result.stats.tags + '\n' +
+                    '• Members: ' + result.stats.team + '\n\n' +
+                    'The data is now live in browser storage. Click "⚡ Push & Sync to GitLab" to deploy to GitLab Pages.');
+              renderStandalone();
+            }).catch(function (err) {
+              alert('✕ Excel Import Failed: ' + err.message);
+            });
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      });
+    }
 
     var quickSyncBtn = wrap.querySelector('#btnQuickGitSync');
     if (quickSyncBtn) {
@@ -1144,7 +1214,9 @@
       window.POUCHEN_DATA_MANAGER.setGitLabConfig(cfg);
 
       appendLog('Starting synchronization to GitLab...');
-      appendLog('1/4 Preparing all data/*.json files (' + (window.POUCHEN_SYSTEMS ? window.POUCHEN_SYSTEMS.length : 0) + ' systems, ' + (window.POUCHEN_TEAM ? window.POUCHEN_TEAM.length : 0) + ' members)...');
+      var curArea = window.POUCHEN_DATA_MANAGER ? window.POUCHEN_DATA_MANAGER.getCurrentArea() : 'MM';
+      var areaPaths = window.POUCHEN_DATA_MANAGER ? window.POUCHEN_DATA_MANAGER.getAreaFilePaths(curArea) : { systems: 'data/mmsystems.json', members: 'data/mmmembers.json', categories: 'data/mmcategories.json', tags: 'data/mmtags.json' };
+      appendLog('1/4 Preparing ' + curArea + ' workspace data files (' + (window.POUCHEN_SYSTEMS ? window.POUCHEN_SYSTEMS.length : 0) + ' systems, ' + (window.POUCHEN_TEAM ? window.POUCHEN_TEAM.length : 0) + ' members)...');
 
       var systemsJson = window.POUCHEN_DATA_MANAGER.exportJson();
       var membersJson = window.POUCHEN_DATA_MANAGER.exportMembersJson();
@@ -1188,26 +1260,26 @@
       var commitUrl = cfg.url.replace(/\/+$/, '') + '/api/v4/projects/' + encodeURIComponent(cfg.projectId) + '/repository/commits';
       var commitPayload = {
         branch: cfg.branch,
-        commit_message: 'chore(catalog): auto-update all data/*.json from Admin Hub',
+        commit_message: 'chore(catalog): auto-update ' + curArea + ' area catalog and team from Admin Hub',
         actions: [
           {
             action: 'update',
-            file_path: 'data/systems.json',
+            file_path: areaPaths.systems,
             content: systemsJson
           },
           {
             action: 'update',
-            file_path: 'data/members.json',
+            file_path: areaPaths.members,
             content: membersJson
           },
           {
             action: 'update',
-            file_path: 'data/categories.json',
+            file_path: areaPaths.categories,
             content: categoriesJson
           },
           {
             action: 'update',
-            file_path: 'data/tags.json',
+            file_path: areaPaths.tags,
             content: tagsJson
           },
           {
@@ -1511,17 +1583,48 @@
       URL.revokeObjectURL(url);
     }
 
+    var curArea = dm.getCurrentArea ? dm.getCurrentArea() : 'MM';
+    var areaPaths = dm.getAreaFilePaths ? dm.getAreaFilePaths(curArea) : { systems: 'data/mmsystems.json', categories: 'data/mmcategories.json', tags: 'data/mmtags.json', members: 'data/mmmembers.json' };
+    var sysFile = areaPaths.systems.split('/').pop();
+    var catFile = areaPaths.categories.split('/').pop();
+    var tagFile = areaPaths.tags.split('/').pop();
+    var memFile = areaPaths.members.split('/').pop();
+
     var html =
+      '<div class="admin-sync-card" style="margin-bottom:24px; border:1px solid #0284c7; background:rgba(2, 132, 199, 0.04);">' +
+      '  <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">' +
+      '    <div>' +
+      '      <h3 style="color:#0284c7; margin:0 0 6px;">📊 Excel (.xlsx) Two-Way Spreadsheet Management</h3>' +
+      '      <p style="color:var(--text-muted); font-size:0.9rem; margin:0;">' +
+      '        Manage all Systems, Categories, Tags, and IT Team Members in Microsoft Excel. Export the template, modify rows, and import back to reflect changes instantly.' +
+      '      </p>' +
+      '    </div>' +
+      '    <span class="admin-auth-badge" style="background:#0284c7; color:#fff;">Workspace: <strong>' + curArea + '</strong></span>' +
+      '  </div>' +
+      '  <div style="display:flex; gap:12px; margin-top:14px; flex-wrap:wrap;">' +
+      '    <button type="button" class="btn btn-primary" id="btnExportExcelTab" style="background:#0284c7; border-color:#0284c7;">📤 Export ' + curArea + ' Excel Template (.xlsx)</button>' +
+      '    <button type="button" class="btn btn-primary" id="btnImportExcelTab" style="background:#059669; border-color:#059669;">📥 Import Excel (.xlsx) to Replace Workspace</button>' +
+      '    <input type="file" id="excelTabFileInput" accept=".xlsx" style="display:none;">' +
+      '  </div>' +
+      '  <div style="margin-top:14px; font-size:0.84rem; color:var(--text-muted); line-height:1.6; background:var(--surface); padding:10px 14px; border-radius:var(--radius-sm); border:1px dashed var(--border);">' +
+      '    <strong>💡 Excel Management Guide:</strong><br>' +
+      '    1. Click <strong>Export ' + curArea + ' Excel Template</strong> to download all 4 sheets (<code>Systems</code>, <code>Categories</code>, <code>Tags</code>, <code>Members</code>).<br>' +
+      '    2. Edit, add, or delete entries directly in Microsoft Excel or Google Sheets.<br>' +
+      '    3. Click <strong>Import Excel</strong> to replace the current workspace in browser storage.<br>' +
+      '    4. Review your updates across the Admin tabs and Gallery, then click <strong>Push &amp; Sync to GitLab</strong> to deploy.' +
+      '  </div>' +
+      '</div>' +
+
       '<div class="admin-sync-card">' +
-      '  <h3>📦 Export &amp; Git Deployment Sync (All 5 <code>data/*.json</code> Files)</h3>' +
+      '  <h3>📦 Export &amp; Git Deployment Sync (' + curArea + ' Area: <code>' + sysFile + '</code>, <code>' + catFile + '</code>, <code>' + tagFile + '</code>, <code>' + memFile + '</code>, <code>meta.json</code>)</h3>' +
       '  <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:16px;">' +
-      '    Download or inspect any of the 5 JSON files in <code>data/</code>, or reload fresh data directly from the deployed server.' +
+      '    Download or inspect any of the JSON files in <code>data/</code> for the active <strong>' + curArea + '</strong> workspace, or reload fresh data directly from the deployed server.' +
       '  </p>' +
       '  <div style="display:flex; gap:10px; margin-bottom:14px; flex-wrap:wrap;">' +
-      '    <button type="button" class="btn btn-primary" id="btnDownloadJson">Download systems.json</button>' +
-      '    <button type="button" class="btn btn-primary" id="btnDownloadCategoriesJson" style="background:#0284c7; border-color:#0284c7;">Download categories.json</button>' +
-      '    <button type="button" class="btn btn-primary" id="btnDownloadTagsJson" style="background:#0369a1; border-color:#0369a1;">Download tags.json</button>' +
-      '    <button type="button" class="btn btn-primary" id="btnDownloadMembersJson" style="background:#047857; border-color:#047857;">Download members.json</button>' +
+      '    <button type="button" class="btn btn-primary" id="btnDownloadJson">Download ' + sysFile + '</button>' +
+      '    <button type="button" class="btn btn-primary" id="btnDownloadCategoriesJson" style="background:#0284c7; border-color:#0284c7;">Download ' + catFile + '</button>' +
+      '    <button type="button" class="btn btn-primary" id="btnDownloadTagsJson" style="background:#0369a1; border-color:#0369a1;">Download ' + tagFile + '</button>' +
+      '    <button type="button" class="btn btn-primary" id="btnDownloadMembersJson" style="background:#047857; border-color:#047857;">Download ' + memFile + '</button>' +
       '    <button type="button" class="btn btn-primary" id="btnDownloadMetaJson" style="background:#6d28d9; border-color:#6d28d9;">Download meta.json</button>' +
       '    <button type="button" class="btn btn-ghost" id="btnCopyJson">📋 Copy Current Preview</button>' +
       '    <button type="button" class="btn btn-ghost" id="btnReloadServerJson" title="Discard unsaved local browser edits and reload live data/*.json from server">🔄 Reload Server JSON</button>' +
@@ -1530,10 +1633,10 @@
       '  </div>' +
       '  <div style="display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap; align-items:center;">' +
       '    <span style="font-size:0.84rem; font-weight:600; color:var(--text-muted);">Preview file:</span>' +
-      '    <button type="button" class="btn btn-sm btn-preview-json" data-file="systems">systems.json</button>' +
-      '    <button type="button" class="btn btn-sm btn-preview-json" data-file="categories">categories.json</button>' +
-      '    <button type="button" class="btn btn-sm btn-preview-json" data-file="tags">tags.json</button>' +
-      '    <button type="button" class="btn btn-sm btn-preview-json" data-file="members">members.json</button>' +
+      '    <button type="button" class="btn btn-sm btn-preview-json" data-file="systems">' + sysFile + '</button>' +
+      '    <button type="button" class="btn btn-sm btn-preview-json" data-file="categories">' + catFile + '</button>' +
+      '    <button type="button" class="btn btn-sm btn-preview-json" data-file="tags">' + tagFile + '</button>' +
+      '    <button type="button" class="btn btn-sm btn-preview-json" data-file="members">' + memFile + '</button>' +
       '    <button type="button" class="btn btn-sm btn-preview-json" data-file="meta">meta.json</button>' +
       '  </div>' +
       '  <textarea id="adminJsonView" rows="18" style="font-family:var(--font-mono); font-size:0.82rem; width:100%; min-height:360px;" readonly>' + escapeHtml(getJsonByKey('systems')) + '</textarea>' +
@@ -1557,17 +1660,58 @@
       });
     });
 
+    var btnExpTab = container.querySelector('#btnExportExcelTab');
+    if (btnExpTab) {
+      btnExpTab.addEventListener('click', function () {
+        if (window.POUCHEN_EXCEL) {
+          window.POUCHEN_EXCEL.exportToExcel(curArea, dm.getRawData());
+        }
+      });
+    }
+
+    var btnImpTab = container.querySelector('#btnImportExcelTab');
+    var fileImpTab = container.querySelector('#excelTabFileInput');
+    if (btnImpTab && fileImpTab) {
+      btnImpTab.addEventListener('click', function () {
+        fileImpTab.value = '';
+        fileImpTab.click();
+      });
+
+      fileImpTab.addEventListener('change', function (e) {
+        var file = e.target.files && e.target.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function (evt) {
+          if (window.POUCHEN_EXCEL) {
+            window.POUCHEN_EXCEL.importFromExcel(evt.target.result).then(function (result) {
+              dm.replaceAllData(result);
+              alert('✓ Successfully imported Excel data for ' + curArea + ' workspace:\n\n' +
+                    '• Systems: ' + result.stats.systems + '\n' +
+                    '• Categories: ' + result.stats.categories + '\n' +
+                    '• Tags: ' + result.stats.tags + '\n' +
+                    '• Members: ' + result.stats.team + '\n\n' +
+                    'The workspace has been updated in browser storage. Click "Push & Sync to GitLab" to deploy.');
+              renderExportTab(container);
+            }).catch(function (err) {
+              alert('✕ Excel Import Failed: ' + err.message);
+            });
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      });
+    }
+
     container.querySelector('#btnDownloadJson').addEventListener('click', function () {
-      triggerDownload('systems.json', dm.exportJson());
+      triggerDownload(sysFile, dm.exportJson());
     });
     container.querySelector('#btnDownloadCategoriesJson').addEventListener('click', function () {
-      triggerDownload('categories.json', dm.exportCategoriesJson());
+      triggerDownload(catFile, dm.exportCategoriesJson());
     });
     container.querySelector('#btnDownloadTagsJson').addEventListener('click', function () {
-      triggerDownload('tags.json', dm.exportTagsJson());
+      triggerDownload(tagFile, dm.exportTagsJson());
     });
     container.querySelector('#btnDownloadMembersJson').addEventListener('click', function () {
-      triggerDownload('members.json', dm.exportMembersJson());
+      triggerDownload(memFile, dm.exportMembersJson());
     });
     container.querySelector('#btnDownloadMetaJson').addEventListener('click', function () {
       triggerDownload('meta.json', dm.exportMetaJson());

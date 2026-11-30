@@ -228,5 +228,15 @@
   "pwa.install": "App ထည့်သွင်းမည်",
   "pwa.neverShow": "နောက်တစ်ကြိမ် မပြတော့ပါ",
   "pwa.cancel": "မလုပ်တော့ပါ",
-  "pwa.manualHint": "ဘရောက်ဆာ မနူး (⋮) → \"Install page as app\" သို့မဟုတ် \"Create shortcut\" ကို နှိပ်ပါ။"
+  "pwa.manualHint": "ဘရောက်ဆာ မနူး (⋮) → \"Install page as app\" သို့မဟုတ် \"Create shortcut\" ကို နှိပ်ပါ။",
+  "area.selectTitle": "ဒေသ လုပ်ငန်းခွင် ရွေးချယ်ပါ",
+  "area.workspace": "လုပ်ငန်းခွင်",
+  "area.mm": "မြန်မာ (MM)",
+  "area.tw": "ထိုင်ဝမ် (TW)",
+  "area.vn": "ဗီယက်နမ် (VN)",
+  "excel.export": "Excel ထုတ်ယူရန်",
+  "excel.import": "Excel ထည့်သွင်းရန်",
+  "excel.exportBtn": "Excel (.xlsx) တမ်းပလိတ် ထုတ်ယူရန်",
+  "excel.importBtn": "Excel (.xlsx) ဖိုင်ဖြင့် အချက်အလက် ပြင်ဆင်ရန်",
+  "excel.instructions": "Excel စီမံခန့်ခွဲမှု လမ်းညွှန်"
 }

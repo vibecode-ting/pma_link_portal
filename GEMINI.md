@@ -11,10 +11,12 @@
 - `index.html` — SPA shell (`#/gallery`, `#/team`, `#/feedback`, `#/about`, `#/bookmarks`, `#/bookmarks-guide`, `#/admin`)
 - `css/styles.css` — Design tokens (`--var`), themes (`light`/`dark`), 5-col grid at 100% zoom, responsive rules
 - `js/app.js` — Gallery/Team rendering, search, tag/category filters, pins, drag-reorder, typing quote animation
-- `js/admin.js` — Full-screen Admin Portal (`Ctrl+Alt+L` / `#/admin`) & GitLab API sync
+- `js/admin.js` — Full-screen Admin Portal (`Ctrl+Alt+L` / `#/admin`), area switcher, Excel import/export & GitLab API sync
+- `js/excel.js` — Pure vanilla JS Excel (.xlsx) 4-sheet parser and builder (zero external dependencies)
+- `scripts/excel_sync.py` — Python CLI two-way sync between Excel and multi-area JSON files
 - `js/bookmarks.js` — Netscape HTML bookmarks exporter & SOP lightbox
 - `js/i18n.js` / `js/theme.js` / `js/feedback.js` — Localization (`en`, `my`, `zh-TW`), FOUC-safe theme, Teams/Telegram webhook
-- `js/data/systems.js` — Data loader/persistence (`data/systems.json`, `categories.json`, `tags.json`, `members.json`, `meta.json`)
+- `js/data/systems.js` — Multi-area data manager (`data/{mm,tw,vn}systems.json`, `categories.json`, `tags.json`, `members.json`, common `meta.json`) & IPv4 auto-detection (172.23.x.x -> MM)
 - `locales/{en,my,zh-TW}.json` — UI translation dictionaries (`en.json` is source of truth)
 
 ---

@@ -1,14 +1,14 @@
 /**
  * Pouchen Myanmar Adidas — Internal System Gallery
- * Dynamic Data Loader & Persistence Manager
+ * Dynamic Multi-Area Data Loader & Persistence Manager
  */
 
 (function () {
   'use strict';
 
-  var STORAGE_KEY = 'pouchen.catalog_data';
   var WEBHOOK_STORAGE_KEY = 'pouchen.admin_webhook';
   var GITLAB_CONFIG_KEY = 'pouchen.gitlab_config';
+  var AREA_STORAGE_KEY = 'pouchen.current_area';
 
   var DEFAULT_GITLAB = {
     url: 'https://pcggit.pouchen.com',
@@ -17,39 +17,84 @@
     branch: 'main'
   };
 
+  var AREAS = {
+    MM: {
+      id: 'MM',
+      name: 'Myanmar',
+      title: 'Pouchen Myanmar Adidas',
+      org: 'Pouchen Myanmar Adidas · MM-IT PCB Team',
+      flag: 'assets/flags/mm.svg',
+      filePrefix: 'mm',
+      ipPattern: /^172\.23\./
+    },
+    TW: {
+      id: 'TW',
+      name: 'Taiwan',
+      title: 'Pouchen Taiwan',
+      org: 'Pouchen Taiwan · TW-IT Team',
+      flag: 'assets/flags/tw.svg',
+      filePrefix: 'tw',
+      ipPattern: null
+    },
+    VN: {
+      id: 'VN',
+      name: 'Vietnam',
+      title: 'Pouchen Vietnam',
+      org: 'Pouchen Vietnam · VN-IT Team',
+      flag: 'assets/flags/vn.svg',
+      filePrefix: 'vn',
+      ipPattern: null
+    }
+  };
+
+  var currentArea = 'MM';
+  window.POUCHEN_AREAS = AREAS;
+  window.POUCHEN_CURRENT_AREA = currentArea;
+  window.POUCHEN_DETECTED_IP = null;
+
+  function getStorageKey(area) {
+    return 'pouchen.catalog_data.' + (area || currentArea).toLowerCase();
+  }
+
   // In-memory fallback default catalog
   var DEFAULT_DATA = {
     version: '1.1.0',
     webhookUrl: 'https://default9417e3e0b05943b8938901df136425.6e.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/11/workflows/619045db728b4571bd5f01843af356f7/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=SbOATT_cfAplMfuWaZbGBKJskFEzuXz56XQqIuX_5d8',
     contactEmail: 'mpc.erp@pouchen.com.mm',
     categories: [
-      { id: 'all', key: 'category.all' },
-      { id: 'erp', key: 'category.erp' },
-      { id: 'mes', key: 'category.mes' },
-      { id: 'quality', key: 'category.quality' },
-      { id: 'warehouse', key: 'category.warehouse' },
-      { id: 'hr', key: 'category.hr' },
-      { id: 'reporting', key: 'category.reporting' },
-      { id: 'collaboration', key: 'category.collaboration' },
-      { id: 'infrastructure', key: 'category.infrastructure' }
+      { id: 'all', key: 'category.all', label: { en: 'All', my: 'အားလုံး', 'zh-TW': '全部' } },
+      { id: 'production', key: 'category.production', label: { en: 'PRODUCTION', my: 'PRODUCTION', 'zh-TW': 'PRODUCTION' } },
+      { id: 'uat-test', key: 'category.uat-test', label: { en: 'UAT-TEST', my: 'UAT-TEST', 'zh-TW': 'UAT-TEST' } }
     ],
     tags: [
-      { id: 'all-factories', key: 'tag.all-factories' },
-      { id: 'b150', key: 'tag.b150' },
-      { id: 'b160', key: 'tag.b160' },
-      { id: 'prd', key: 'tag.prd' },
-      { id: 'qas', key: 'tag.qas' },
-      { id: 'dev', key: 'tag.dev' },
-      { id: 'mobile', key: 'tag.mobile' },
-      { id: 'restricted', key: 'tag.restricted' }
+      { id: 'mes', key: 'tag.mes', label: { en: 'MES', my: 'MES', 'zh-TW': 'MES' } },
+      { id: 'mps', key: 'tag.mps', label: { en: 'MPS', my: 'MPS', 'zh-TW': 'MPS' } },
+      { id: 'prd', key: 'tag.prd', label: { en: 'PRD', my: 'PRD', 'zh-TW': 'PRD' } },
+      { id: 'qas', key: 'tag.qas', label: { en: 'QAS', my: 'QAS', 'zh-TW': 'QAS' } }
     ],
-    systems: []
+    systems: [],
+    team: []
   };
 
   var catalogData = JSON.parse(JSON.stringify(DEFAULT_DATA));
   window.POUCHEN_DATA_LOADED = false;
 
+  function getAreaFilePaths(area) {
+    var a = (area || currentArea).toUpperCase();
+    var meta = AREAS[a] || AREAS.MM;
+    var prefix = meta.filePrefix || 'mm';
+    return {
+      area: a,
+      systems: 'data/' + prefix + 'systems.json',
+      categories: 'data/' + prefix + 'categories.json',
+      tags: 'data/' + prefix + 'tags.json',
+      members: 'data/' + prefix + 'members.json',
+      meta: 'data/meta.json'
+    };
+  }
+
   function syncGlobals() {
+    window.POUCHEN_CURRENT_AREA = currentArea;
     window.POUCHEN_CATEGORIES = catalogData.categories || [];
     window.POUCHEN_TAGS = catalogData.tags || [];
     window.POUCHEN_SYSTEMS = catalogData.systems || [];
@@ -72,27 +117,112 @@
       }
     }
 
-    var hv = typeof document !== 'undefined' ? document.getElementById('headerVersion') : null;
-    if (hv) {
-      hv.textContent = 'v' + (catalogData.version || '1.1.0');
-      hv.title = 'Admin Portal (Ctrl+Alt+L)' + (catalogData.updatedAt ? ' · Updated: ' + catalogData.updatedAt : '');
+    if (typeof document !== 'undefined') {
+      var hv = document.getElementById('headerVersion');
+      if (hv) {
+        hv.textContent = 'v' + (catalogData.version || '1.1.0');
+        hv.title = 'Admin Portal (Ctrl+Alt+L)' + (catalogData.updatedAt ? ' · Updated: ' + catalogData.updatedAt : '');
+      }
+      var areaSub = document.getElementById('headerAreaSub');
+      if (areaSub && AREAS[currentArea]) {
+        areaSub.textContent = AREAS[currentArea].org;
+      }
+      var curAreaLabel = document.getElementById('currentAreaLabel');
+      if (curAreaLabel) {
+        curAreaLabel.textContent = currentArea;
+      }
     }
   }
 
-  function fetchAllFromServer() {
+  function detectLocalIp() {
+    return new Promise(function (resolve) {
+      var resolved = false;
+      function done(ip) {
+        if (!resolved) {
+          resolved = true;
+          resolve(ip);
+        }
+      }
+      try {
+        var RTCPC = window.RTCPeerConnection || window.webkitRTCPeerConnection || window.mozRTCPeerConnection;
+        if (!RTCPC) return done(null);
+        var pc = new RTCPC({ iceServers: [] });
+        pc.createDataChannel('detect');
+        pc.createOffer().then(function (offer) {
+          return pc.setLocalDescription(offer);
+        }).catch(function () {
+          done(null);
+        });
+        pc.onicecandidate = function (ice) {
+          if (!ice || !ice.candidate || !ice.candidate.candidate) return;
+          var cand = ice.candidate.candidate;
+          var match = cand.match(/([0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3})/);
+          if (match && match[1]) {
+            var ip = match[1];
+            if (ip !== '127.0.0.1' && ip.indexOf('0.') !== 0) {
+              try { pc.close(); } catch (e) {}
+              return done(ip);
+            }
+          }
+        };
+        setTimeout(function () {
+          try { pc.close(); } catch (e) {}
+          done(null);
+        }, 800);
+      } catch (e) {
+        done(null);
+      }
+    });
+  }
+
+  function resolveInitialArea() {
+    // 1. URL search param ?area=MM or #?area=MM
+    var queryMatch = window.location.search.match(/[?&]area=([a-zA-Z]+)/i) ||
+                     window.location.hash.match(/[?&]area=([a-zA-Z]+)/i);
+    if (queryMatch && queryMatch[1]) {
+      var qa = queryMatch[1].toUpperCase();
+      if (AREAS[qa]) return Promise.resolve(qa);
+    }
+
+    // 2. Local storage saved area preference
+    try {
+      var saved = localStorage.getItem(AREA_STORAGE_KEY);
+      if (saved && AREAS[saved.toUpperCase()]) {
+        return Promise.resolve(saved.toUpperCase());
+      }
+    } catch (e) {}
+
+    // 3. Auto-detect IPv4 address via WebRTC ICE candidate
+    return detectLocalIp().then(function (ip) {
+      if (ip) {
+        window.POUCHEN_DETECTED_IP = ip;
+        console.log('[Area] Detected client IPv4:', ip);
+        // If 172.23.x.x, direct Myanmar (MM) area
+        if (ip.indexOf('172.23.') === 0) {
+          console.log('[Area] Matched 172.23.x.x Myanmar subnet -> Selecting MM workspace');
+          return 'MM';
+        }
+      }
+      return 'MM';
+    });
+  }
+
+  function fetchAllFromServer(area) {
+    var targetArea = (area || currentArea).toUpperCase();
+    var paths = getAreaFilePaths(targetArea);
     var fetchOpts = { cache: 'no-store' };
+
     return Promise.all([
-      fetch('data/systems.json', fetchOpts),
-      fetch('data/categories.json', fetchOpts),
-      fetch('data/tags.json', fetchOpts),
-      fetch('data/meta.json', fetchOpts),
-      fetch('data/members.json', fetchOpts).catch(function () { return null; })
+      fetch(paths.systems, fetchOpts).catch(function () { return fetch('data/systems.json', fetchOpts); }).catch(function () { return null; }),
+      fetch(paths.categories, fetchOpts).catch(function () { return fetch('data/categories.json', fetchOpts); }).catch(function () { return null; }),
+      fetch(paths.tags, fetchOpts).catch(function () { return fetch('data/tags.json', fetchOpts); }).catch(function () { return null; }),
+      fetch(paths.meta, fetchOpts).catch(function () { return null; }),
+      fetch(paths.members, fetchOpts).catch(function () { return fetch('data/members.json', fetchOpts); }).catch(function () { return null; })
     ])
       .then(function (responses) {
         return Promise.all(responses.map(function (r) {
-          if (!r) return {};
-          if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + r.url);
-          return r.json();
+          if (!r || !r.ok) return {};
+          return r.json().catch(function () { return {}; });
         }));
       })
       .then(function (jsons) {
@@ -101,95 +231,115 @@
         var tagData = jsons[2] || {};
         var metaData = jsons[3] || {};
         var memData = jsons[4] || {};
+
         catalogData = {
           version: metaData.version || '1.1.0',
           updatedAt: metaData.updatedAt || '',
           webhookUrl: metaData.webhookUrl || DEFAULT_DATA.webhookUrl,
           contactEmail: metaData.contactEmail || DEFAULT_DATA.contactEmail,
-          categories: catData.categories || [{ id: 'all', key: 'category.all', label: { en: 'All' } }],
+          categories: catData.categories || [{ id: 'all', key: 'category.all', label: { en: 'All', my: 'အားလုံး', 'zh-TW': '全部' } }],
           tags: tagData.tags || [],
           systems: sysData.systems || [],
           team: memData.members || [],
           _localDirty: false
         };
+        currentArea = targetArea;
         window.POUCHEN_DATA_LOADED = true;
         syncGlobals();
         return catalogData;
       })
       .catch(function (err) {
-        console.warn('[Data] Fetch split JSON files failed, using defaults', err);
+        console.warn('[Data] Fetch area JSON files failed, using defaults', err);
+        currentArea = targetArea;
         window.POUCHEN_DATA_LOADED = true;
         syncGlobals();
         return catalogData;
       });
   }
 
-  function loadData() {
-    var saved = null;
-    var savedData = null;
-    try {
-      saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) savedData = JSON.parse(saved);
-    } catch (e) {
-      console.warn('[Data] Failed reading localStorage:', e);
-    }
+  function loadData(explicitArea) {
+    var determineAreaPromise = explicitArea ? Promise.resolve(explicitArea.toUpperCase()) : resolveInitialArea();
 
-    // If local overrides exist, check server meta.json so newly pushed deployments auto-sync
-    if (savedData) {
-      return fetch('data/meta.json', { cache: 'no-store' })
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (serverMeta) {
-          if (serverMeta) {
-            var serverTs = serverMeta.updatedAt || '';
-            var serverVer = serverMeta.version || '';
-            var localTs = savedData.updatedAt || '';
-            var isUnsavedLocal = Boolean(savedData._localDirty);
+    return determineAreaPromise.then(function (selectedArea) {
+      currentArea = (AREAS[selectedArea] ? selectedArea : 'MM');
+      try {
+        localStorage.setItem(AREA_STORAGE_KEY, currentArea);
+      } catch (e) {}
 
-            // Auto-sync from server if: no unsaved local edits and server changed, OR server is newer than local/pushed timestamp
-            if ((!isUnsavedLocal && (serverTs !== localTs || serverVer !== savedData.version)) ||
-                (savedData._pushedAt && serverTs >= savedData._pushedAt) ||
-                (!isUnsavedLocal && !savedData._pushedAt)) {
-              try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
-              return fetchAllFromServer();
+      var storageKey = getStorageKey(currentArea);
+      var saved = null;
+      var savedData = null;
+      try {
+        saved = localStorage.getItem(storageKey);
+        if (saved) savedData = JSON.parse(saved);
+      } catch (e) {
+        console.warn('[Data] Failed reading localStorage for ' + currentArea, e);
+      }
+
+      if (savedData) {
+        return fetch('data/meta.json', { cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (serverMeta) {
+            if (serverMeta) {
+              var serverTs = serverMeta.updatedAt || '';
+              var serverVer = serverMeta.version || '';
+              var localTs = savedData.updatedAt || '';
+              var isUnsavedLocal = Boolean(savedData._localDirty);
+
+              if ((!isUnsavedLocal && (serverTs !== localTs || serverVer !== savedData.version)) ||
+                  (savedData._pushedAt && serverTs >= savedData._pushedAt) ||
+                  (!isUnsavedLocal && !savedData._pushedAt)) {
+                try { localStorage.removeItem(storageKey); } catch (e) {}
+                return fetchAllFromServer(currentArea);
+              }
             }
-          }
-          catalogData = savedData;
-          if (!catalogData.team || catalogData.team.length === 0) {
-            return fetch('data/members.json', { cache: 'no-store' })
-              .then(function (r) { return r.json(); })
-              .then(function (m) {
-                catalogData.team = m.members || [];
-                window.POUCHEN_DATA_LOADED = true;
-                syncGlobals();
-                return catalogData;
-              })
-              .catch(function () {
-                window.POUCHEN_DATA_LOADED = true;
-                syncGlobals();
-                return catalogData;
-              });
-          }
-          window.POUCHEN_DATA_LOADED = true;
-          syncGlobals();
-          return catalogData;
-        })
-        .catch(function () {
-          catalogData = savedData;
-          window.POUCHEN_DATA_LOADED = true;
-          syncGlobals();
-          return catalogData;
-        });
+            catalogData = savedData;
+            window.POUCHEN_DATA_LOADED = true;
+            syncGlobals();
+            return catalogData;
+          })
+          .catch(function () {
+            catalogData = savedData;
+            window.POUCHEN_DATA_LOADED = true;
+            syncGlobals();
+            return catalogData;
+          });
+      }
+
+      return fetchAllFromServer(currentArea);
+    });
+  }
+
+  function switchArea(newArea) {
+    var a = (newArea || '').toUpperCase();
+    if (!AREAS[a] || a === currentArea) {
+      if (AREAS[a]) {
+        currentArea = a;
+        try { localStorage.setItem(AREA_STORAGE_KEY, a); } catch (e) {}
+        syncGlobals();
+      }
+      return Promise.resolve(catalogData);
     }
 
-    return fetchAllFromServer();
+    currentArea = a;
+    try {
+      localStorage.setItem(AREA_STORAGE_KEY, a);
+    } catch (e) {}
+
+    return loadData(a).then(function (data) {
+      window.dispatchEvent(new CustomEvent('pouchen:areachange', { detail: { area: a } }));
+      window.dispatchEvent(new CustomEvent('pouchen:datachange', { detail: catalogData }));
+      return data;
+    });
   }
 
   function reloadFromServer() {
+    var storageKey = getStorageKey(currentArea);
     try {
-      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(storageKey);
       localStorage.removeItem(WEBHOOK_STORAGE_KEY);
     } catch (e) {}
-    return fetchAllFromServer().then(function (data) {
+    return fetchAllFromServer(currentArea).then(function (data) {
       window.dispatchEvent(new CustomEvent('pouchen:datachange', { detail: catalogData }));
       return data;
     });
@@ -199,7 +349,7 @@
     catalogData._localDirty = false;
     catalogData._pushedAt = catalogData.updatedAt || new Date().toISOString();
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(catalogData, null, 2));
+      localStorage.setItem(getStorageKey(currentArea), JSON.stringify(catalogData, null, 2));
     } catch (e) {}
   }
 
@@ -208,18 +358,18 @@
     catalogData._localDirty = true;
     delete catalogData._pushedAt;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(catalogData, null, 2));
+      localStorage.setItem(getStorageKey(currentArea), JSON.stringify(catalogData, null, 2));
     } catch (e) {
-      console.error('[Data] Error saving to localStorage', e);
+      console.error('[Data] Error saving to localStorage for ' + currentArea, e);
     }
     syncGlobals();
     window.dispatchEvent(new CustomEvent('pouchen:datachange', { detail: catalogData }));
   }
 
   function resetToDefaults() {
-    // Clear ALL catalog items — persist empty state so admin can push blank/rebuild or reload from server
     try {
       localStorage.removeItem(WEBHOOK_STORAGE_KEY);
+      localStorage.removeItem(getStorageKey(currentArea));
     } catch (e) {}
 
     catalogData = {
@@ -236,6 +386,15 @@
     return Promise.resolve(catalogData);
   }
 
+  function replaceAllData(newData) {
+    if (!newData) return;
+    if (Array.isArray(newData.systems)) catalogData.systems = newData.systems;
+    if (Array.isArray(newData.categories)) catalogData.categories = newData.categories;
+    if (Array.isArray(newData.tags)) catalogData.tags = newData.tags;
+    if (Array.isArray(newData.team)) catalogData.team = newData.team;
+    persistData();
+  }
+
   // Bidirectional Synchronization Helpers
   function syncSystemsForMember(memberId, mainSystemsList) {
     if (!catalogData.systems || !memberId) return;
@@ -247,7 +406,6 @@
       if (isTarget) {
         sys.handledBy = memberId;
       } else if (sys.handledBy === memberId) {
-        // Was unassigned or removed from this member's main systems
         sys.handledBy = '';
       }
     });
@@ -263,7 +421,6 @@
         var exists = m.mainSystems.some(function (n) { return n.toLowerCase() === nameToMatch.toLowerCase(); });
         if (!exists) m.mainSystems.push(nameToMatch);
       } else {
-        // Remove from previous handlers
         m.mainSystems = m.mainSystems.filter(function (n) {
           var nl = n.toLowerCase();
           return nl !== nameToMatch.toLowerCase() && nl !== sysId.toLowerCase();
@@ -348,7 +505,6 @@
     persistData();
   }
 
-  // Team Member Management
   function addTeamMember(member) {
     if (!catalogData.team) catalogData.team = [];
     if (!member.id) member.id = (member.nickname || 'member').toLowerCase().replace(/[^a-z0-9]/g, '') || ('m-' + Date.now());
@@ -411,6 +567,14 @@
     persistData();
   }
 
+  function getCurrentArea() {
+    return currentArea;
+  }
+
+  function getAvailableAreas() {
+    return Object.keys(AREAS).map(function (k) { return AREAS[k]; });
+  }
+
   function getRawData() {
     return catalogData;
   }
@@ -443,10 +607,11 @@
   }
 
   function exportMembersJson() {
+    var curAreaMeta = AREAS[currentArea] || AREAS.MM;
     var out = {
       version: catalogData.version || '1.1.0',
       updatedAt: catalogData.updatedAt || new Date().toISOString(),
-      organization: 'B150 ( PMA ) | PCB IT Team',
+      organization: curAreaMeta.org || 'IT Team',
       members: catalogData.team || []
     };
     return JSON.stringify(out, null, 2);
@@ -454,10 +619,15 @@
 
   window.POUCHEN_DATA_MANAGER = {
     loadData: loadData,
+    switchArea: switchArea,
+    getCurrentArea: getCurrentArea,
+    getAvailableAreas: getAvailableAreas,
+    getAreaFilePaths: getAreaFilePaths,
     reloadFromServer: reloadFromServer,
     markPushed: markPushed,
     persistData: persistData,
     resetToDefaults: resetToDefaults,
+    replaceAllData: replaceAllData,
     addSystem: addSystem,
     updateSystem: updateSystem,
     deleteSystem: deleteSystem,
@@ -483,6 +653,5 @@
     exportMembersJson: exportMembersJson
   };
 
-  // Initial sync
   syncGlobals();
 })();

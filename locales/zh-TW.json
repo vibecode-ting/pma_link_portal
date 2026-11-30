@@ -228,5 +228,15 @@
   "pwa.install": "安裝應用程式",
   "pwa.neverShow": "不再顯示",
   "pwa.cancel": "取消",
-  "pwa.manualHint": "請點擊瀏覽器選單 (⋮) →「將此網頁安裝為應用程式」或「建立捷徑」。"
+  "pwa.manualHint": "請點擊瀏覽器選單 (⋮) →「將此網頁安裝為應用程式」或「建立捷徑」。",
+  "area.selectTitle": "選擇區域工作區",
+  "area.workspace": "工作區",
+  "area.mm": "緬甸 (MM)",
+  "area.tw": "台灣 (TW)",
+  "area.vn": "越南 (VN)",
+  "excel.export": "匯出 Excel",
+  "excel.import": "匯入 Excel",
+  "excel.exportBtn": "匯出 Excel (.xlsx) 範本",
+  "excel.importBtn": "匯入 Excel (.xlsx) 更新資料",
+  "excel.instructions": "Excel 管理操作指南"
 }

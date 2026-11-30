@@ -6679,3 +6679,202 @@ body.is-scrolled .gallery-filter-bar {
   gap: 8px;
   margin-left: auto;
 }
+
+/* ==========================================================================
+   Area Workspace Switcher & Excel Management
+   ========================================================================== */
+
+.area-switch-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.area-switch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 4px 8px;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  white-space: nowrap;
+}
+
+.area-switch-btn:hover {
+  background: var(--surface);
+  border-color: var(--accent);
+}
+
+.area-icon {
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+.area-code {
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+}
+
+.area-caret {
+  color: var(--text-muted);
+  transition: transform var(--transition-fast);
+}
+
+.area-switch-btn[aria-expanded="true"] .area-caret {
+  transform: rotate(180deg);
+}
+
+.area-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 220px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3), 0 8px 10px -6px rgba(0, 0, 0, 0.2);
+  z-index: 1000;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  backdrop-filter: blur(12px);
+}
+
+.area-menu[hidden] {
+  display: none !important;
+}
+
+.area-menu-header {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  padding: 4px 8px 2px;
+}
+
+.area-opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.area-opt:hover {
+  background: var(--surface-alt);
+  border-color: var(--border);
+}
+
+.area-opt.active {
+  background: rgba(11, 107, 203, 0.12);
+  border-color: var(--accent);
+}
+
+.area-flag {
+  width: 24px;
+  height: 16px;
+  border-radius: 2px;
+  object-fit: cover;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  flex-shrink: 0;
+}
+
+.area-opt-info {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.area-opt-info strong {
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.area-opt-info small {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+/* Mobile Workspace Selector */
+.mobile-area-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 8px;
+}
+
+.mobile-area-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.mobile-area-btns {
+  display: flex;
+  gap: 6px;
+}
+
+.mobile-area-btn {
+  padding: 4px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.mobile-area-btn.active {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+/* Admin Area Workspace Selector */
+.admin-area-selector {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 4px 10px;
+}
+
+.admin-area-lbl {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.admin-area-select-box {
+  background: transparent;
+  border: none;
+  color: var(--text);
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+  outline: none;
+}

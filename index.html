@@ -32,7 +32,7 @@
           <img src="assets/LOGO.png" alt="Pouchen Myanmar Adidas" class="header-logo">
           <span class="brand-text">
             <strong>Internal System Gallery</strong>
-            <small>Pouchen Myanmar Adidas · MM-IT PCB Team</small>
+            <small id="headerAreaSub">Pouchen Myanmar Adidas · MM-IT PCB Team</small>
           </span>
         </a>
         <span id="headerVersion" class="version-badge" title="Admin Portal (Ctrl+Alt+L)">v1.1.0</span>
@@ -62,6 +62,39 @@
                  aria-label="Search systems" aria-describedby="searchHint">
           <button type="button" id="searchClear" class="search-clear" hidden aria-label="Clear search">✕</button>
           <span id="searchHint" class="visually-hidden" data-i18n="search.hint">Search by name, description or tag</span>
+        </div>
+
+        <!-- Area Switcher Dropdown -->
+        <div class="area-switch-wrap" id="headerAreaSwitchWrap">
+          <button type="button" class="area-switch-btn" id="headerAreaBtn" aria-expanded="false" aria-haspopup="true" title="Select Area Workspace">
+            <span class="area-icon" aria-hidden="true">🌐</span>
+            <span class="area-code" id="currentAreaLabel">MM</span>
+            <svg class="area-caret" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="area-menu" id="headerAreaMenu" hidden>
+            <div class="area-menu-header" data-i18n="area.selectTitle">Select Area Workspace</div>
+            <button type="button" class="area-opt" data-area="MM">
+              <img src="assets/flags/mm.svg" alt="MM" class="area-flag">
+              <span class="area-opt-info">
+                <strong>Myanmar (MM)</strong>
+                <small>172.23.x.x · PMA</small>
+              </span>
+            </button>
+            <button type="button" class="area-opt" data-area="TW">
+              <img src="assets/flags/tw.svg" alt="TW" class="area-flag">
+              <span class="area-opt-info">
+                <strong>Taiwan (TW)</strong>
+                <small>Pouchen Taiwan</small>
+              </span>
+            </button>
+            <button type="button" class="area-opt" data-area="VN">
+              <img src="assets/flags/vn.svg" alt="VN" class="area-flag">
+              <span class="area-opt-info">
+                <strong>Vietnam (VN)</strong>
+                <small>Pouchen Vietnam</small>
+              </span>
+            </button>
+          </div>
         </div>
 
         <div class="lang-switch" role="group" aria-label="Language">
@@ -99,6 +132,14 @@
       </div>
     </div>
     <div class="mobile-nav" id="mobileNav" hidden>
+      <div class="mobile-area-bar">
+        <span class="mobile-area-title" data-i18n="area.workspace">Workspace:</span>
+        <div class="mobile-area-btns">
+          <button type="button" class="mobile-area-btn" data-area="MM">MM</button>
+          <button type="button" class="mobile-area-btn" data-area="TW">TW</button>
+          <button type="button" class="mobile-area-btn" data-area="VN">VN</button>
+        </div>
+      </div>
       <a href="#/gallery" class="nav-link" data-nav="gallery" data-i18n="nav.gallery">Gallery</a>
       <a href="#/team" class="nav-link" data-nav="team" data-i18n="nav.team">IT Team</a>
       <a href="#/feedback" class="nav-link" data-nav="feedback" data-i18n="nav.feedback">Feedback</a>
@@ -688,6 +729,7 @@
 
   <script src="config.js" onerror="window.POUCHEN_CONFIG=window.POUCHEN_CONFIG||{}"></script>
   <script src="js/data/systems.js"></script>
+  <script src="js/excel.js"></script>
   <script src="js/i18n.js"></script>
   <script src="js/theme.js"></script>
   <script src="js/feedback.js"></script>
