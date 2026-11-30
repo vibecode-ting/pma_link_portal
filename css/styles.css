@@ -1225,6 +1225,98 @@ button, input, select, textarea {
   flex-wrap: wrap;
 }
 
+/* Inline Search Input in Filter Panels (Gallery & IT Team) */
+.filter-search-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-width: 180px;
+  max-width: 260px;
+  flex: 1 1 180px;
+  height: 42px;
+}
+
+.filter-search-icon {
+  position: absolute;
+  left: 12px;
+  color: var(--text-muted);
+  pointer-events: none;
+  flex-shrink: 0;
+  transition: color var(--transition-fast);
+}
+
+.filter-search-input {
+  width: 100%;
+  height: 100%;
+  padding: 0 34px 0 36px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-alt);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  font-weight: 500;
+  outline: none;
+  transition: all var(--transition-fast);
+  box-sizing: border-box;
+}
+
+.filter-search-input::placeholder {
+  color: var(--text-muted);
+  opacity: 0.8;
+}
+
+.filter-search-input:hover {
+  border-color: var(--border-hover, var(--text-muted));
+  background: var(--surface);
+}
+
+.filter-search-input:focus {
+  border-color: var(--accent);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--accent-tint);
+}
+
+.filter-search-wrap:focus-within .filter-search-icon {
+  color: var(--accent);
+}
+
+.filter-search-clear {
+  position: absolute;
+  right: 8px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0;
+  transition: all var(--transition-fast);
+}
+
+.filter-search-clear:hover {
+  color: var(--text);
+  border-color: var(--accent);
+  background: var(--surface-alt);
+}
+
+/* IT Team specific search sizing in sub-bar */
+.team-search-wrap {
+  height: 34px;
+  min-width: 160px;
+  max-width: 220px;
+  flex: 0 1 200px;
+}
+
+.team-search-wrap .filter-search-input {
+  font-size: 0.82rem;
+  border-radius: 6px;
+}
+
 /* S / M / L Density Switcher (S=6, M=5, L=4 cards) */
 .density-switch {
   display: inline-flex;

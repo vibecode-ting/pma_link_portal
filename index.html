@@ -96,55 +96,6 @@
 
       <!-- RIGHT: Tools -->
       <div class="header-tools">
-
-        <!-- Search icon trigger + floating popover -->
-        <div class="header-search-wrap" id="headerSearchWrap">
-          <button type="button" class="icon-btn header-search-btn" id="headerSearchToggleBtn"
-                  aria-label="Search systems" aria-expanded="false"
-                  title="Search systems (or just start typing)">
-            <!-- Lucide: Search -->
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
-                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
-            </svg>
-            <span class="search-badge-dot" id="searchBadgeDot" hidden></span>
-          </button>
-          <div class="search-popover" id="searchPopover" hidden>
-            <div class="search-popover-box">
-              <svg class="search-popover-icon" viewBox="0 0 24 24" width="15" height="15"
-                   fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                   stroke-linejoin="round" aria-hidden="true">
-                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
-              </svg>
-              <input type="search" id="searchInput" class="search-input" autocomplete="off"
-                     data-i18n-attr="placeholder:search.placeholder" placeholder="Search systems…"
-                     aria-label="Search systems" aria-describedby="searchHint">
-              <button type="button" id="searchClear" class="search-clear" hidden aria-label="Clear search">
-                <!-- Lucide: X -->
-                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor"
-                     stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
-                  <path d="M18 6 6 18M6 6l12 12"/>
-                </svg>
-              </button>
-              <kbd class="search-kbd-hint">Esc</kbd>
-            </div>
-            <span id="searchHint" class="visually-hidden" data-i18n="search.hint">Search by name, description or tag</span>
-          </div>
-        </div>
-
-        <!-- Bookmarks export -->
-        <a href="#/bookmarks" class="icon-btn header-bookmarks-btn" id="headerBookmarksBtn"
-           title="Export to Browser Bookmarks" aria-label="Export to Browser Bookmarks">
-          <!-- Lucide: Bookmark -->
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
-               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>
-          </svg>
-        </a>
-
-        <!-- Thin divider -->
-        <span class="header-divider" aria-hidden="true"></span>
-
         <!-- Language flags -->
         <div class="lang-switch" role="group" aria-label="Language">
           <button type="button" class="lang-btn" data-lang="my" lang="my" title="မြန်မာ (Burmese)">
@@ -228,8 +179,9 @@
       <div class="system-quote-banner" id="systemQuoteBanner" aria-live="polite">
         <div class="tagline-line" id="systemQuoteText"></div>
       </div>
-      <!-- Unified Gallery Filter & Actions Bar (Tightened vertical spacing, zero duplicate panels) -->
+      <!-- Unified Gallery Filter & Actions Bar -->
       <div class="gallery-filter-bar">
+        <!-- Left: Category + Tags -->
         <div class="filter-category-wrap">
           <div class="category-select-wrap">
             <select id="categorySelect" class="filter-category-select" aria-label="Filter by Category"></select>
@@ -240,7 +192,28 @@
         <div class="gallery-tags-strip">
           <div class="tags-tabs" id="tagChips" role="group" aria-label="Filter by tag"></div>
         </div>
+
+        <!-- Right: Inline Search + Actions -->
         <div class="gallery-hero-actions">
+          <!-- Inline search input -->
+          <div class="filter-search-wrap" id="gallerySearchWrap">
+            <svg class="filter-search-icon" viewBox="0 0 24 24" width="15" height="15" fill="none"
+                 stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                 aria-hidden="true">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+            </svg>
+            <input type="search" id="searchInput" class="filter-search-input" autocomplete="off"
+                   data-i18n-attr="placeholder:search.placeholder" placeholder="Search systems…"
+                   aria-label="Search systems" aria-describedby="gallerySearchHint">
+            <button type="button" id="searchClear" class="filter-search-clear" hidden aria-label="Clear search">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor"
+                   stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+                <path d="M18 6 6 18M6 6l12 12"/>
+              </svg>
+            </button>
+            <span id="gallerySearchHint" class="visually-hidden" data-i18n="search.hint">Search by name, description or tag</span>
+          </div>
+
           <!-- View Mode Toggle (Grid vs List) -->
           <div class="view-mode-switch" role="group" aria-label="View mode">
             <button type="button" class="view-mode-btn active" id="btnViewGrid" title="Grid View" aria-pressed="true">
@@ -461,6 +434,24 @@
             <div class="team-plant-filters" id="teamPlantFilters" role="group" aria-label="Filter by Factory Plant">
               <!-- Dynamically populated buttons for each plant -->
             </div>
+          </div>
+
+          <!-- Team Member Search Box -->
+          <div class="filter-search-wrap team-search-wrap" id="teamSearchWrap">
+            <svg class="filter-search-icon" viewBox="0 0 24 24" width="15" height="15" fill="none"
+                 stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                 aria-hidden="true">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+            </svg>
+            <input type="search" id="teamSearchInput" class="filter-search-input" autocomplete="off"
+                   data-i18n-attr="placeholder:team.search.placeholder" placeholder="Search team members…"
+                   aria-label="Search team members">
+            <button type="button" id="teamSearchClear" class="filter-search-clear" hidden aria-label="Clear search">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor"
+                   stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+                <path d="M18 6 6 18M6 6l12 12"/>
+              </svg>
+            </button>
           </div>
 
           <div class="team-action-container">

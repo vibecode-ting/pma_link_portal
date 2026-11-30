@@ -37,6 +37,8 @@
 
   var searchInput = document.getElementById('searchInput');
   var searchClear = document.getElementById('searchClear');
+  var teamSearchInput = document.getElementById('teamSearchInput');
+  var teamSearchClear = document.getElementById('teamSearchClear');
   var categorySelectEl = document.getElementById('categorySelect');
   var tagChipsEl = document.getElementById('tagChips');
   var clearFiltersBtn = document.getElementById('clearFilters');
@@ -1061,6 +1063,10 @@
 
   function clearTeamFilter() {
     teamSearchQuery = '';
+    if (teamSearchInput) {
+      teamSearchInput.value = '';
+      if (teamSearchClear) teamSearchClear.hidden = true;
+    }
     if (searchInput && getActiveRoute() === 'team') {
       searchInput.value = '';
       if (searchClear) searchClear.hidden = true;
@@ -1225,13 +1231,13 @@
     var memberParam = getTeamMemberParam();
     var query = (teamSearchQuery || memberParam || '').trim();
 
-    // Sync header search input & clear button
-    if (searchInput && getActiveRoute() === 'team') {
-      if (searchInput.value !== query && document.activeElement !== searchInput) {
-        searchInput.value = query;
+    // Sync team search input & clear button
+    if (teamSearchInput) {
+      if (teamSearchInput.value !== query && document.activeElement !== teamSearchInput) {
+        teamSearchInput.value = query;
       }
-      if (searchClear) {
-        searchClear.hidden = !query;
+      if (teamSearchClear) {
+        teamSearchClear.hidden = !query;
       }
     }
 
@@ -1864,10 +1870,10 @@
       if (memberParam) {
         teamSearchQuery = memberParam;
       }
-      if (searchInput) {
-        searchInput.value = teamSearchQuery;
-        searchInput.placeholder = t('team.search.placeholder');
-        if (searchClear) searchClear.hidden = !teamSearchQuery;
+      if (teamSearchInput) {
+        teamSearchInput.value = teamSearchQuery;
+        teamSearchInput.placeholder = t('team.search.placeholder');
+        if (teamSearchClear) teamSearchClear.hidden = !teamSearchQuery;
       }
       renderTeamView();
     } else if (route === 'gallery') {
@@ -2195,92 +2201,49 @@
       });
     }
 
-    // INSTANT SEARCH IN HEADER & DIRECT KEYBOARD TYPING
-    var headerSearchToggleBtn = document.getElementById('headerSearchToggleBtn');
-    var searchPopover = document.getElementById('searchPopover');
-    var searchBadgeDot = document.getElementById('searchBadgeDot');
-
-    function openSearchPopover() {
-      if (searchPopover) {
-        searchPopover.hidden = false;
-        if (headerSearchToggleBtn) {
-          headerSearchToggleBtn.setAttribute('aria-expanded', 'true');
-          headerSearchToggleBtn.classList.add('active');
-        }
-        if (searchInput) {
-          setTimeout(function () { searchInput.focus(); }, 15);
-        }
-      }
-    }
-
-    function closeSearchPopover() {
-      if (searchPopover) {
-        searchPopover.hidden = true;
-        if (headerSearchToggleBtn) {
-          headerSearchToggleBtn.setAttribute('aria-expanded', 'false');
-          headerSearchToggleBtn.classList.remove('active');
-        }
-      }
-    }
-
-    function toggleSearchPopover() {
-      if (!searchPopover) return;
-      if (searchPopover.hidden) {
-        openSearchPopover();
-      } else {
-        closeSearchPopover();
-      }
-    }
-
-    if (headerSearchToggleBtn) {
-      headerSearchToggleBtn.addEventListener('click', function (e) {
-        e.stopPropagation();
-        toggleSearchPopover();
-      });
-    }
-
-    document.addEventListener('click', function (e) {
-      if (!searchPopover || searchPopover.hidden) return;
-      var wrap = document.getElementById('headerSearchWrap');
-      if (wrap && !wrap.contains(e.target)) {
-        closeSearchPopover();
-      }
-    });
-
-    function triggerSearchChange() {
+    // INSTANT SEARCH IN GALLERY & IT TEAM FILTER PANELS + DIRECT KEYBOARD TYPING
+    function triggerGallerySearchChange() {
       if (!searchInput) return;
-      var route = getActiveRoute();
       var val = searchInput.value;
       if (searchClear) searchClear.hidden = !val;
-      if (searchBadgeDot) searchBadgeDot.hidden = !val.trim();
+      searchQuery = val;
+      updateGallery();
+      syncUrlState();
+    }
 
-      if (route === 'team') {
-      var plantParam = getTeamPlantParam();
-      if (plantParam) {
-        currentTeamPlant = plantParam;
-        teamSearchQuery = '';
-      }
-        teamSearchQuery = val;
-        renderTeamView();
-        syncTeamUrlState();
-      } else {
-        searchQuery = val;
-        updateGallery();
-        syncUrlState();
-      }
+    function triggerTeamSearchChange() {
+      if (!teamSearchInput) return;
+      var val = teamSearchInput.value;
+      if (teamSearchClear) teamSearchClear.hidden = !val;
+      teamSearchQuery = val;
+      renderTeamView();
+      syncTeamUrlState();
     }
 
     if (searchInput) {
-      searchInput.addEventListener('input', triggerSearchChange);
-      searchInput.addEventListener('search', triggerSearchChange);
-      searchInput.addEventListener('keyup', triggerSearchChange);
+      searchInput.addEventListener('input', triggerGallerySearchChange);
+      searchInput.addEventListener('search', triggerGallerySearchChange);
+      searchInput.addEventListener('keyup', triggerGallerySearchChange);
       searchInput.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') {
           if (this.value) {
             this.value = '';
-            triggerSearchChange();
+            triggerGallerySearchChange();
           }
-          closeSearchPopover();
+        }
+      });
+    }
+
+    if (teamSearchInput) {
+      teamSearchInput.addEventListener('input', triggerTeamSearchChange);
+      teamSearchInput.addEventListener('search', triggerTeamSearchChange);
+      teamSearchInput.addEventListener('keyup', triggerTeamSearchChange);
+      teamSearchInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          if (this.value) {
+            this.value = '';
+            triggerTeamSearchChange();
+          }
         }
       });
     }
@@ -2289,7 +2252,10 @@
     document.addEventListener('keydown', function (e) {
       var route = getActiveRoute();
       if (route !== 'gallery' && route !== 'team') return;
-      if (!searchInput) return;
+
+      var targetInput = (route === 'team') ? teamSearchInput : searchInput;
+      var triggerFn = (route === 'team') ? triggerTeamSearchChange : triggerGallerySearchChange;
+      if (!targetInput) return;
 
       var activeTag = (document.activeElement && document.activeElement.tagName) || '';
       if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') {
@@ -2303,17 +2269,15 @@
 
       if (e.key && e.key.length === 1) {
         e.preventDefault();
-        openSearchPopover();
-        searchInput.focus();
-        searchInput.value += e.key;
-        triggerSearchChange();
+        targetInput.focus();
+        targetInput.value += e.key;
+        triggerFn();
       } else if (e.key === 'Backspace') {
-        if (searchInput.value.length > 0) {
+        if (targetInput.value.length > 0) {
           e.preventDefault();
-          openSearchPopover();
-          searchInput.focus();
-          searchInput.value = searchInput.value.slice(0, -1);
-          triggerSearchChange();
+          targetInput.focus();
+          targetInput.value = targetInput.value.slice(0, -1);
+          triggerFn();
         }
       }
     });
@@ -2324,7 +2288,17 @@
           searchInput.value = '';
           searchInput.focus();
         }
-        triggerSearchChange();
+        triggerGallerySearchChange();
+      });
+    }
+
+    if (teamSearchClear) {
+      teamSearchClear.addEventListener('click', function () {
+        if (teamSearchInput) {
+          teamSearchInput.value = '';
+          teamSearchInput.focus();
+        }
+        triggerTeamSearchChange();
       });
     }
 
@@ -2333,9 +2307,9 @@
     if (teamEmptyClearBtn) {
       teamEmptyClearBtn.addEventListener('click', function () {
         clearTeamFilter();
-        if (searchInput) {
-          searchInput.value = '';
-          searchInput.focus();
+        if (teamSearchInput) {
+          teamSearchInput.value = '';
+          teamSearchInput.focus();
         }
       });
     }
