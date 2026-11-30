@@ -21,6 +21,8 @@
   "clientIp.detectedRegion": "Detected Region",
   "clientIp.quickPresets": "Quick Presets",
   "clientIp.btnDetect": "Auto Detect",
+  "clientIp.btnClear": "Clear IP",
+  "clientIp.notDetected": "Not detected",
   "clientIp.btnSave": "Save & Apply IP",
   "clientIp.cancel": "Cancel",
   "clientIp.matchedMm": "Myanmar Area Workspace (MM · 172.23.x.x)",

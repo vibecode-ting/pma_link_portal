@@ -134,11 +134,11 @@
         </button>
 
         <!-- IP badge (compact) -->
-        <button type="button" id="headerDetectedIp" class="header-ip-badge"
+        <button type="button" id="headerDetectedIp" class="header-ip-badge not-detected"
                 title="Client Machine IPv4 &amp; Region (Click to configure)">
           <span class="ip-dot"></span>
-          <span id="headerIpText">Auto (MM)</span>
-          <span id="headerIpRegion" class="ip-region-tag">MM</span>
+          <span id="headerIpText" data-i18n="clientIp.notDetected">Not detected</span>
+          <span id="headerIpRegion" class="ip-region-tag">--</span>
         </button>
 
         <!-- Mobile hamburger (shown only on small screens) -->
@@ -804,17 +804,16 @@
         <div class="client-ip-card">
           <div class="client-ip-card-header">
             <div class="client-ip-status-indicator">
-              <span class="client-ip-pulse-dot"></span>
+              <span class="client-ip-pulse-dot" id="clientIpPulseDot"></span>
               <span class="client-ip-adapter-title" data-i18n="clientIp.adapterTitle">Active Network Adapter</span>
             </div>
             <span class="client-ip-net-type">Ethernet / WLAN</span>
           </div>
           <div class="client-ip-card-details">
-            <div class="client-ip-desc" data-i18n="clientIp.adapterDesc">Intel(R) Ethernet Connection (7) I219-V</div>
             <div class="client-ip-info-grid">
               <div class="client-ip-info-item">
-                <span class="client-ip-info-label" data-i18n="clientIp.gatewayLabel">Default Gateway</span>
-                <span class="client-ip-info-val">172.23.86.254</span>
+                <span class="client-ip-info-label">Detection Status</span>
+                <span class="client-ip-info-val"><strong id="clientIpStatusText">Not detected</strong></span>
               </div>
               <div class="client-ip-info-item">
                 <span class="client-ip-info-label" data-i18n="clientIp.workspaceLabel">Routed Workspace</span>
@@ -832,45 +831,32 @@
           </label>
           <div class="client-ip-input-wrapper">
             <span class="client-ip-input-prefix">IPv4</span>
-            <input type="text" id="clientIpInput" class="client-ip-input" placeholder="172.23.86.119" spellcheck="false" autocomplete="off">
-            <span id="clientIpStatusBadge" class="client-ip-status-badge">MM</span>
+            <input type="text" id="clientIpInput" class="client-ip-input" placeholder="e.g. 172.23.xx.xx or 172.17.xx.xx" spellcheck="false" autocomplete="off">
+            <span id="clientIpStatusBadge" class="client-ip-status-badge">--</span>
           </div>
-          <div class="client-ip-field-hint" data-i18n="clientIp.inputHint">Enter full private IPv4 address (e.g. 172.23.86.119). Never masked.</div>
+          <div class="client-ip-field-hint" data-i18n="clientIp.inputHint">Enter client machine internal IPv4 address (Ethernet, WLAN, or VNC). Never masked.</div>
         </div>
 
         <!-- Live Detected Region Alert -->
-        <div id="clientIpRegionAlert" class="client-ip-alert client-ip-alert-success">
+        <div id="clientIpRegionAlert" class="client-ip-alert">
           <div class="client-ip-alert-icon">🌐</div>
           <div class="client-ip-alert-content">
             <div class="client-ip-alert-title" data-i18n="clientIp.detectedRegion">Detected Region</div>
-            <div id="clientIpRegionName" class="client-ip-alert-desc">Myanmar Area Workspace (MM · 172.23.x.x)</div>
-          </div>
-        </div>
-
-        <!-- Quick Presets -->
-        <div class="client-ip-presets-section">
-          <span class="client-ip-presets-label" data-i18n="clientIp.quickPresets">Quick Presets:</span>
-          <div class="client-ip-presets-list">
-            <button type="button" class="client-ip-preset-btn" data-ip="172.23.86.119" data-area="MM">
-              <span>🇲🇲 MM</span> <code class="client-ip-preset-ip">172.23.86.119</code>
-            </button>
-            <button type="button" class="client-ip-preset-btn" data-ip="172.17.10.100" data-area="TW">
-              <span>🇹🇼 TW</span> <code class="client-ip-preset-ip">172.17.10.100</code>
-            </button>
-            <button type="button" class="client-ip-preset-btn" data-ip="172.22.10.100" data-area="VN">
-              <span>🇻🇳 VN</span> <code class="client-ip-preset-ip">172.22.10.100</code>
-            </button>
+            <div id="clientIpRegionName" class="client-ip-alert-desc">No internal IPv4 address detected. Click Auto Detect or enter IP manually.</div>
           </div>
         </div>
       </div>
 
       <!-- Footer -->
       <div class="modal-footer client-ip-modal-footer">
-        <button type="button" id="clientIpResetBtn" class="btn btn-ghost client-ip-btn-detect" title="Re-gather local interface via WebRTC">
+        <button type="button" id="clientIpResetBtn" class="btn btn-ghost client-ip-btn-detect" title="Detect local interface via WebRTC (prompts once to unmask browser mDNS)">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle; margin-right:4px;">
             <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
           </svg>
           <span data-i18n="clientIp.btnDetect">Auto Detect</span>
+        </button>
+        <button type="button" id="clientIpClearBtn" class="btn btn-ghost" title="Clear saved IP and reset to Not Detected">
+          <span data-i18n="clientIp.btnClear">Clear IP</span>
         </button>
         <div class="client-ip-footer-actions">
           <button type="button" id="clientIpCancelBtn" class="btn btn-ghost" data-i18n="clientIp.cancel">Cancel</button>

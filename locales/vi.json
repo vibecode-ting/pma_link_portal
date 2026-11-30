@@ -21,6 +21,8 @@
   "clientIp.detectedRegion": "Khu vực xác định",
   "clientIp.quickPresets": "Cài đặt nhanh",
   "clientIp.btnDetect": "Tự động phát hiện",
+  "clientIp.btnClear": "Xóa IP",
+  "clientIp.notDetected": "Không phát hiện",
   "clientIp.btnSave": "Lưu & Áp dụng IP",
   "clientIp.cancel": "Hủy",
   "clientIp.matchedMm": "Vùng làm việc Myanmar (MM · 172.23.x.x)",

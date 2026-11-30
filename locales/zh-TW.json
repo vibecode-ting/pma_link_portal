@@ -21,6 +21,8 @@
   "clientIp.detectedRegion": "判定區域",
   "clientIp.quickPresets": "快速預設",
   "clientIp.btnDetect": "自動偵測",
+  "clientIp.btnClear": "清除 IP",
+  "clientIp.notDetected": "未偵測到",
   "clientIp.btnSave": "儲存並套用 IP",
   "clientIp.cancel": "取消",
   "clientIp.matchedMm": "緬甸廠工作區 (MM · 172.23.x.x)",

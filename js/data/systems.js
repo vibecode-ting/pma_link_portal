@@ -144,26 +144,30 @@
   }
 
   function getDefaultIpForArea(area) {
-    var a = (area || currentArea || 'MM').toUpperCase();
-    if (a === 'TW') return '172.17.10.100';
-    if (a === 'VN') return '172.22.10.100';
-    return '172.23.86.119';
+    return null;
   }
 
   function getIpRegion(ip) {
-    if (!ip) return { code: 'MM', name: 'Myanmar (MM)' };
+    if (!ip) return null;
     var s = String(ip).trim();
     if (s.indexOf('172.23.') === 0) return { code: 'MM', name: 'Myanmar (MM)' };
     if (s.indexOf('172.17.') === 0) return { code: 'TW', name: 'Taiwan (TW)' };
     if (s.indexOf('172.22.') === 0) return { code: 'VN', name: 'Vietnam (VN)' };
     if (isInternalIpv4(s)) {
-      return { code: 'INT', name: 'Internal Network' };
+      return { code: 'LAN', name: 'Internal Network' };
     }
-    return { code: 'MM', name: 'Myanmar (MM)' };
+    return null;
   }
 
   function setClientIp(ip) {
-    if (!ip) return;
+    if (!ip) {
+      window.POUCHEN_DETECTED_IP = null;
+      try { localStorage.removeItem('pouchen_client_ip'); } catch (e) {}
+      try {
+        window.dispatchEvent(new CustomEvent('pouchen:ipdetected', { detail: { ip: null, region: null } }));
+      } catch (e) {}
+      return;
+    }
     var clean = String(ip).trim();
     window.POUCHEN_DETECTED_IP = clean;
     try {
@@ -174,7 +178,7 @@
     } catch (e) {}
   }
 
-  function detectLocalIp() {
+  function detectLocalIp(allowPrompt) {
     return new Promise(function (resolve) {
       // 1. Check user-saved client IP from localStorage (strictly internal)
       try {
@@ -192,89 +196,113 @@
         }
       } catch (e) {}
 
-      // 3. WebRTC ICE Gathering (Strictly internal interfaces, ZERO public STUN to prevent external WAN leakage)
-      var resolved = false;
-      var gatheredIps = [];
+      // 3. WebRTC ICE Gathering
+      function gatherIce(stream) {
+        var resolved = false;
+        var gatheredIps = [];
 
-      function finish() {
-        if (resolved) return;
-        resolved = true;
-        try { pc.close(); } catch (e) {}
-
-        // Prioritize Pouchen factory subnets: MM (172.23), TW (172.17), VN (172.22)
-        var matchPouchen = gatheredIps.find(function (ip) {
-          return ip.indexOf('172.23.') === 0 || ip.indexOf('172.17.') === 0 || ip.indexOf('172.22.') === 0;
-        });
-        if (matchPouchen) return resolve(matchPouchen);
-
-        // Next prioritize other internal private IPs
-        var matchLan = gatheredIps.find(isInternalIpv4);
-        if (matchLan) return resolve(matchLan);
-
-        // If no internal IP detected (browser mDNS protected or no WebRTC), resolve null
-        resolve(null);
-      }
-
-      try {
-        var RTCPC = window.RTCPeerConnection || window.webkitRTCPeerConnection || window.mozRTCPeerConnection;
-        if (!RTCPC) return finish();
-
-        // STRICTLY empty iceServers to only gather internal local interface candidates (Ethernet / WLAN)
-        var pc = new RTCPC({ iceServers: [] });
-
-        pc.createDataChannel('local-detect', { reliable: false });
-        pc.createOffer().then(function (offer) {
-          return pc.setLocalDescription(offer);
-        }).catch(function () {
-          finish();
-        });
-
-        pc.onicecandidate = function (ice) {
-          if (!ice || !ice.candidate) {
-            finish();
-            return;
+        function finish() {
+          if (resolved) return;
+          resolved = true;
+          try { pc.close(); } catch (e) {}
+          if (stream) {
+            try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
           }
-          var cand = ice.candidate.candidate || '';
-          var addr = ice.candidate.address || '';
-          if (addr && isInternalIpv4(addr) && gatheredIps.indexOf(addr) === -1) {
-            gatheredIps.push(addr);
-            if (addr.indexOf('172.23.') === 0 || addr.indexOf('172.17.') === 0 || addr.indexOf('172.22.') === 0) {
+
+          // Prioritize Pouchen factory subnets: MM (172.23), TW (172.17), VN (172.22)
+          var matchPouchen = gatheredIps.find(function (ip) {
+            return ip.indexOf('172.23.') === 0 || ip.indexOf('172.17.') === 0 || ip.indexOf('172.22.') === 0;
+          });
+          if (matchPouchen) return resolve(matchPouchen);
+
+          // Next prioritize other internal private IPs
+          var matchLan = gatheredIps.find(isInternalIpv4);
+          if (matchLan) return resolve(matchLan);
+
+          // Strictly resolve null - zero fallback!
+          resolve(null);
+        }
+
+        try {
+          var RTCPC = window.RTCPeerConnection || window.webkitRTCPeerConnection || window.mozRTCPeerConnection;
+          if (!RTCPC) return finish();
+
+          // STRICTLY empty iceServers to only gather internal local interface candidates (Ethernet / WLAN)
+          var pc = new RTCPC({ iceServers: [] });
+
+          pc.createDataChannel('local-detect', { reliable: false });
+          pc.createOffer().then(function (offer) {
+            return pc.setLocalDescription(offer);
+          }).catch(function () {
+            finish();
+          });
+
+          pc.onicecandidate = function (ice) {
+            if (!ice || !ice.candidate) {
               finish();
               return;
             }
-          }
-          // Extract any IPv4 addresses in candidate string
-          var regex = /([0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3})/g;
-          var m;
-          while ((m = regex.exec(cand)) !== null) {
-            var foundIp = m[1];
-            if (isInternalIpv4(foundIp) && gatheredIps.indexOf(foundIp) === -1) {
-              gatheredIps.push(foundIp);
-              // If it's a Pouchen regional subnet, finish immediately
-              if (foundIp.indexOf('172.23.') === 0 || foundIp.indexOf('172.17.') === 0 || foundIp.indexOf('172.22.') === 0) {
+            var cand = ice.candidate.candidate || '';
+            var addr = ice.candidate.address || '';
+            if (addr && isInternalIpv4(addr) && gatheredIps.indexOf(addr) === -1) {
+              gatheredIps.push(addr);
+              if (addr.indexOf('172.23.') === 0 || addr.indexOf('172.17.') === 0 || addr.indexOf('172.22.') === 0) {
                 finish();
                 return;
               }
             }
-          }
-        };
+            // Extract any IPv4 addresses in candidate string
+            var regex = /([0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3})/g;
+            var m;
+            while ((m = regex.exec(cand)) !== null) {
+              var foundIp = m[1];
+              if (isInternalIpv4(foundIp) && gatheredIps.indexOf(foundIp) === -1) {
+                gatheredIps.push(foundIp);
+                // If it's a Pouchen regional subnet, finish immediately
+                if (foundIp.indexOf('172.23.') === 0 || foundIp.indexOf('172.17.') === 0 || foundIp.indexOf('172.22.') === 0) {
+                  finish();
+                  return;
+                }
+              }
+            }
+          };
 
-        setTimeout(finish, 1800);
-      } catch (e) {
-        finish();
+          setTimeout(finish, 1600);
+        } catch (e) {
+          finish();
+        }
+      }
+
+      // If user explicitly triggers detection and browser supports getUserMedia, request audio stream
+      // which allows Chromium to drop mDNS masking and reveal the real LAN IPv4
+      if (allowPrompt && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        navigator.mediaDevices.getUserMedia({ audio: true, video: false })
+          .then(function (stream) {
+            gatherIce(stream);
+          })
+          .catch(function () {
+            gatherIce(null);
+          });
+      } else {
+        gatherIce(null);
       }
     });
   }
 
   function resolveInitialArea() {
-    // 0. Kick off local IP detection immediately
-    var ipPromise = detectLocalIp().then(function (ip) {
+    // 0. Kick off local IP detection immediately (passive)
+    var ipPromise = detectLocalIp(false).then(function (ip) {
       if (ip) {
         window.POUCHEN_DETECTED_IP = ip;
         try {
           window.dispatchEvent(new CustomEvent('pouchen:ipdetected', { detail: { ip: ip, region: getIpRegion(ip) } }));
         } catch (e) {}
         console.log('[Area] Detected client IPv4:', ip);
+      } else {
+        window.POUCHEN_DETECTED_IP = null;
+        try {
+          window.dispatchEvent(new CustomEvent('pouchen:ipdetected', { detail: { ip: null, region: null } }));
+        } catch (e) {}
       }
       return ip;
     });

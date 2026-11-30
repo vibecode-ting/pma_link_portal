@@ -21,6 +21,8 @@
   "clientIp.detectedRegion": "သတ်မှတ်ရရှိသော ဒေသ",
   "clientIp.quickPresets": "အမြန်ရွေးချယ်ရန်",
   "clientIp.btnDetect": "အလိုအလျောက် ရှာဖွေမည်",
+  "clientIp.btnClear": "IP ရှင်းလင်းမည်",
+  "clientIp.notDetected": "ရှာမတွေ့ပါ",
   "clientIp.btnSave": "သိမ်းဆည်းပြီး အသုံးပြုမည်",
   "clientIp.cancel": "မလုပ်တော့ပါ",
   "clientIp.matchedMm": "မြန်မာ စက်ရုံခွဲ (MM · 172.23.x.x)",

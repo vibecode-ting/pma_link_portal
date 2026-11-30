@@ -447,6 +447,11 @@ button, input, select, textarea {
   flex-shrink: 0;
 }
 
+.header-ip-badge.not-detected .ip-dot {
+  background: #94a3b8;
+  box-shadow: 0 0 0 2px rgba(148, 163, 184, 0.25);
+}
+
 .header-ip-badge .ip-region-tag {
   display: inline-block;
   font-size: 0.58rem;
@@ -458,6 +463,11 @@ button, input, select, textarea {
   line-height: 1.4;
 }
 
+.header-ip-badge.not-detected .ip-region-tag {
+  background: rgba(148, 163, 184, 0.15);
+  color: #64748b;
+}
+
 [data-theme="dark"] .header-ip-badge {
   background: rgba(255, 255, 255, 0.05);
   border-color: rgba(255, 255, 255, 0.1);
@@ -467,6 +477,16 @@ button, input, select, textarea {
 [data-theme="dark"] .header-ip-badge .ip-region-tag {
   background: rgba(52, 211, 153, 0.18);
   color: #6ee7b7;
+}
+
+[data-theme="dark"] .header-ip-badge.not-detected .ip-dot {
+  background: #64748b;
+  box-shadow: 0 0 0 2px rgba(100, 116, 139, 0.25);
+}
+
+[data-theme="dark"] .header-ip-badge.not-detected .ip-region-tag {
+  background: rgba(255, 255, 255, 0.08);
+  color: #94a3b8;
 }
 
 /* ==========================================================================
