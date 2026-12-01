@@ -8,7 +8,7 @@
   <title>Internal System Gallery · Pouchen Myanmar Adidas</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="css/styles.css?v=20261201c">
+  <link rel="stylesheet" href="css/styles.css?v=20261201d">
   <script>
     /* Theme + language applied before first paint to avoid FOUC */
     (function () {
@@ -90,9 +90,6 @@
           <a href="#/feedback" class="nav-link" data-nav="feedback" data-i18n="nav.feedback">Feedback</a>
           <a href="#/about" class="nav-link" data-nav="about" data-i18n="nav.about">About</a>
         </nav>
-
-        <!-- Version Tag behind Menu -->
-        <span id="headerVersion" class="version-badge" title="Admin Portal (Ctrl+Alt+L)">v1.0.2</span>
       </div>
 
       <!-- RIGHT: Tools -->
@@ -505,7 +502,13 @@
     <section class="view" id="view-about" data-view="about" hidden>
       <div class="designer-hero-banner about-eng-banner">
         <div class="designer-hero-content">
-          <div class="designer-badge" data-i18n="about.badge">MULTI-REGION ENTERPRISE PORTAL · MM / TW / VN</div>
+          <div class="about-banner-badges">
+            <div class="designer-badge" data-i18n="about.badge">MULTI-REGION ENTERPRISE PORTAL · MM / TW / VN</div>
+            <button type="button" id="aboutVersionBadge" class="version-badge about-released-badge" title="Admin Portal (Ctrl+Alt+L)">
+              <span data-i18n="about.releasedVersion">Released Version :</span>
+              <strong id="headerVersion">v1.0.2</strong>
+            </button>
+          </div>
           <div class="about-title-row">
             <h1 class="designer-hero-title" data-i18n="about.heroTitle">About Pouchen Link Portal</h1>
             <p class="designer-hero-sub" data-i18n="about.heroSub">One link to remember — unified internal system directory, regional IPv4 auto-routing, and IT team lookup across Pouchen Myanmar (MM), Taiwan (TW), and Vietnam (VN).</p>

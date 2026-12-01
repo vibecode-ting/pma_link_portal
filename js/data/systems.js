@@ -119,9 +119,14 @@
 
     if (typeof document !== 'undefined') {
       var hv = document.getElementById('headerVersion');
+      var av = document.getElementById('aboutVersionBadge');
+      var verTip = 'Admin Portal (Ctrl+Alt+L)' + (catalogData.updatedAt ? ' · Updated: ' + catalogData.updatedAt : '');
       if (hv) {
         hv.textContent = 'v' + (catalogData.version || '1.1.0');
-        hv.title = 'Admin Portal (Ctrl+Alt+L)' + (catalogData.updatedAt ? ' · Updated: ' + catalogData.updatedAt : '');
+        hv.title = verTip;
+      }
+      if (av) {
+        av.title = verTip;
       }
       var areaSub = document.getElementById('headerAreaSub');
       if (areaSub && AREAS[currentArea]) {

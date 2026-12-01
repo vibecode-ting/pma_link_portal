@@ -2530,7 +2530,7 @@
         });
       }
     }
-    bindVersionClick('headerVersion');
+    bindVersionClick('aboutVersionBadge');
     bindVersionClick('footerVersion');
 
     // Check if on #/admin hash

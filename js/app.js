@@ -115,11 +115,18 @@
   /* Update Header Version & Last Modified Tooltip from meta.json */
   function syncHeaderMeta() {
     var hv = document.getElementById('headerVersion');
-    if (!hv) return;
+    var av = document.getElementById('aboutVersionBadge');
+    if (!hv && !av) return;
     var meta = window.POUCHEN_META || {};
     var ver = meta.version || '1.1.0';
-    hv.textContent = 'v' + ver;
-    hv.title = 'Admin Portal (Ctrl+Alt+L)' + (meta.updatedAt ? ' · Updated: ' + meta.updatedAt : '');
+    var tip = 'Admin Portal (Ctrl+Alt+L)' + (meta.updatedAt ? ' · Updated: ' + meta.updatedAt : '');
+    if (hv) {
+      hv.textContent = 'v' + ver;
+      hv.title = tip;
+    }
+    if (av) {
+      av.title = tip;
+    }
   }
 
   /* Render Category Dropdown (Live from categories.json, EN label + counts) */

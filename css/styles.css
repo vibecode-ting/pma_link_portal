@@ -9289,6 +9289,33 @@ html[lang="vi"][data-theme="light"] .tag-tab.active {
   background-size: 24px 24px !important;
 }
 
+.about-banner-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.about-banner-badges .designer-badge {
+  margin-bottom: 0;
+}
+
+.about-released-badge {
+  gap: 6px !important;
+  min-height: 26px !important;
+  padding: 3px 11px !important;
+  font-size: 0.76rem !important;
+  font-weight: 700 !important;
+  cursor: pointer;
+}
+
+.about-released-badge strong {
+  font-family: var(--font-sans) !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.02em;
+}
+
 .m-tag-link {
   display: inline-flex;
   align-items: center;

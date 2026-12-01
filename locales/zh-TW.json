@@ -161,6 +161,7 @@
   "tag.servers": "SERVERS",
   "tag.other": "其他",
   "about.badge": "跨區域企業系統入口 · MM / TW / VN",
+  "about.releasedVersion": "發布版本：",
   "about.heroTitle": "關於 Pouchen Link Portal",
   "about.heroSub": "只需記住一個連結 — 整合寶成緬甸 (MM)、台灣 (TW) 與越南 (VN) 廠區之內部系統目錄、IPv4 自動區域路由與跨區 IT 團隊名錄。",
   "about.card1.title": "組織與跨區覆蓋範圍",
