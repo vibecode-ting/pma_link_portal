@@ -350,5 +350,9 @@
   "admin.export.importExcelBtn": "Nhập Excel",
   "admin.export.jsonTitle": "Xuất các tệp JSON không gian làm việc",
   "gallery.multiTag": "Chọn nhiều thẻ",
-  "gallery.hideItHover": "Ẩn IT khi di chuột"
+  "gallery.hideItHover": "Ẩn IT khi di chuột",
+  "gallery.gridView": "Dạng lưới",
+  "gallery.listView": "Danh sách",
+  "gallery.tagsMore": "+{count} thêm",
+  "gallery.tagsLess": "Thu gọn"
 }

@@ -8,7 +8,7 @@
   <title>Internal System Gallery · Pouchen Myanmar Adidas</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="css/styles.css?v=20261201d">
+  <link rel="stylesheet" href="css/styles.css?v=20261201e">
   <script>
     /* Theme + language applied before first paint to avoid FOUC */
     (function () {
@@ -177,65 +177,44 @@
       <div class="system-quote-banner" id="systemQuoteBanner" aria-live="polite">
         <div class="tagline-line" id="systemQuoteText"></div>
       </div>
-      <!-- Unified Gallery Filter & Actions Bar -->
+      <!-- Unified Gallery 3-Row Toolbar (Rows 1 & 2 in Filter Bar, Row 3 above Grid) -->
       <div class="gallery-filter-bar">
-        <!-- LEFT: Vertical 3-Button Stack (Category, Search, Clear Filter) - Same Width -->
-        <div class="filter-left-stack">
-          <div class="category-select-wrap">
-            <select id="categorySelect" class="filter-category-select" aria-label="Filter by Category"></select>
-            <svg class="select-down-arrow" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-          </div>
-
-          <!-- Inline Search Input between Category and Clear Filter -->
-          <div class="filter-search-wrap" id="gallerySearchWrap">
-            <svg class="filter-search-icon" viewBox="0 0 24 24" width="13" height="13" fill="none"
-                 stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                 aria-hidden="true">
-              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
-            </svg>
-            <input type="search" id="searchInput" class="filter-search-input" autocomplete="off"
-                   data-i18n-attr="placeholder:search.placeholder" placeholder="Search systems…"
-                   aria-label="Search systems" aria-describedby="gallerySearchHint">
-            <button type="button" id="searchClear" class="filter-search-clear" hidden aria-label="Clear search">
-              <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor"
-                   stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
-                <path d="M18 6 6 18M6 6l12 12"/>
-              </svg>
-            </button>
-            <span id="gallerySearchHint" class="visually-hidden" data-i18n="search.hint">Search by name, description or tag</span>
-          </div>
-
-          <button type="button" id="btnClearCatFilter" class="btn-clear-cat-filter" title="Clear Filter (Show All Categories &amp; Clear Search)">✕ Clear Filter</button>
-        </div>
-
-        <div class="gallery-tags-strip">
-          <div class="tags-tabs" id="tagChips" role="group" aria-label="Filter by tag"></div>
-        </div>
-
-        <!-- RIGHT: Compact Action Stack + Checkbox Stack (Same Button Size) -->
-        <div class="filter-right-group">
-          <div class="filter-right-stack">
-            <!-- View Mode Toggle (Grid vs List) -->
-            <div class="view-mode-switch" role="group" aria-label="View mode">
-              <button type="button" class="view-mode-btn active" id="btnViewGrid" title="Grid View" aria-pressed="true">
-                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-                <span>Grid View</span>
-              </button>
-              <button type="button" class="view-mode-btn" id="btnViewList" title="Table / List View" aria-pressed="false">
-                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-                <span>List View</span>
-              </button>
+        <!-- ROW 1: Search & Actions -->
+        <div class="gallery-toolbar-row1">
+          <!-- Left: Unified Categories + Wide Search Systems (~45% width) -->
+          <div class="unified-search-group">
+            <div class="category-select-wrap">
+              <select id="categorySelect" class="filter-category-select" aria-label="Filter by Category"></select>
+              <svg class="select-down-arrow" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
             </div>
+            <div class="unified-group-divider" aria-hidden="true"></div>
+            <div class="filter-search-wrap" id="gallerySearchWrap">
+              <svg class="filter-search-icon" viewBox="0 0 24 24" width="14" height="14" fill="none"
+                   stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                   aria-hidden="true">
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+              </svg>
+              <input type="search" id="searchInput" class="filter-search-input" autocomplete="off"
+                     data-i18n-attr="placeholder:search.placeholder" placeholder="Search systems…"
+                     aria-label="Search systems" aria-describedby="gallerySearchHint">
+              <button type="button" id="searchClear" class="filter-search-clear" hidden aria-label="Clear search">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor"
+                     stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+                  <path d="M18 6 6 18M6 6l12 12"/>
+                </svg>
+              </button>
+              <span id="gallerySearchHint" class="visually-hidden" data-i18n="search.hint">Search by system name, URL, or tag</span>
+            </div>
+          </div>
 
-            <!-- Request URL Button -->
+          <!-- Right: Primary Request URL + Secondary Export Bookmarks -->
+          <div class="gallery-toolbar-row1-actions">
             <button type="button" id="btnRequestUrl" class="btn-request-url" title="Request a new system to be added">
-              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
               <span data-i18n="gallery.requestUrl">Request URL</span>
             </button>
-
-            <!-- Export to Browser Bookmarks Button -->
             <a href="#/bookmarks" id="btnExportBookmarks" class="btn-export-bookmarks" role="button" title="Export all systems to browser bookmarks (.html)">
-              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
                 <polyline points="9 10 12 13 15 10"/>
                 <line x1="12" y1="3" x2="12" y2="13"/>
@@ -243,26 +222,47 @@
               <span data-i18n="gallery.exportBookmarks">Export Bookmarks</span>
             </a>
           </div>
+        </div>
 
-          <div class="filter-check-stack">
-            <label class="filter-chk-btn" for="chkHideItHover" title="Hide Main Support IT contact info on hover — click System IT button to flip card">
-              <input type="checkbox" id="chkHideItHover" checked>
-              <span data-i18n="gallery.hideItHover">Hide IT Hover</span>
-            </label>
-            <label class="filter-chk-btn" for="chkMultiTag" title="Allow selecting multiple tags (unchecked = single selector)">
+        <!-- ROW 2: Scalable Tag Bar + Multi-Tag & Clear Filter -->
+        <div class="gallery-toolbar-row2">
+          <div class="gallery-tags-strip">
+            <div class="tags-tabs" id="tagChips" role="group" aria-label="Filter by tag"></div>
+          </div>
+          <div class="gallery-row2-controls">
+            <button type="button" id="clearFilters" class="btn-clear-filters-ghost" hidden title="Clear active category, tags, and search">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+              <span data-i18n="gallery.clearFilters">Clear Filter</span>
+            </button>
+            <label class="toolbar-switch-pill" for="chkMultiTag" title="Allow selecting multiple tags (unchecked = single selector)">
               <input type="checkbox" id="chkMultiTag">
-              <span data-i18n="gallery.multiTag">Multi-Tag</span>
+              <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+              <span class="switch-label" data-i18n="gallery.multiTag">Multi-Tag</span>
             </label>
           </div>
         </div>
       </div>
 
-      <!-- Result Counter & Clear Filter notice (subtle) -->
+      <!-- ROW 3: Results Count (Left) + Hide IT Hover & View Toggle (Right above grid) -->
       <div class="gallery-sub-bar">
         <span class="result-count" id="resultCount" role="status" aria-live="polite"></span>
-        <button type="button" id="clearFilters" class="btn-clear-filters" hidden>
-          <span>✕ Clear filters</span>
-        </button>
+        <div class="gallery-row3-controls">
+          <label class="toolbar-switch-pill" for="chkHideItHover" title="Hide Main Support IT contact info on hover — click System IT button to flip card">
+            <input type="checkbox" id="chkHideItHover" checked>
+            <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+            <span class="switch-label" data-i18n="gallery.hideItHover">Hide IT Hover</span>
+          </label>
+          <div class="view-mode-switch" role="group" aria-label="View mode">
+            <button type="button" class="view-mode-btn active" id="btnViewGrid" title="Grid View" aria-pressed="true">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+              <span data-i18n="gallery.gridView">Grid View</span>
+            </button>
+            <button type="button" class="view-mode-btn" id="btnViewList" title="List View" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+              <span data-i18n="gallery.listView">List View</span>
+            </button>
+          </div>
+        </div>
       </div>
 
       <!-- Card Grid Container: Default 6 Cards per row -->

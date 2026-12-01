@@ -350,5 +350,9 @@
   "admin.export.importExcelBtn": "Excel ထည့်သွင်းမည်",
   "admin.export.jsonTitle": "လုပ်ငန်းခွင် JSON ဖိုင်များ ထုတ်ယူခြင်း",
   "gallery.multiTag": "တဂ်အများရွေး",
-  "gallery.hideItHover": "Hover IT ဖျောက်ရန်"
+  "gallery.hideItHover": "Hover IT ဖျောက်ရန်",
+  "gallery.gridView": "Grid View",
+  "gallery.listView": "List View",
+  "gallery.tagsMore": "+{count} ထပ်ကြည့်ရန်",
+  "gallery.tagsLess": "လျှော့ပြရန်"
 }

@@ -186,11 +186,17 @@
 
   function syncMultiTagUI() {
     if (!chkMultiTagEl) chkMultiTagEl = document.getElementById('chkMultiTag');
+    if (tagChipsEl) {
+      tagChipsEl.classList.toggle('is-multi-tag', isMultiTagMode);
+    }
     if (!chkMultiTagEl) return;
     chkMultiTagEl.checked = isMultiTagMode;
     chkMultiTagEl.onchange = function () {
       isMultiTagMode = !!this.checked;
       try { localStorage.setItem('pouchen.multi_tag', isMultiTagMode ? 'true' : 'false'); } catch (e) {}
+      if (tagChipsEl) {
+        tagChipsEl.classList.toggle('is-multi-tag', isMultiTagMode);
+      }
       if (!isMultiTagMode && activeTags.size > 1) {
         var firstTag = activeTags.values().next().value;
         activeTags.clear();
@@ -198,6 +204,11 @@
         updateTagTabActiveStates();
         updateGallery();
         syncUrlState();
+      }
+      if (window.requestAnimationFrame) {
+        window.requestAnimationFrame(applyTagRowsCap);
+      } else {
+        applyTagRowsCap();
       }
     };
   }
@@ -219,36 +230,120 @@
     }
   }
 
-  function equalizeTagButtonWidths() {
+  var tagsBarExpanded = false;
+
+  function formatMoreTagsLabel(count) {
+    var txt = t('gallery.tagsMore', { count: count });
+    return (txt && txt !== 'gallery.tagsMore') ? txt : ('+' + count + ' more');
+  }
+
+  function formatLessTagsLabel() {
+    var txt = t('gallery.tagsLess');
+    return (txt && txt !== 'gallery.tagsLess') ? txt : 'Show less';
+  }
+
+  function applyTagRowsCap() {
     if (!tagChipsEl) return;
-    var btns = tagChipsEl.querySelectorAll('.tag-tab');
-    if (!btns || btns.length === 0) return;
-    var maxW = 0;
+    var oldToggle = tagChipsEl.querySelector('.tag-more-toggle');
+    if (oldToggle && oldToggle.parentNode) oldToggle.parentNode.removeChild(oldToggle);
+
+    var btns = Array.prototype.slice.call(tagChipsEl.querySelectorAll('.tag-tab'));
+    if (btns.length === 0) return;
+
     btns.forEach(function (b) {
+      b.hidden = false;
       b.style.minWidth = '';
       b.style.width = '';
-      var w = Math.ceil(b.getBoundingClientRect().width);
-      if (w > maxW) maxW = w;
     });
-    if (maxW > 0) {
-      btns.forEach(function (b) {
-        b.style.minWidth = maxW + 'px';
-        b.style.width = maxW + 'px';
+
+    // Determine distinct row top offsets inside flex-wrap container
+    var rowTops = [];
+    btns.forEach(function (b) {
+      var top = b.offsetTop;
+      if (rowTops.length === 0 || Math.abs(top - rowTops[rowTops.length - 1]) > 4) {
+        rowTops.push(top);
+      }
+    });
+
+    if (rowTops.length <= 2) {
+      tagsBarExpanded = false;
+      return;
+    }
+
+    var toggleBtn = document.createElement('button');
+    toggleBtn.type = 'button';
+    toggleBtn.className = 'tag-more-toggle';
+
+    if (tagsBarExpanded) {
+      toggleBtn.setAttribute('data-expanded', 'true');
+      toggleBtn.textContent = formatLessTagsLabel();
+      toggleBtn.addEventListener('click', function () {
+        tagsBarExpanded = false;
+        applyTagRowsCap();
       });
+      tagChipsEl.appendChild(toggleBtn);
+      return;
+    }
+
+    var maxSecondRowTop = rowTops[1] + 4;
+    var visibleBtns = [];
+    var hiddenBtns = [];
+
+    btns.forEach(function (b) {
+      if (b.offsetTop <= maxSecondRowTop) {
+        visibleBtns.push(b);
+      } else {
+        b.hidden = true;
+        hiddenBtns.push(b);
+      }
+    });
+
+    if (hiddenBtns.length === 0) return;
+
+    // Auto-expand if an active filter tag sits beyond Row 2 so selection stays visible
+    if (hiddenBtns.some(function (b) { return b.classList.contains('active'); })) {
+      tagsBarExpanded = true;
+      btns.forEach(function (b) { b.hidden = false; });
+      toggleBtn.setAttribute('data-expanded', 'true');
+      toggleBtn.textContent = formatLessTagsLabel();
+      toggleBtn.addEventListener('click', function () {
+        tagsBarExpanded = false;
+        applyTagRowsCap();
+      });
+      tagChipsEl.appendChild(toggleBtn);
+      return;
+    }
+
+    toggleBtn.setAttribute('data-expanded', 'false');
+    toggleBtn.textContent = formatMoreTagsLabel(hiddenBtns.length);
+    toggleBtn.addEventListener('click', function () {
+      tagsBarExpanded = true;
+      applyTagRowsCap();
+    });
+
+    tagChipsEl.insertBefore(toggleBtn, hiddenBtns[0]);
+
+    // Ensure the +N more button itself fits on row 2 without wrapping to row 3
+    while (toggleBtn.offsetTop > maxSecondRowTop && visibleBtns.length > 1) {
+      var candidate = visibleBtns.pop();
+      candidate.hidden = true;
+      hiddenBtns.unshift(candidate);
+      toggleBtn.textContent = formatMoreTagsLabel(hiddenBtns.length);
+      tagChipsEl.insertBefore(toggleBtn, candidate);
     }
   }
 
-  /* Render Tag Filter Tabs — equal-width eye-catchy buttons without counts, zero flicker on selection */
+  /* Render Tag Filter Tabs — compact auto-width pills with 2-row cap + multi-tag checkmarks */
   function renderTagTabs() {
     if (!tagChipsEl) tagChipsEl = document.getElementById('tagChips');
     if (!tagChipsEl) return;
     var tags = window.POUCHEN_TAGS || [];
     var isAllActive = activeTags.size === 0;
+    var checkSvg = '<svg class="tag-check-icon" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
     var html = '';
 
-    // First tab: [ ALL ]
     html += '<button type="button" class="tag-tab' + (isAllActive ? ' active' : '') + '" data-tag="all" aria-pressed="' + (isAllActive ? 'true' : 'false') + '">';
-    html += 'ALL';
+    html += checkSvg + '<span class="tag-label">ALL</span>';
     html += '</button>';
 
     tags.forEach(function (tag) {
@@ -256,15 +351,16 @@
       var label = (tag.label && tag.label.en) || (typeof tag.label === 'string' ? tag.label : '') || tag.id.toUpperCase();
 
       html += '<button type="button" class="tag-tab' + (isSelected ? ' active' : '') + '" data-tag="' + tag.id + '" aria-pressed="' + (isSelected ? 'true' : 'false') + '">';
-      html += escapeHtml(label.toUpperCase());
+      html += checkSvg + '<span class="tag-label">' + escapeHtml(label.toUpperCase()) + '</span>';
       html += '</button>';
     });
 
+    tagChipsEl.classList.toggle('is-multi-tag', isMultiTagMode);
     tagChipsEl.innerHTML = html;
 
-    equalizeTagButtonWidths();
+    applyTagRowsCap();
     if (window.requestAnimationFrame) {
-      window.requestAnimationFrame(equalizeTagButtonWidths);
+      window.requestAnimationFrame(applyTagRowsCap);
     }
 
     tagChipsEl.querySelectorAll('.tag-tab').forEach(function (btn) {
@@ -590,15 +686,18 @@
           tagsHtml += '<span class="card-tag-overflow" title="' + escapeHtml(allTagLabels) + '">+' + overflowCount + '</span>';
         }
 
+        // Tag-based dynamic border class (QAS -> Amber, PRD -> Emerald, Neither -> Neutral Slate)
+        var lowerTags = allTags.map(function (t) { return (t || '').toLowerCase(); });
+        var isQas = lowerTags.indexOf('qas') !== -1;
+        var isPrd = lowerTags.indexOf('prd') !== -1;
+        var borderClass = isQas ? ' card-border-qas' : (isPrd ? ' card-border-prd' : ' card-border-default');
+
         // Main Card (role=button, clickable to launch URL on front face)
         var isPinned = pinnedSystems.indexOf(sys.id) !== -1;
         var pinnedCardClass = isPinned ? ' pinned-card' : '';
-        gridHtml += '<article class="system-card' + pinnedCardClass + '" data-id="' + sys.id + '" data-url="' + escapeHtml(sys.url) + '" role="button" tabindex="0" title="' + escapeHtml(name) + '">';
+        gridHtml += '<article class="system-card' + pinnedCardClass + borderClass + '" data-id="' + sys.id + '" data-url="' + escapeHtml(sys.url) + '" role="button" tabindex="0" title="' + escapeHtml(name) + '">';
         gridHtml += '  <div class="system-card-inner">';
         gridHtml += '    <div class="card-face card-front-face">';
-
-        // QAS check (displayed inline before & after system name)
-        var isQas = (sys.tags || []).some(function (t) { return (t || '').toLowerCase() === 'qas'; });
 
         // Pinned: show gold star at top-RIGHT corner (always visible when pinned)
         if (isPinned) {
@@ -624,17 +723,9 @@
         // 2. HERO LOGO BOX
         gridHtml += '      <div class="card-hero-icon" aria-hidden="true">' + renderSystemIcon(sys.icon) + '</div>';
 
-        // 3. CARD INFO: Title, URL, System IT flip button
+        // 3. CARD INFO: Title, URL, System IT flip button (no duplicate QAS badges)
         gridHtml += '      <div class="card-info">';
-        if (isQas) {
-          gridHtml += '        <div class="card-title-row">';
-          gridHtml += '          <span class="card-qas-badge" title="Quality Assurance System">QAS</span>';
-          gridHtml += '          <h2 class="card-title" title="' + escapeHtml(name) + '">' + escapeHtml(name) + '</h2>';
-          gridHtml += '          <span class="card-qas-badge" title="Quality Assurance System">QAS</span>';
-          gridHtml += '        </div>';
-        } else {
-          gridHtml += '        <h2 class="card-title" title="' + escapeHtml(name) + '">' + escapeHtml(name) + '</h2>';
-        }
+        gridHtml += '        <h2 class="card-title" title="' + escapeHtml(name) + '">' + escapeHtml(name) + '</h2>';
         gridHtml += '        <div class="card-url-row">';
         gridHtml += '          <span class="status-dot status-dot-' + (sys.status || 'active') + '" title="' + escapeHtml(t(statusKey)) + '"></span>';
         gridHtml += '          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"/></svg>';
@@ -828,9 +919,7 @@
         tableHtml += '<tr data-id="' + sys.id + '">';
         tableHtml += '  <td class="table-pin-col"><button type="button" class="table-pin-btn' + (isPinned ? ' pinned' : '') + '" data-id="' + sys.id + '" title="' + (isPinned ? 'Unpin' : 'Pin to top') + '">' + (isPinned ? '⭐' : '☆') + '</button></td>';
         tableHtml += '  <td><div class="table-icon-wrap">' + renderSystemIcon(sys.icon) + '</div></td>';
-        var isQasList = (sys.tags || []).some(function (tg) { return (tg || '').toLowerCase() === 'qas'; });
-        var qasListBadge = isQasList ? ' <span class="table-qas-badge" title="Quality Assurance System">QAS</span>' : '';
-        tableHtml += '  <td class="table-name-cell"><div class="table-name-top"><a href="' + escapeHtml(sys.url) + '" target="_blank" rel="noopener noreferrer" class="table-sys-name" title="Open ' + escapeHtml(name) + '">' + escapeHtml(name) + ' ↗</a>' + qasListBadge + '</div><div class="table-sys-url" title="' + escapeHtml(sys.url) + '"><span class="status-dot status-dot-' + (sys.status || 'active') + '" title="' + t(statusKey) + '"></span><span class="table-url-text">' + escapeHtml(sys.url) + '</span></div></td>';
+        tableHtml += '  <td class="table-name-cell"><div class="table-name-top"><a href="' + escapeHtml(sys.url) + '" target="_blank" rel="noopener noreferrer" class="table-sys-name" title="Open ' + escapeHtml(name) + '">' + escapeHtml(name) + ' ↗</a></div><div class="table-sys-url" title="' + escapeHtml(sys.url) + '"><span class="status-dot status-dot-' + (sys.status || 'active') + '" title="' + t(statusKey) + '"></span><span class="table-url-text">' + escapeHtml(sys.url) + '</span></div></td>';
         tableHtml += '  <td><span class="card-category">' + escapeHtml(catLabel) + '</span>' + (sys.crossRegion ? ' <span class="badge badge-cross-region" style="font-size:0.65rem;" title="Cross Region IT Support">🌐 Region</span>' : '') + '</td>';
         // Description hidden from list view per user request
         tableHtml += '  <td>';
@@ -2579,11 +2668,11 @@
     // Hash routing
     window.addEventListener('hashchange', handleRoute);
 
-    // Keep tag button widths equal on viewport resize (never on tag click)
+    // Recalculate 2-row tag wrap on viewport resize
     var resizeTimer = null;
     window.addEventListener('resize', function () {
       clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(equalizeTagButtonWidths, 120);
+      resizeTimer = setTimeout(applyTagRowsCap, 120);
     });
 
     // Locale change event (instant 0ms update, tag buttons never flicker)
@@ -2594,6 +2683,7 @@
       syncMultiTagUI();
       syncHideItHoverUI();
       updateTagTabActiveStates();
+      applyTagRowsCap();
       populateFormSelects();
       var route = getActiveRoute();
       if (route === 'team') {

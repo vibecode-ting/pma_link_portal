@@ -350,5 +350,9 @@
   "admin.export.importExcelBtn": "導入 Excel",
   "admin.export.jsonTitle": "工作區 JSON 檔案導出",
   "gallery.multiTag": "多標籤篩選",
-  "gallery.hideItHover": "隱藏懸停 IT 資訊"
+  "gallery.hideItHover": "隱藏懸停 IT 資訊",
+  "gallery.gridView": "網格檢視",
+  "gallery.listView": "清單檢視",
+  "gallery.tagsMore": "+{count} 更多",
+  "gallery.tagsLess": "收合標籤"
 }

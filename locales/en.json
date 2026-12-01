@@ -38,7 +38,7 @@
   "gallery.exportBookmarks": "Export Bookmarks",
   "gallery.category": "Category",
   "gallery.tags": "Tags",
-  "gallery.clearFilters": "Clear filters",
+  "gallery.clearFilters": "Clear Filter",
   "gallery.noResults.title": "No systems found",
   "gallery.noResults.desc": "Try a different search term or clear the active filters.",
   "gallery.results": "{count} systems found",
@@ -350,5 +350,9 @@
   "admin.export.importExcelBtn": "Import Excel",
   "admin.export.jsonTitle": "Workspace JSON Files Export",
   "gallery.multiTag": "Multi-Tag",
-  "gallery.hideItHover": "Hide IT Hover"
+  "gallery.hideItHover": "Hide IT Hover",
+  "gallery.gridView": "Grid View",
+  "gallery.listView": "List View",
+  "gallery.tagsMore": "+{count} more",
+  "gallery.tagsLess": "Show less"
 }
