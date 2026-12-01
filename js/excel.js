@@ -340,23 +340,14 @@
       'Backup By',
       'Hide From ALL',
       'Cross Region Support',
-      'Description (EN)',
-      'Description (MY)',
-      'Description (ZH-TW)',
-      'Description (VI)',
       'Added Date'
     ];
     var sysRows = (catalogData.systems || []).map(function (sys) {
       var n = sys.name || {};
-      var d = sys.description || {};
       var nameEn = typeof n === 'string' ? n : (n.en || sys.id);
       var nameMy = typeof n === 'string' ? '' : (n.my || '');
       var nameZh = typeof n === 'string' ? '' : (n['zh-TW'] || '');
       var nameVi = typeof n === 'string' ? '' : (n.vi || '');
-      var descEn = typeof d === 'string' ? d : (d.en || '');
-      var descMy = typeof d === 'string' ? '' : (d.my || '');
-      var descZh = typeof d === 'string' ? '' : (d['zh-TW'] || '');
-      var descVi = typeof d === 'string' ? '' : (d.vi || '');
 
       return [
         sys.id || '',
@@ -373,10 +364,6 @@
         (sys.backupBy || []).join(', '),
         sys.hideFromAll ? 'YES' : 'NO',
         sys.crossRegion ? 'YES' : 'NO',
-        descEn,
-        descMy,
-        descZh,
-        descVi,
         sys.addedAt || ''
       ];
     });
@@ -639,10 +626,6 @@
           var nameMy = o['system name (my)'] || o['name (my)'] || nameEn;
           var nameZh = o['system name (zh-tw)'] || o['name (zh-tw)'] || o['name (zh)'] || nameEn;
           var nameVi = o['system name (vi)'] || o['name (vi)'] || nameEn;
-          var descEn = o['description (en)'] || o['desc (en)'] || o['description'] || '';
-          var descMy = o['description (my)'] || o['desc (my)'] || '';
-          var descZh = o['description (zh-tw)'] || o['desc (zh-tw)'] || o['desc (zh)'] || '';
-          var descVi = o['description (vi)'] || o['desc (vi)'] || '';
           var tagsStr = o['tags'] || '';
           var backupStr = o['backup by'] || o['backupby'] || o['backups'] || '';
           var hideVal = (o['hide from all'] || o['hide'] || '').toLowerCase();
@@ -653,7 +636,6 @@
           return {
             id: id,
             name: { en: nameEn, my: nameMy, 'zh-TW': nameZh, vi: nameVi },
-            description: { en: descEn, my: descMy, 'zh-TW': descZh, vi: descVi },
             url: o['url'] || o['link'] || 'https://',
             category: o['category'] || 'production',
             tags: tagsStr ? tagsStr.split(',').map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean) : [],

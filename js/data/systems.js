@@ -502,6 +502,8 @@
             window.POUCHEN_DATA_LOADED = true;
             syncGlobals();
             fetchAllRegionMembers();
+            fetchAllRegionSystems();
+            loadIconsManifest();
             return catalogData;
           })
           .catch(function () {
@@ -509,12 +511,16 @@
             window.POUCHEN_DATA_LOADED = true;
             syncGlobals();
             fetchAllRegionMembers();
+            fetchAllRegionSystems();
+            loadIconsManifest();
             return catalogData;
           });
       }
 
       return fetchAllFromServer(currentArea).then(function (res) {
         fetchAllRegionMembers();
+        fetchAllRegionSystems();
+        loadIconsManifest();
         return res;
       });
     });
@@ -642,6 +648,7 @@
   // Admin mutation helpers
   function addSystem(sys) {
     if (!sys.id) sys.id = 'sys-' + Date.now();
+    if (sys && sys.description !== undefined) delete sys.description;
     catalogData.systems.push(sys);
     if (sys.handledBy) {
       syncMemberForSystem(sys.id, sys.handledBy, sys.name && (sys.name.en || sys.name));
@@ -653,6 +660,9 @@
     var idx = catalogData.systems.findIndex(function (s) { return s.id === id; });
     if (idx !== -1) {
       catalogData.systems[idx] = Object.assign({}, catalogData.systems[idx], newSys);
+      if (catalogData.systems[idx].description !== undefined) {
+        delete catalogData.systems[idx].description;
+      }
       if (newSys.handledBy !== undefined) {
         var sObj = catalogData.systems[idx];
         var sName = sObj.name && (sObj.name.en || sObj.name);
@@ -828,6 +838,8 @@
   }
 
   var allRegionMembersCache = [];
+  var allRegionMembersByArea = {};
+  var allRegionSystemsByArea = {};
 
   function getAllRegionMembers() {
     if (allRegionMembersCache && allRegionMembersCache.length > 0) {
@@ -867,6 +879,30 @@
     return allMembers;
   }
 
+  function getRegionMembers(area) {
+    var a = (area || currentArea).toUpperCase();
+    if (a === currentArea) {
+      return (catalogData.team || []).map(function (m) {
+        return Object.assign({}, m, { area: currentArea });
+      });
+    }
+    if (allRegionMembersByArea[a]) {
+      return allRegionMembersByArea[a].slice();
+    }
+    return [];
+  }
+
+  function getRegionSystems(area) {
+    var a = (area || currentArea).toUpperCase();
+    if (a === currentArea) {
+      return (catalogData.systems || []).slice();
+    }
+    if (allRegionSystemsByArea[a]) {
+      return allRegionSystemsByArea[a].slice();
+    }
+    return [];
+  }
+
   function fetchAllRegionMembers() {
     var areaKeys = Object.keys(AREAS);
     var promises = areaKeys.map(function (a) {
@@ -874,9 +910,11 @@
       return fetch(paths.members, { cache: 'no-store' })
         .then(function (r) { return r.json(); })
         .then(function (data) {
-          return (data && data.members) ? data.members.map(function (m) {
+          var list = (data && data.members) ? data.members.map(function (m) {
             return Object.assign({}, m, { area: a });
           }) : [];
+          allRegionMembersByArea[a] = list;
+          return list;
         })
         .catch(function () { return []; });
     });
@@ -889,13 +927,260 @@
         });
       });
       // Merge with current in-memory team
-      (catalogData.team || []).forEach(function (m) {
-        if (m && m.id) map[m.id] = Object.assign({}, m, { area: currentArea });
+      var curList = (catalogData.team || []).map(function (m) {
+        return Object.assign({}, m, { area: currentArea });
+      });
+      allRegionMembersByArea[currentArea] = curList;
+      curList.forEach(function (m) {
+        if (m && m.id) map[m.id] = m;
       });
       allRegionMembersCache = Object.values(map);
       return allRegionMembersCache;
     });
   }
+
+  function fetchAllRegionSystems() {
+    var areaKeys = Object.keys(AREAS);
+    var promises = areaKeys.map(function (a) {
+      var paths = getAreaFilePaths(a);
+      return fetch(paths.systems, { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          var list = (data && data.systems) ? data.systems : [];
+          allRegionSystemsByArea[a] = list;
+          return list;
+        })
+        .catch(function () { return []; });
+    });
+
+    return Promise.all(promises).then(function () {
+      allRegionSystemsByArea[currentArea] = (catalogData.systems || []).slice();
+      return allRegionSystemsByArea;
+    });
+  }
+
+  /* ==========================================================================
+     ICON ASSET MANAGER (data/icons.json + assets/icons/ + GitLab Commit Sync)
+     ========================================================================== */
+  var ICONS_STATE_KEY = 'pouchen.icons_state';
+  var iconsState = {
+    serverIcons: [], // [{ name, path }]
+    uploads: {},     // { name: { name, path, dataUrl, base64 } }
+    deletes: {}      // { name: true }
+  };
+
+  function loadIconsLocalState() {
+    try {
+      var raw = localStorage.getItem(ICONS_STATE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          if (Array.isArray(parsed.serverIcons) && parsed.serverIcons.length > 0 && iconsState.serverIcons.length === 0) {
+            iconsState.serverIcons = parsed.serverIcons;
+          }
+          if (parsed.uploads && typeof parsed.uploads === 'object') iconsState.uploads = parsed.uploads;
+          if (parsed.deletes && typeof parsed.deletes === 'object') iconsState.deletes = parsed.deletes;
+        }
+      }
+    } catch (e) {}
+  }
+  loadIconsLocalState();
+
+  function saveIconsLocalState() {
+    try {
+      localStorage.setItem(ICONS_STATE_KEY, JSON.stringify(iconsState));
+    } catch (e) {
+      console.warn('[Icons] Failed saving icons state to localStorage', e);
+    }
+    window.POUCHEN_ICONS = getIcons();
+    try {
+      window.dispatchEvent(new CustomEvent('pouchen:iconschange', { detail: window.POUCHEN_ICONS }));
+    } catch (e) {}
+  }
+
+  function loadIconsManifest() {
+    return fetch('data/icons.json', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (json) {
+        if (json && Array.isArray(json.icons)) {
+          iconsState.serverIcons = json.icons.map(function (ic) {
+            var n = typeof ic === 'string' ? ic.split('/').pop() : ic.name;
+            return { name: n, path: 'assets/icons/' + n };
+          });
+          saveIconsLocalState();
+        }
+        return getIcons();
+      })
+      .catch(function () {
+        return getIcons();
+      });
+  }
+
+  function getIcons() {
+    var map = {};
+    (iconsState.serverIcons || []).forEach(function (ic) {
+      if (!ic || !ic.name || iconsState.deletes[ic.name]) return;
+      map[ic.name] = {
+        name: ic.name,
+        path: 'assets/icons/' + ic.name,
+        previewSrc: 'assets/icons/' + ic.name,
+        status: 'synced',
+        inRepo: true
+      };
+    });
+    Object.keys(iconsState.uploads || {}).forEach(function (name) {
+      if (iconsState.deletes[name]) return;
+      var up = iconsState.uploads[name];
+      var inRepo = !!(iconsState.serverIcons || []).some(function (ic) { return ic.name === name; });
+      map[name] = {
+        name: name,
+        path: 'assets/icons/' + name,
+        previewSrc: up.dataUrl || ('assets/icons/' + name),
+        status: inRepo ? 'updated' : 'new',
+        inRepo: inRepo
+      };
+    });
+    return Object.keys(map).sort(function (a, b) {
+      return a.toLowerCase().localeCompare(b.toLowerCase());
+    }).map(function (k) { return map[k]; });
+  }
+
+  function resolveIconSrc(iconPath) {
+    if (!iconPath || typeof iconPath !== 'string') return iconPath;
+    var clean = iconPath.trim();
+    if (clean.indexOf('assets/icons/') === 0) {
+      var name = clean.slice('assets/icons/'.length);
+      if (iconsState.uploads && iconsState.uploads[name] && iconsState.uploads[name].dataUrl) {
+        return iconsState.uploads[name].dataUrl;
+      }
+    }
+    return iconPath;
+  }
+
+  function sanitizeIconFileName(rawName) {
+    var base = String(rawName || 'icon.png').split(/[\\/]/).pop().trim();
+    var dotIdx = base.lastIndexOf('.');
+    var stem = dotIdx > 0 ? base.slice(0, dotIdx) : base;
+    var ext = dotIdx > 0 ? base.slice(dotIdx).toLowerCase() : '.png';
+    stem = stem.toLowerCase().replace(/[^a-z0-9._-]+/g, '_').replace(/^_+|_+$/g, '') || ('icon_' + Date.now());
+    return stem + ext;
+  }
+
+  function uploadIconFiles(fileList) {
+    var files = Array.from(fileList || []);
+    if (!files.length) return Promise.resolve(getIcons());
+
+    var readers = files.map(function (file) {
+      return new Promise(function (resolve, reject) {
+        var safeName = sanitizeIconFileName(file.name);
+        var reader = new FileReader();
+        reader.onload = function (evt) {
+          var dataUrl = String(evt.target.result || '');
+          var commaIdx = dataUrl.indexOf(',');
+          var base64 = commaIdx !== -1 ? dataUrl.slice(commaIdx + 1) : '';
+          if (!base64) {
+            return reject(new Error('Could not read base64 payload for ' + safeName));
+          }
+          delete iconsState.deletes[safeName];
+          iconsState.uploads[safeName] = {
+            name: safeName,
+            path: 'assets/icons/' + safeName,
+            dataUrl: dataUrl,
+            base64: base64
+          };
+          resolve(safeName);
+        };
+        reader.onerror = function () { reject(new Error('Failed reading file ' + file.name)); };
+        reader.readAsDataURL(file);
+      });
+    });
+
+    return Promise.all(readers).then(function () {
+      saveIconsLocalState();
+      return getIcons();
+    });
+  }
+
+  function deleteIconFile(name) {
+    if (!name) return;
+    var inRepo = (iconsState.serverIcons || []).some(function (ic) { return ic.name === name; });
+    if (iconsState.uploads && iconsState.uploads[name]) {
+      delete iconsState.uploads[name];
+    }
+    if (inRepo) {
+      iconsState.deletes[name] = true;
+    }
+    saveIconsLocalState();
+  }
+
+  function exportIconsManifestJson() {
+    var list = getIcons().map(function (ic) {
+      return { name: ic.name, path: ic.path };
+    });
+    return JSON.stringify({
+      updatedAt: new Date().toISOString(),
+      icons: list
+    }, null, 2);
+  }
+
+  function getPendingIconChanges() {
+    var uploads = Object.keys(iconsState.uploads || {}).map(function (name) {
+      var u = iconsState.uploads[name];
+      var inRepo = (iconsState.serverIcons || []).some(function (ic) { return ic.name === name; });
+      return {
+        name: u.name,
+        path: u.path,
+        base64: u.base64,
+        action: inRepo ? 'update' : 'create'
+      };
+    });
+    var deletes = Object.keys(iconsState.deletes || {}).filter(function (name) {
+      return (iconsState.serverIcons || []).some(function (ic) { return ic.name === name; });
+    });
+    return {
+      uploads: uploads,
+      deletes: deletes,
+      hasChanges: uploads.length > 0 || deletes.length > 0,
+      manifestJson: exportIconsManifestJson()
+    };
+  }
+
+  function clearPendingIconChanges() {
+    var current = getIcons().map(function (ic) {
+      return { name: ic.name, path: ic.path };
+    });
+    iconsState.serverIcons = current;
+    iconsState.uploads = {};
+    iconsState.deletes = {};
+    saveIconsLocalState();
+  }
+
+  function syncIconsFromGitLab(cfg) {
+    cfg = cfg || getGitLabConfig();
+    var base = (cfg.url || '').replace(/\/+$/, '');
+    var proj = encodeURIComponent(cfg.projectId || 'pmait/link_portal');
+    var branch = encodeURIComponent(cfg.branch || 'main');
+    var apiUrl = base + '/api/v4/projects/' + proj + '/repository/tree?path=assets%2Ficons&ref=' + branch + '&per_page=100';
+    var headers = {};
+    if (cfg.token) headers['PRIVATE-TOKEN'] = cfg.token;
+
+    return fetch(apiUrl, { headers: headers, cache: 'no-store' })
+      .then(function (r) {
+        if (!r.ok) throw new Error('GitLab Tree HTTP ' + r.status);
+        return r.json();
+      })
+      .then(function (items) {
+        if (Array.isArray(items)) {
+          iconsState.serverIcons = items
+            .filter(function (it) { return it && it.type === 'blob' && /\.(png|jpe?g|svg|webp|gif|ico)$/i.test(it.name); })
+            .map(function (it) { return { name: it.name, path: 'assets/icons/' + it.name }; });
+          saveIconsLocalState();
+        }
+        return getIcons();
+      });
+  }
+
+  window.POUCHEN_ICONS = getIcons();
 
   window.POUCHEN_DATA_MANAGER = {
     loadData: loadData,
@@ -904,7 +1189,19 @@
     getAvailableAreas: getAvailableAreas,
     getAreaFilePaths: getAreaFilePaths,
     getAllRegionMembers: getAllRegionMembers,
+    getRegionMembers: getRegionMembers,
+    getRegionSystems: getRegionSystems,
     fetchAllRegionMembers: fetchAllRegionMembers,
+    fetchAllRegionSystems: fetchAllRegionSystems,
+    loadIconsManifest: loadIconsManifest,
+    getIcons: getIcons,
+    resolveIconSrc: resolveIconSrc,
+    uploadIconFiles: uploadIconFiles,
+    deleteIconFile: deleteIconFile,
+    exportIconsManifestJson: exportIconsManifestJson,
+    getPendingIconChanges: getPendingIconChanges,
+    clearPendingIconChanges: clearPendingIconChanges,
+    syncIconsFromGitLab: syncIconsFromGitLab,
     getDefaultIpForArea: getDefaultIpForArea,
     isInternalIpv4: isInternalIpv4,
     getIpRegion: getIpRegion,

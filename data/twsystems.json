@@ -10,12 +10,6 @@
         "zh-TW": "IT PCB WH Metabase",
         "vi": "IT PCB WH Metabase"
       },
-      "description": {
-        "en": "IT PCB Warehouse Metabase BI & Analytics Portal",
-        "my": "IT PCB ဂိုဒေါင် Metabase အစီရင်ခံစာနှင့် အချက်အလက်စနစ်",
-        "zh-TW": "IT PCB 倉儲 Metabase 商業智能與數據分析平台",
-        "vi": "Cổng thông tin phân tích & BI Metabase kho IT PCB"
-      },
       "url": "https://metabase.pouchen.com",
       "category": "production",
       "tags": [

@@ -145,6 +145,10 @@
         return '<svg ' + attr + '><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>';
       case 'clipboard':
         return '<svg ' + attr + '><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>';
+      case 'image':
+        return '<svg ' + attr + '><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>';
+      case 'refresh':
+        return '<svg ' + attr + '><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>';
       default:
         return '';
     }
@@ -255,6 +259,7 @@
     var sysCount = (window.POUCHEN_SYSTEMS ? window.POUCHEN_SYSTEMS.length : 0);
     var catCount = ((window.POUCHEN_CATEGORIES || []).filter(function (c) { return c.id !== 'all'; })).length;
     var tagCount = (window.POUCHEN_TAGS ? window.POUCHEN_TAGS.length : 0);
+    var iconCount = (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.getIcons) ? window.POUCHEN_DATA_MANAGER.getIcons().length : (window.POUCHEN_ICONS ? window.POUCHEN_ICONS.length : 0);
 
     var curArea = window.POUCHEN_DATA_MANAGER ? window.POUCHEN_DATA_MANAGER.getCurrentArea() : 'MM';
     var curLang = window.POUCHEN_I18N ? window.POUCHEN_I18N.getLocale() : 'en';
@@ -270,6 +275,7 @@
       'team': { group: t('admin.nav.workspace', 'WORKSPACE'), title: t('admin.nav.team', 'Team Members') },
       'categories': { group: t('admin.nav.workspace', 'WORKSPACE'), title: t('admin.nav.categories', 'Categories') },
       'tags': { group: t('admin.nav.workspace', 'WORKSPACE'), title: t('admin.nav.tags', 'Tags') },
+      'icons': { group: t('admin.nav.workspace', 'WORKSPACE'), title: t('admin.nav.icons', 'Icons') },
       'gitlab': { group: t('admin.nav.operations', 'OPERATIONS'), title: t('admin.nav.gitlab', 'Git Push & Deploy') },
       'export': { group: t('admin.nav.operations', 'OPERATIONS'), title: t('admin.nav.export', 'Sync & Export JSON') },
       'webhook': { group: t('admin.nav.operations', 'OPERATIONS'), title: t('admin.nav.meta', 'Meta & Version') },
@@ -317,6 +323,11 @@
       '          <span class="admin-nav-icon">' + adminSvg('tag', 16) + '</span>' +
       '          <span class="admin-nav-label">' + escapeHtml(t('admin.nav.tags', 'Tags')) + '</span>' +
       '          <span class="admin-nav-badge" id="badgeCountTags">' + tagCount + '</span>' +
+      '        </button>' +
+      '        <button type="button" class="admin-nav-item ' + (currentTab === 'icons' ? 'active' : '') + '" data-tab="icons">' +
+      '          <span class="admin-nav-icon">' + adminSvg('image', 16) + '</span>' +
+      '          <span class="admin-nav-label">' + escapeHtml(t('admin.nav.icons', 'ICONS')) + '</span>' +
+      '          <span class="admin-nav-badge" id="badgeCountIcons">' + iconCount + '</span>' +
       '        </button>' +
       '      </div>' +
       '' +
@@ -645,6 +656,7 @@
     else if (tab === 'gitlab') renderGitLabTab(container);
     else if (tab === 'categories') renderCategoriesTab(container);
     else if (tab === 'tags') renderTagsTab(container);
+    else if (tab === 'icons') renderIconsTab(container);
     else if (tab === 'webhook' || tab === 'meta') renderWebhookTab(container);
     else if (tab === 'export') renderExportTab(container);
   }
@@ -693,7 +705,10 @@
       var nameEn = (sys.name && sys.name.en) ? sys.name.en : sys.id;
       var iconDisplay = '';
       if (sys.icon && (sys.icon.indexOf('/') !== -1 || sys.icon.indexOf('.') !== -1)) {
-        iconDisplay = '<img src="' + escapeHtml(sys.icon) + '" style="width:26px; height:26px; border-radius:4px; object-fit:contain;" alt="icon">';
+        var resolvedSysIcon = (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.resolveIconSrc)
+          ? window.POUCHEN_DATA_MANAGER.resolveIconSrc(sys.icon)
+          : sys.icon;
+        iconDisplay = '<img src="' + escapeHtml(resolvedSysIcon) + '" style="width:26px; height:26px; border-radius:4px; object-fit:contain;" alt="icon">';
       } else {
         iconDisplay = '<span class="card-category">' + escapeHtml(sys.icon || 'icon') + '</span>';
       }
@@ -862,8 +877,13 @@
       '    <div class="form-row">' +
       '      <label class="field">' +
       '        <span class="field-label">System Icon (Filename auto-prefixed with assets/icons/)</span>' +
-      '        <input type="text" id="sysIcon" value="' + (sys ? escapeHtml(sys.icon || '') : 'assets/icons/sap.png') + '" placeholder="e.g. sap.png or assets/icons/sap.png">' +
-      '        <span class="field-hint">Tip: Just type filename (e.g. <code>sap.png</code>) to load from <code>assets/icons/</code></span>' +
+      '        <input type="text" id="sysIcon" list="sysIconList" value="' + (sys ? escapeHtml(sys.icon || '') : 'assets/icons/mes.png') + '" placeholder="e.g. mes.png or assets/icons/mes.png">' +
+      '        <datalist id="sysIconList">' +
+      ((window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.getIcons) ? window.POUCHEN_DATA_MANAGER.getIcons() : []).map(function (ic) {
+        return '<option value="' + escapeHtml(ic.path) + '">' + escapeHtml(ic.name) + '</option>';
+      }).join('') +
+      '</datalist>' +
+      '        <span class="field-hint">Type or select filename from <code>assets/icons/</code> (manage files in ICONS tab)</span>' +
       '      </label>' +
       '      <label class="field">' +
       '        <span class="field-label">Support Handler (IT Team Contact)</span>' +
@@ -924,15 +944,6 @@
       '          <input type="checkbox" id="sysHideFromAll" ' + (sys && sys.hideFromAll ? 'checked' : '') + '>' +
       '          <span>Hide from ALL Categories (Only display when filtered by its tagged TAGs)</span>' +
       '        </label>' +
-      '      </div>' +
-      '    </fieldset>' +
-      '    <fieldset class="admin-fieldset">' +
-      '      <legend>Localized Description (Full View)</legend>' +
-      '      <div class="form-row">' +
-      '        <label class="field"><span class="field-label">English (en)</span><textarea id="sysDescEn" rows="5" style="min-height:120px;">' + (sys && sys.description ? escapeHtml(sys.description.en) : '') + '</textarea></label>' +
-      '        <label class="field"><span class="field-label">Burmese (my)</span><textarea id="sysDescMy" rows="5" style="min-height:120px;">' + (sys && sys.description ? escapeHtml(sys.description.my) : '') + '</textarea></label>' +
-      '        <label class="field"><span class="field-label">Traditional Chinese (zh-TW)</span><textarea id="sysDescZh" rows="5" style="min-height:120px;">' + (sys && sys.description ? escapeHtml(sys.description['zh-TW']) : '') + '</textarea></label>' +
-      '        <label class="field"><span class="field-label">Vietnamese (vi)</span><textarea id="sysDescVi" rows="5" style="min-height:120px;">' + (sys && sys.description ? escapeHtml(sys.description.vi || '') : '') + '</textarea></label>' +
       '      </div>' +
       '    </fieldset>' +
 
@@ -1078,7 +1089,6 @@
 
       var crossRegion = !!(document.getElementById('sysCrossRegion') && document.getElementById('sysCrossRegion').checked);
       var nameVi = document.getElementById('sysNameVi') ? document.getElementById('sysNameVi').value.trim() : '';
-      var descVi = document.getElementById('sysDescVi') ? document.getElementById('sysDescVi').value.trim() : '';
 
       var newRecord = {
         id: id,
@@ -1087,12 +1097,6 @@
           my: document.getElementById('sysNameMy').value.trim() || document.getElementById('sysNameEn').value.trim(),
           'zh-TW': document.getElementById('sysNameZh').value.trim() || document.getElementById('sysNameEn').value.trim(),
           vi: nameVi || (sys && sys.name ? (sys.name.vi || '') : '') || document.getElementById('sysNameEn').value.trim()
-        },
-        description: {
-          en: document.getElementById('sysDescEn').value.trim(),
-          my: document.getElementById('sysDescMy').value.trim() || document.getElementById('sysDescEn').value.trim(),
-          'zh-TW': document.getElementById('sysDescZh').value.trim() || document.getElementById('sysDescEn').value.trim(),
-          vi: descVi || (sys && sys.description ? (sys.description.vi || '') : '')
         },
         url: url,
         category: cat,
@@ -1670,6 +1674,172 @@
     }
   }
 
+  function renderIconsTab(container) {
+    var dm = window.POUCHEN_DATA_MANAGER;
+    var icons = (dm && dm.getIcons) ? dm.getIcons() : [];
+    var pending = (dm && dm.getPendingIconChanges) ? dm.getPendingIconChanges() : { uploads: [], deletes: [], hasChanges: false };
+    var allSystems = window.POUCHEN_SYSTEMS || [];
+
+    var badgeEl = document.getElementById('badgeCountIcons');
+    if (badgeEl) badgeEl.textContent = String(icons.length);
+
+    var pendingNotice = '';
+    if (pending.hasChanges) {
+      pendingNotice =
+        '<div class="admin-icons-pending-banner">' +
+        '  <span>Pending GitLab sync: <strong>' + pending.uploads.length + ' upload(s)</strong>, <strong>' + pending.deletes.length + ' delete(s)</strong></span>' +
+        '  <button type="button" class="btn btn-primary btn-sm" id="btnIconsGoGitSync">' + adminSvg('zap', 13) + ' <span>Push &amp; Deploy to main</span></button>' +
+        '</div>';
+    }
+
+    var html =
+      '<div class="admin-card">' +
+      '  <div class="admin-card-toolbar">' +
+      '    <div class="admin-toolbar-left">' +
+      '      <div class="admin-search-wrap">' +
+      '        <span class="admin-search-icon">' + adminSvg('search', 14) + '</span>' +
+      '        <input type="search" id="adminIconFilter" class="admin-search-field" placeholder="' + escapeHtml(t('admin.icons.searchPlaceholder', 'Search icons by file name…')) + '">' +
+      '      </div>' +
+      '      <span class="admin-record-count" id="adminIconCount">' + icons.length + ' icons</span>' +
+      '    </div>' +
+      '    <div class="admin-toolbar-right">' +
+      '      <button type="button" class="btn btn-secondary admin-h9" id="btnSyncRepoIcons" title="Refresh icon list from GitLab repository assets/icons/">' +
+      '        ' + adminSvg('refresh', 14) + ' <span>' + escapeHtml(t('admin.icons.syncRepoBtn', 'Sync Repo')) + '</span>' +
+      '      </button>' +
+      '      <button type="button" class="btn btn-primary admin-h9" id="btnUploadIcon">' +
+      '        ' + adminSvg('upload', 14) + ' <span>' + escapeHtml(t('admin.icons.uploadBtn', 'Upload Icon')) + '</span>' +
+      '      </button>' +
+      '      <input type="file" id="adminIconFileInput" accept="image/png,image/jpeg,image/svg+xml,image/webp,image/gif,image/x-icon,.png,.jpg,.jpeg,.svg,.webp,.ico" multiple style="display:none;">' +
+      '    </div>' +
+      '  </div>' +
+      pendingNotice +
+      '  <div class="admin-icons-grid" id="adminIconsGrid">';
+
+    if (icons.length === 0) {
+      html += '<div class="admin-icons-empty">No icon files found in <code>assets/icons/</code>. Click <strong>Upload Icon</strong> to add one.</div>';
+    } else {
+      icons.forEach(function (ic) {
+        var usedCount = allSystems.filter(function (s) {
+          return s.icon === ic.path || s.icon === ic.name;
+        }).length;
+        var statusTag = ic.status === 'new'
+          ? '<span class="admin-icon-status is-new">New (Pending Push)</span>'
+          : (ic.status === 'updated' ? '<span class="admin-icon-status is-updated">Updated (Pending Push)</span>' : '<span class="admin-icon-status is-synced">Repo</span>');
+
+        html +=
+          '<div class="admin-icon-card" data-name="' + escapeHtml(ic.name.toLowerCase()) + '">' +
+          '  <div class="admin-icon-thumb-box">' +
+          '    <img src="' + escapeHtml(ic.previewSrc) + '" alt="' + escapeHtml(ic.name) + '" class="admin-icon-thumb-img" loading="lazy">' +
+          '  </div>' +
+          '  <div class="admin-icon-meta">' +
+          '    <div class="admin-icon-filename" title="' + escapeHtml(ic.name) + '">' + escapeHtml(ic.name) + '</div>' +
+          '    <div class="admin-icon-path" title="' + escapeHtml(ic.path) + '">' + escapeHtml(ic.path) + '</div>' +
+          '    <div class="admin-icon-foot">' +
+          '      <span class="admin-icon-usage">' + (usedCount > 0 ? ('Used: ' + usedCount) : 'Unused') + '</span>' +
+          '      ' + statusTag +
+          '    </div>' +
+          '  </div>' +
+          '  <div class="admin-icon-actions">' +
+          '    <button type="button" class="admin-action-btn btn-copy-icon-path" data-path="' + escapeHtml(ic.path) + '" title="Copy path: ' + escapeHtml(ic.path) + '">' + adminSvg('copy', 14) + '</button>' +
+          '    <button type="button" class="admin-action-btn admin-action-danger btn-del-icon" data-name="' + escapeHtml(ic.name) + '" data-used="' + usedCount + '" title="Delete icon file">' + adminSvg('trash', 14) + '</button>' +
+          '  </div>' +
+          '</div>';
+      });
+    }
+
+    html +=
+      '  </div>' +
+      '</div>';
+
+    container.innerHTML = html;
+
+    var btnGoGit = container.querySelector('#btnIconsGoGitSync');
+    if (btnGoGit) {
+      btnGoGit.addEventListener('click', function () {
+        var quickSync = document.getElementById('btnQuickGitSync');
+        if (quickSync) quickSync.click();
+      });
+    }
+
+    var uploadBtn = container.querySelector('#btnUploadIcon');
+    var fileInput = container.querySelector('#adminIconFileInput');
+    if (uploadBtn && fileInput) {
+      uploadBtn.addEventListener('click', function () {
+        fileInput.value = '';
+        fileInput.click();
+      });
+      fileInput.addEventListener('change', function (e) {
+        var files = e.target.files;
+        if (!files || !files.length) return;
+        uploadBtn.disabled = true;
+        dm.uploadIconFiles(files).then(function () {
+          uploadBtn.disabled = false;
+          renderIconsTab(container);
+          if (window.showToast) window.showToast('Added ' + files.length + ' icon(s). Push & Sync to deploy to GitLab.');
+        }).catch(function (err) {
+          uploadBtn.disabled = false;
+          alert('Upload failed: ' + err.message);
+        });
+      });
+    }
+
+    var syncRepoBtn = container.querySelector('#btnSyncRepoIcons');
+    if (syncRepoBtn) {
+      syncRepoBtn.addEventListener('click', function () {
+        syncRepoBtn.disabled = true;
+        dm.syncIconsFromGitLab().then(function (list) {
+          syncRepoBtn.disabled = false;
+          renderIconsTab(container);
+          if (window.showToast) window.showToast('Synced ' + list.length + ' repo icons from GitLab.');
+        }).catch(function (err) {
+          syncRepoBtn.disabled = false;
+          alert('Could not fetch GitLab repository tree: ' + err.message + '\nEnsure GitLab URL, Project ID, and Token (for private repos) are set in Git Push & Deploy.');
+        });
+      });
+    }
+
+    var filterInput = container.querySelector('#adminIconFilter');
+    if (filterInput) {
+      filterInput.addEventListener('input', function () {
+        var q = this.value.toLowerCase().trim();
+        var cards = container.querySelectorAll('.admin-icon-card');
+        var matched = 0;
+        cards.forEach(function (card) {
+          var nameAttr = card.getAttribute('data-name') || '';
+          var show = !q || nameAttr.indexOf(q) !== -1;
+          card.style.display = show ? '' : 'none';
+          if (show) matched++;
+        });
+        var countEl = container.querySelector('#adminIconCount');
+        if (countEl) countEl.textContent = q ? (matched + ' of ' + cards.length + ' icons') : (cards.length + ' icons');
+      });
+    }
+
+    container.querySelectorAll('.btn-copy-icon-path').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var p = this.getAttribute('data-path');
+        if (navigator.clipboard && p) {
+          navigator.clipboard.writeText(p).then(function () {
+            if (window.showToast) window.showToast('Copied ' + p);
+          });
+        }
+      });
+    });
+
+    container.querySelectorAll('.btn-del-icon').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var name = this.getAttribute('data-name');
+        var used = parseInt(this.getAttribute('data-used') || '0', 10);
+        var msg = 'Delete icon "' + name + '" from assets/icons/?';
+        if (used > 0) msg += '\n\nWarning: ' + used + ' system(s) currently reference this icon.';
+        if (confirm(msg)) {
+          dm.deleteIconFile(name);
+          renderIconsTab(container);
+        }
+      });
+    });
+  }
+
   function renderGitLabTab(container) {
     var gitCfg = window.POUCHEN_DATA_MANAGER.getGitLabConfig();
     var webhookUrl = window.POUCHEN_WEBHOOK_URL || (window.POUCHEN_CONFIG ? window.POUCHEN_CONFIG.teamsWebhookUrl : '');
@@ -1765,6 +1935,13 @@
       var categoriesJson = window.POUCHEN_DATA_MANAGER.exportCategoriesJson();
       var tagsJson = window.POUCHEN_DATA_MANAGER.exportTagsJson();
       var metaJson = window.POUCHEN_DATA_MANAGER.exportMetaJson();
+      var pendingIcons = (window.POUCHEN_DATA_MANAGER.getPendingIconChanges)
+        ? window.POUCHEN_DATA_MANAGER.getPendingIconChanges()
+        : { uploads: [], deletes: [], hasChanges: false, manifestJson: '' };
+
+      if (pendingIcons.hasChanges) {
+        appendLog('  • Including ' + pendingIcons.uploads.length + ' icon upload(s) and ' + pendingIcons.deletes.length + ' icon deletion(s) in assets/icons/...');
+      }
 
       // Trigger Webhook alert as well
       if (webhookUrl) {
@@ -1774,12 +1951,13 @@
           type: 'git_sync',
           system: 'Internal System Gallery',
           contact: 'Admin Portal',
-          message: 'Updated system catalog, categories, tags, meta, and OCP IT team assignments exported and deployed to GitLab Pages.',
+          message: 'Updated system catalog, categories, tags, meta, icons, and IT team assignments exported and deployed to GitLab Pages.',
           timestamp: new Date().toISOString(),
           facts: [
             { name: 'Target Branch', value: cfg.branch },
             { name: 'Systems Count', value: String(window.POUCHEN_SYSTEMS ? window.POUCHEN_SYSTEMS.length : 0) },
             { name: 'Team Members Count', value: String(window.POUCHEN_TEAM ? window.POUCHEN_TEAM.length : 0) },
+            { name: 'Icons Synced', value: String(pendingIcons.uploads.length + ' added/updated, ' + pendingIcons.deletes.length + ' deleted') },
             { name: 'GitLab Repo', value: cfg.url + '/' + cfg.projectId }
           ]
         }).then(function (res) {
@@ -1793,43 +1971,67 @@
         appendLog('⚠ Notice: GitLab Access Token not provided in settings.');
         appendLog('ℹ To push directly via browser, enter your Personal Access Token above.');
         appendLog('ℹ Alternatively, run the following command in terminal:');
-        appendLog('  git add data/ && git commit -m "chore: sync all data" && git push origin ' + cfg.branch);
+        appendLog('  git add data/ assets/icons/ && git commit -m "chore: sync all data & icons" && git push origin ' + cfg.branch);
         return;
       }
 
-      appendLog('3/4 Committing all data/*.json to GitLab API: ' + cfg.url + '/api/v4/projects/' + encodeURIComponent(cfg.projectId) + '/repository/commits');
+      appendLog('3/4 Committing data/*.json' + (pendingIcons.hasChanges ? ' & assets/icons/*' : '') + ' to GitLab API: ' + cfg.url + '/api/v4/projects/' + encodeURIComponent(cfg.projectId) + '/repository/commits');
 
       var commitUrl = cfg.url.replace(/\/+$/, '') + '/api/v4/projects/' + encodeURIComponent(cfg.projectId) + '/repository/commits';
+      var commitActions = [
+        {
+          action: 'update',
+          file_path: areaPaths.systems,
+          content: systemsJson
+        },
+        {
+          action: 'update',
+          file_path: areaPaths.members,
+          content: membersJson
+        },
+        {
+          action: 'update',
+          file_path: areaPaths.categories,
+          content: categoriesJson
+        },
+        {
+          action: 'update',
+          file_path: areaPaths.tags,
+          content: tagsJson
+        },
+        {
+          action: 'update',
+          file_path: 'data/meta.json',
+          content: metaJson
+        }
+      ];
+
+      if (pendingIcons.hasChanges) {
+        commitActions.push({
+          action: 'update',
+          file_path: 'data/icons.json',
+          content: pendingIcons.manifestJson
+        });
+        pendingIcons.uploads.forEach(function (u) {
+          commitActions.push({
+            action: u.action,
+            file_path: u.path,
+            content: u.base64,
+            encoding: 'base64'
+          });
+        });
+        pendingIcons.deletes.forEach(function (delName) {
+          commitActions.push({
+            action: 'delete',
+            file_path: 'assets/icons/' + delName
+          });
+        });
+      }
+
       var commitPayload = {
         branch: cfg.branch,
-        commit_message: 'chore(catalog): auto-update ' + curArea + ' area catalog and team from Admin Hub',
-        actions: [
-          {
-            action: 'update',
-            file_path: areaPaths.systems,
-            content: systemsJson
-          },
-          {
-            action: 'update',
-            file_path: areaPaths.members,
-            content: membersJson
-          },
-          {
-            action: 'update',
-            file_path: areaPaths.categories,
-            content: categoriesJson
-          },
-          {
-            action: 'update',
-            file_path: areaPaths.tags,
-            content: tagsJson
-          },
-          {
-            action: 'update',
-            file_path: 'data/meta.json',
-            content: metaJson
-          }
-        ]
+        commit_message: 'chore(catalog): auto-update ' + curArea + ' area catalog, team, and icons from Admin Hub',
+        actions: commitActions
       };
 
       fetch(commitUrl, {
@@ -1843,6 +2045,11 @@
         .then(function (r) {
           if (r.ok || r.status === 201 || r.status === 200) {
             if (window.POUCHEN_DATA_MANAGER.markPushed) window.POUCHEN_DATA_MANAGER.markPushed();
+            if (pendingIcons.hasChanges && window.POUCHEN_DATA_MANAGER.clearPendingIconChanges) {
+              window.POUCHEN_DATA_MANAGER.clearPendingIconChanges();
+              var iconBadge = document.getElementById('badgeCountIcons');
+              if (iconBadge) iconBadge.textContent = String(window.POUCHEN_DATA_MANAGER.getIcons().length);
+            }
             return r.json().then(function (res) {
               appendLog('✓ SUCCESS! Commit ' + (res.short_id || res.id || 'ok') + ' pushed to branch ' + cfg.branch + '.');
               appendLog('🚀 GitLab CI/CD Pipeline has started! Your portal will automatically redeploy in 1-2 minutes.');
@@ -1856,7 +2063,7 @@
         })
         .catch(function (err) {
           appendLog('✕ Network error: ' + err.message);
-          appendLog('ℹ You can push manually using Git CLI: git add data/ && git commit -m "sync" && git push origin ' + cfg.branch);
+          appendLog('ℹ You can push manually using Git CLI: git add data/ assets/icons/ && git commit -m "sync" && git push origin ' + cfg.branch);
         });
     });
 

@@ -10,12 +10,6 @@
         "zh-TW": "SHOE MES PRD",
         "vi": "SHOE MES PRD"
       },
-      "description": {
-        "en": "SHOE MES PRD",
-        "my": "SHOE MES PRD",
-        "zh-TW": "SHOE MES PRD",
-        "vi": ""
-      },
       "url": "https://pmapcmshmesdcs.pouchen.com",
       "category": "production",
       "tags": [
@@ -42,12 +36,6 @@
         "my": "SOLE MES PRD",
         "zh-TW": "SOLE MES PRD",
         "vi": "SOLE MES PRD"
-      },
-      "description": {
-        "en": "",
-        "my": "",
-        "zh-TW": "",
-        "vi": ""
       },
       "url": "https://pmapcmsomesdcs.pouchen.com",
       "category": "production",
@@ -76,12 +64,6 @@
         "zh-TW": "SHOE MES QAS",
         "vi": "SHOE MES QAS"
       },
-      "description": {
-        "en": "",
-        "my": "",
-        "zh-TW": "",
-        "vi": ""
-      },
       "url": "https://stwpcmshoeap1-q.pouchen.com",
       "category": "uat-test",
       "tags": [
@@ -108,12 +90,6 @@
         "my": "SOLE MES QAS",
         "zh-TW": "SOLE MES QAS",
         "vi": "SOLE MES QAS"
-      },
-      "description": {
-        "en": "",
-        "my": "",
-        "zh-TW": "",
-        "vi": ""
       },
       "url": "https://stwpcmsoleap1-q.pouchen.com",
       "category": "uat-test",
@@ -142,12 +118,6 @@
         "zh-TW": "SHOE MPS PRD",
         "vi": "SHOE MPS PRD"
       },
-      "description": {
-        "en": "",
-        "my": "",
-        "zh-TW": "",
-        "vi": ""
-      },
       "url": "https://mpsmm.pouchen.com",
       "category": "production",
       "tags": [
@@ -174,12 +144,6 @@
         "my": "SHOE MPS QAS",
         "zh-TW": "SHOE MPS QAS",
         "vi": "SHOE MPS QAS"
-      },
-      "description": {
-        "en": "",
-        "my": "",
-        "zh-TW": "",
-        "vi": ""
       },
       "url": "https://pccmpsqasv2.pyv.com.vn",
       "category": "uat-test",
@@ -208,12 +172,6 @@
         "zh-TW": "IT PCB WH Metabase",
         "vi": "IT PCB WH Metabase"
       },
-      "description": {
-        "en": "Working Hours",
-        "my": "Working Hours",
-        "zh-TW": "Working Hours",
-        "vi": "Working Hours"
-      },
       "url": "http://172.23.86.145:3001/public/dashboard/4bb31c4f-4426-4a51-b437-9cc4282cdf6f",
       "category": "production",
       "tags": [
@@ -236,12 +194,6 @@
         "my": "ISSUE LOG",
         "zh-TW": "ISSUE LOG",
         "vi": "ISSUE LOG"
-      },
-      "description": {
-        "en": "Issue log",
-        "my": "Issue log",
-        "zh-TW": "Issue log",
-        "vi": "Issue log"
       },
       "url": "https://pouchen-my.sharepoint.com/:x:/p/sawdayechan_sdac/IQCKQp-fwSU2T5TjS956Kda1ATD__Ct4nA912ipf6dalFMw?rtime=opfw_MdO30g",
       "category": "uat-test",
@@ -267,12 +219,6 @@
         "my": "SHOE REPORT LEGACY",
         "zh-TW": "SHOE REPORT LEGACY",
         "vi": "SHOE REPORT LEGACY"
-      },
-      "description": {
-        "en": "Legacy",
-        "my": "",
-        "zh-TW": "",
-        "vi": ""
       },
       "url": "https://webpcb-mmyg.pouchen.com",
       "category": "production",
@@ -301,12 +247,6 @@
         "zh-TW": "SOLE REPORT LEGACY",
         "vi": "SOLE REPORT LEGACY"
       },
-      "description": {
-        "en": "Legacy",
-        "my": "",
-        "zh-TW": "",
-        "vi": ""
-      },
       "url": "https://webpcb-mmyg.pouchen.com",
       "category": "production",
       "tags": [
@@ -333,12 +273,6 @@
         "my": "SHOE REPORT LEGACY",
         "zh-TW": "SHOE REPORT LEGACY",
         "vi": "SHOE REPORT LEGACY"
-      },
-      "description": {
-        "en": "Legacy",
-        "my": "",
-        "zh-TW": "",
-        "vi": ""
       },
       "url": "https://webpcagtest-mm-pma.pouchen.com/",
       "category": "uat-test",
@@ -367,12 +301,6 @@
         "zh-TW": "SOLE REPORT LEGACY",
         "vi": "SOLE REPORT LEGACY"
       },
-      "description": {
-        "en": "Legacy",
-        "my": "",
-        "zh-TW": "",
-        "vi": ""
-      },
       "url": "https://webpcagtest-mm-pma.pouchen.com/",
       "category": "uat-test",
       "tags": [
@@ -400,12 +328,6 @@
         "zh-TW": "PRD-SCHEDULE-TOS",
         "vi": "PRD-SCHEDULE-TOS"
       },
-      "description": {
-        "en": "Schedule",
-        "my": "Schedule",
-        "zh-TW": "Schedule",
-        "vi": ""
-      },
       "url": "https://pcmpmasched.pouchen.com/PCCSched/g2fwui/html.html",
       "category": "it",
       "tags": [
@@ -426,12 +348,6 @@
         "my": "QAS-SCHEDULE-TOS",
         "zh-TW": "QAS-SCHEDULE-TOS",
         "vi": "QAS-SCHEDULE-TOS"
-      },
-      "description": {
-        "en": "Schedule",
-        "my": "Schedule",
-        "zh-TW": "Schedule",
-        "vi": ""
       },
       "url": "https://schedtest.pouchen.com/PCCSched/g2fwui/html.html",
       "category": "it",

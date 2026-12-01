@@ -98,20 +98,15 @@ def export_area(area_code, output_path=None):
     sys_headers = [
         'System ID', 'System Name (EN)', 'System Name (MY)', 'System Name (ZH-TW)', 'System Name (VI)',
         'Category', 'URL', 'Icon', 'Status', 'Tags', 'Handled By', 'Backup By',
-        'Hide From ALL', 'Cross Region Support', 'Description (EN)', 'Description (MY)', 'Description (ZH-TW)', 'Description (VI)', 'Added Date'
+        'Hide From ALL', 'Cross Region Support', 'Added Date'
     ]
     style_sheet(ws_sys, sys_headers)
     for row_idx, sys_obj in enumerate(systems_data, 2):
         name = sys_obj.get('name') or {}
-        desc = sys_obj.get('description') or {}
         n_en = name if isinstance(name, str) else name.get('en', sys_obj.get('id', ''))
         n_my = '' if isinstance(name, str) else name.get('my', '')
         n_zh = '' if isinstance(name, str) else name.get('zh-TW', '')
         n_vi = '' if isinstance(name, str) else name.get('vi', '')
-        d_en = desc if isinstance(desc, str) else desc.get('en', '')
-        d_my = '' if isinstance(desc, str) else desc.get('my', '')
-        d_zh = '' if isinstance(desc, str) else desc.get('zh-TW', '')
-        d_vi = '' if isinstance(desc, str) else desc.get('vi', '')
         tags_str = ', '.join(sys_obj.get('tags') or [])
         backup_str = ', '.join(sys_obj.get('backupBy') or [])
 
@@ -126,7 +121,6 @@ def export_area(area_code, output_path=None):
             backup_str,
             'YES' if sys_obj.get('hideFromAll') else 'NO',
             'YES' if sys_obj.get('crossRegion') else 'NO',
-            d_en, d_my, d_zh, d_vi,
             sys_obj.get('addedAt', '')
         ]
         for c_idx, val in enumerate(row_vals, 1):
@@ -272,10 +266,6 @@ def import_area(area_code, input_path=None):
         n_my = r.get('system name (my)') or r.get('name (my)') or n_en
         n_zh = r.get('system name (zh-tw)') or r.get('name (zh-tw)') or r.get('name (zh)') or n_en
         n_vi = r.get('system name (vi)') or r.get('name (vi)') or n_en
-        d_en = r.get('description (en)') or r.get('desc (en)') or r.get('description') or ''
-        d_my = r.get('description (my)') or r.get('desc (my)') or ''
-        d_zh = r.get('description (zh-tw)') or r.get('desc (zh-tw)') or r.get('desc (zh)') or ''
-        d_vi = r.get('description (vi)') or r.get('desc (vi)') or ''
         tags_raw = r.get('tags') or ''
         backups_raw = r.get('backup by') or r.get('backupby') or r.get('backups') or ''
         hide_val = (r.get('hide from all') or r.get('hide') or '').lower()
@@ -284,7 +274,6 @@ def import_area(area_code, input_path=None):
         systems.append({
             'id': sys_id,
             'name': {'en': n_en, 'my': n_my, 'zh-TW': n_zh, 'vi': n_vi},
-            'description': {'en': d_en, 'my': d_my, 'zh-TW': d_zh, 'vi': d_vi},
             'url': r.get('url') or r.get('link') or 'https://',
             'category': r.get('category') or 'production',
             'tags': [t.strip().lower() for t in tags_raw.split(',') if t.strip()],

@@ -1,0 +1,14 @@
+{
+  "updatedAt": "2026-12-01T07:35:00.000Z",
+  "icons": [
+    { "name": "avatar.svg", "path": "assets/icons/avatar.svg" },
+    { "name": "dd.png", "path": "assets/icons/dd.png" },
+    { "name": "henry.png", "path": "assets/icons/henry.png" },
+    { "name": "issue_log.png", "path": "assets/icons/issue_log.png" },
+    { "name": "mes.png", "path": "assets/icons/mes.png" },
+    { "name": "meta_wh.png", "path": "assets/icons/meta_wh.png" },
+    { "name": "prd_mps.png", "path": "assets/icons/prd_mps.png" },
+    { "name": "qas_mps.png", "path": "assets/icons/qas_mps.png" },
+    { "name": "ting.png", "path": "assets/icons/ting.png" }
+  ]
+}

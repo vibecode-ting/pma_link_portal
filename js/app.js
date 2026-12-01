@@ -96,7 +96,10 @@
       iconPath.indexOf('http') === 0;
 
     if (isImage) {
-      var escapedSrc = escapeHtml(iconPath);
+      var resolvedPath = (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.resolveIconSrc)
+        ? window.POUCHEN_DATA_MANAGER.resolveIconSrc(iconPath)
+        : iconPath;
+      var escapedSrc = escapeHtml(resolvedPath);
       return '<div class="card-thumb-wrapper">' +
         '<img src="' + escapedSrc + '" class="card-thumb-bg" aria-hidden="true">' +
         '<img src="' + escapedSrc + '" class="card-thumb-img" alt="logo" loading="lazy"' +
@@ -369,10 +372,6 @@
         var nameMy = (sys.name && sys.name.my) ? sys.name.my.toLowerCase() : '';
         var nameTw = (sys.name && sys.name['zh-TW']) ? sys.name['zh-TW'].toLowerCase() : '';
 
-        var descEn = (sys.description && sys.description.en) ? sys.description.en.toLowerCase() : '';
-        var descMy = (sys.description && sys.description.my) ? sys.description.my.toLowerCase() : '';
-        var descTw = (sys.description && sys.description['zh-TW']) ? sys.description['zh-TW'].toLowerCase() : '';
-
         var catStr = (sys.category || '').toLowerCase();
         var tagsStr = (sys.tags || []).join(' ').toLowerCase();
         var urlStr = (sys.url || '').toLowerCase();
@@ -381,9 +380,6 @@
         var matches = nameEn.indexOf(q) !== -1 ||
           nameMy.indexOf(q) !== -1 ||
           nameTw.indexOf(q) !== -1 ||
-          descEn.indexOf(q) !== -1 ||
-          descMy.indexOf(q) !== -1 ||
-          descTw.indexOf(q) !== -1 ||
           catStr.indexOf(q) !== -1 ||
           tagsStr.indexOf(q) !== -1 ||
           urlStr.indexOf(q) !== -1 ||
@@ -563,7 +559,6 @@
 
       filtered.forEach(function (sys) {
         var name = (sys.name && sys.name.en) || sys.id;
-        var desc = (sys.description && sys.description.en) || '';
         var catLabel = (sys.category || 'OTHER').toUpperCase();
         var statusKey = 'status.' + (sys.status || 'active');
         var statusClass = 'badge-' + (sys.status || 'active');
@@ -816,7 +811,6 @@
 
       filtered.forEach(function (sys) {
         var name = (sys.name && sys.name.en) || sys.id;
-        var desc = (sys.description && sys.description.en) || '';
         var statusKey = 'status.' + (sys.status || 'active');
         var statusClass = 'badge-' + (sys.status || 'active');
         var catLabel = (sys.category || 'OTHER').toUpperCase();
@@ -1382,6 +1376,15 @@
     });
   }
 
+  function parseRegionTeamQuery(raw) {
+    var s = String(raw || '').trim();
+    var m = s.match(/^(mm|tw|vn)\/(.*)$/i);
+    if (m) {
+      return { area: m[1].toUpperCase(), subQuery: m[2].trim(), isCrossRegion: true };
+    }
+    return { area: null, subQuery: s, isCrossRegion: false };
+  }
+
   /* Render IT Team Directory */
   function renderTeamView() {
     var teamGridEl = document.getElementById('teamGrid');
@@ -1390,6 +1393,8 @@
     setupTeamClickModeToggle();
     setupTeamShowSystemsToggle();
 
+    var dm = window.POUCHEN_DATA_MANAGER;
+    var curWorkspaceArea = (dm && dm.getCurrentArea) ? dm.getCurrentArea() : 'MM';
     var team = window.POUCHEN_TEAM || [];
     var allSystems = window.POUCHEN_SYSTEMS || [];
     var lang = getLocale();
@@ -1397,6 +1402,28 @@
     // Query from URL parameter or header search
     var memberParam = getTeamMemberParam();
     var query = (teamSearchQuery || memberParam || '').trim();
+    var parsed = parseRegionTeamQuery(query);
+    var targetArea = parsed.area || curWorkspaceArea;
+    var effectiveQuery = parsed.isCrossRegion ? parsed.subQuery : query;
+
+    if (parsed.isCrossRegion && dm && dm.getRegionMembers) {
+      var regionTeam = dm.getRegionMembers(targetArea);
+      var regionSys = dm.getRegionSystems ? dm.getRegionSystems(targetArea) : [];
+      if (regionTeam.length === 0 && !teamGridEl._crossRegionFetched && dm.fetchAllRegionMembers) {
+        teamGridEl._crossRegionFetched = true;
+        Promise.all([
+          dm.fetchAllRegionMembers(),
+          dm.fetchAllRegionSystems ? dm.fetchAllRegionSystems() : Promise.resolve()
+        ]).then(function () {
+          renderTeamView();
+        });
+        return;
+      }
+      team = regionTeam;
+      if (regionSys && regionSys.length > 0) {
+        allSystems = regionSys;
+      }
+    }
 
     // Sync team search input & clear button
     if (teamSearchInput) {
@@ -1424,11 +1451,15 @@
         plantSet.push(p);
       }
     });
+    if (currentTeamPlant && currentTeamPlant !== 'all') {
+      var hasPlant = plantSet.some(function (p) { return p.toLowerCase() === currentTeamPlant.toLowerCase(); });
+      if (!hasPlant) currentTeamPlant = 'all';
+    }
     renderPlantFilterButtons(plantSet);
 
-    // Filter members by query and plant
+    // Filter members by effective query and plant
     var filteredTeam = realTeam.filter(function (m) {
-      var queryMatch = matchMember(m, query);
+      var queryMatch = matchMember(m, effectiveQuery);
       if (!queryMatch) return false;
       if (currentTeamPlant && currentTeamPlant !== 'all') {
         var p = m.plant ? m.plant.split('|')[0].trim() : 'PMA';
@@ -1442,10 +1473,11 @@
     var teamEmptyState = document.getElementById('teamEmptyState');
 
     if (teamMemberCount) {
-      if (query || (currentTeamPlant && currentTeamPlant !== 'all')) {
-        teamMemberCount.textContent = t('team.search.showing', { count: filteredTeam.length, total: realTeam.length });
+      var areaPrefix = parsed.isCrossRegion ? ('[' + targetArea + '] ') : '';
+      if (effectiveQuery || (currentTeamPlant && currentTeamPlant !== 'all')) {
+        teamMemberCount.textContent = areaPrefix + t('team.search.showing', { count: filteredTeam.length, total: realTeam.length });
       } else {
-        teamMemberCount.textContent = t('team.search.allCount', { count: realTeam.length });
+        teamMemberCount.textContent = areaPrefix + t('team.search.allCount', { count: realTeam.length });
       }
     }
 
@@ -1465,7 +1497,11 @@
       var nickname = member.nickname || (member.name ? member.name.split(' ')[0] : 'Member');
       var color = member.color || '#0b6bcb';
       var colorTint = color + '15';
-      var avatarSrc = member.avatar || 'assets/icons/it.png';
+      var rawAvatar = member.avatar || 'assets/icons/avatar.svg';
+      var avatarSrc = (dm && dm.resolveIconSrc) ? dm.resolveIconSrc(rawAvatar) : rawAvatar;
+      var memberAreaBadge = (parsed.isCrossRegion || (member.area && member.area !== curWorkspaceArea))
+        ? '<span class="team-area-chip">' + escapeHtml(member.area || targetArea) + '</span>'
+        : '';
       var flagsHtml = (member.languages || ['EN', 'MM']).map(getLanguageBadge).join(' ');
 
       var rawName = (member.name || nickname).replace(/\s*\([^)]*\)\s*$/, '').trim();
@@ -1610,6 +1646,7 @@
       html += '    <div class="team-identity-bar">';
       html += '      <div class="team-name-row">';
       html += '        <h2 class="team-member-name" style="color:' + color + ';">' + escapeHtml(nickname) + '</h2>';
+      html += memberAreaBadge;
       html += '        <span class="team-id-chip" title="Unique Employee ID">(' + escapeHtml(member.id) + ')</span>';
       html += '      </div>';
       html += '      <div class="team-top-right-bar">';
@@ -2036,6 +2073,8 @@
       var memberParam = getTeamMemberParam();
       if (memberParam) {
         teamSearchQuery = memberParam;
+      } else if (!plantParam) {
+        teamSearchQuery = '';
       }
       if (teamSearchInput) {
         teamSearchInput.value = teamSearchQuery;
@@ -2330,6 +2369,7 @@
       handleRoute();
       startQuoteTypingAnimation();
       renderAboutTaglines();
+      initAboutBlueprint();
       initAreaSwitcher();
       initStickyHeaderAndPwa();
     }).catch(function (err) {
@@ -2337,6 +2377,7 @@
       handleRoute();
       startQuoteTypingAnimation();
       renderAboutTaglines();
+      initAboutBlueprint();
       initAreaSwitcher();
       initStickyHeaderAndPwa();
     });
@@ -2962,6 +3003,258 @@
       html += '<li class="about-tagline-item">' + formatted + '</li>';
     });
     listEl.innerHTML = html;
+  }
+
+  /* =========================================================
+     About Page Interactive Architecture, Workflows & Live Code
+     ========================================================= */
+  var aboutBlueprintInitialized = false;
+  var aboutWfAutoTimer = null;
+  var aboutCodeTimer = null;
+
+  function initAboutBlueprint() {
+    var archDetailEl = document.getElementById('archNodeDetail');
+    var wfTrackEl = document.getElementById('aboutWorkflowTrack');
+    var codePreEl = document.getElementById('aboutCodeAnimPre');
+    var codeToggleBtn = document.getElementById('btnCodeAnimToggle');
+    if (!archDetailEl && !wfTrackEl && !codePreEl) return;
+
+    var ARCH_NODES = {
+      client: {
+        badge: 'SPA Presentation Shell',
+        title: 'Pure HTML5 + CSS3 Design Tokens + Modular Vanilla JS',
+        desc: 'Zero frameworks, zero npm build step, zero external CDN calls. Renders the 5-column responsive card grid, 3D flip IT cards, multi-tag toolbar, and lucide-style inline SVGs directly in browser memory.'
+      },
+      router: {
+        badge: 'Region & IP Auto-Router',
+        title: 'WebRTC Local IPv4 Subnet Detection + Workspace Switcher',
+        desc: 'Detects factory LAN subnets (172.23.x.x -> MM, 172.17.x.x -> TW, 172.22.x.x -> VN), caches session routing permission, and resolves cross-region team prefixes (mm/, tw/, vn/).'
+      },
+      data: {
+        badge: 'Multi-Area JSON Repository',
+        title: 'Isolated Area Catalogs + Shared Icon Manifest (data/*.json)',
+        desc: 'Loads {mm,tw,vn}systems.json, categories.json, tags.json, and members.json alongside common meta.json and data/icons.json (assets/icons/*) with parallel cross-region lookup cache.'
+      },
+      devops: {
+        badge: 'GitLab CI/CD Automation',
+        title: 'Single-Branch Static Deployment via .gitlab-ci.yml -> Pages',
+        desc: 'Commits pushed to main trigger GitLab Runner to publish static assets, JSON catalogs, locales, and runtime config.js directly onto internal GitLab Pages with zero backend servers.'
+      },
+      admin: {
+        badge: 'Admin Portal & Sync Engine',
+        title: 'Ctrl+Alt+L Workspace + Pure JS XLSX + GitLab API v4 Push',
+        desc: 'Includes full CRUD catalogs, the ICONS asset manager (upload/delete/repo sync), 4-sheet pure-JS .xlsx builder (excel.js), Python CLI sync (excel_sync.py), and direct multi-file GitLab commits.'
+      }
+    };
+
+    var WORKFLOWS = {
+      startup: [
+        { step: '01', title: 'Probe LAN IPv4', sub: 'WebRTC / session cache identifies 172.23.x.x subnet' },
+        { step: '02', title: 'Select Area JSON', sub: 'Routes MM / TW / VN dataset + common meta & icons.json' },
+        { step: '03', title: 'Render 5-Col Grid', sub: 'Pins sort first, category/tag pills stay locked without flicker' },
+        { step: '04', title: 'Deep-Link Ready', sub: 'Syncs #/gallery?cat=..., #/team?member=mm/..., & locale' }
+      ],
+      deploy: [
+        { step: '01', title: 'Admin Workspace', sub: 'Open Ctrl+Alt+L -> edit Systems, Tags, Members, or ICONS' },
+        { step: '02', title: 'Excel / ICONS Stage', sub: 'Import/export 4-sheet .xlsx or upload base64 icons to manifest' },
+        { step: '03', title: 'GitLab API Commit', sub: 'Batches JSON + data/icons.json + binary assets to branch main' },
+        { step: '04', title: 'Pages Live Deploy', sub: '.gitlab-ci.yml copies static SPA & config.js to internal Pages' }
+      ],
+      support: [
+        { step: '01', title: '3D IT Card Flip', sub: 'Click System IT button to flip card for Main/Backup IT + Ext' },
+        { step: '02', title: 'Cross-Region Search', sub: 'Filter Team via mm/, tw/, vn/ prefix across all Pouchen regions' },
+        { step: '03', title: 'Direct Contact', sub: 'One-click Ext, phone link, or mailto:mpc.erp@pouchen.com.mm' },
+        { step: '04', title: 'Teams / Bookmarks', sub: 'Send webhook requests to Teams/Telegram or export PMA bookmarks' }
+      ]
+    };
+
+    var CODE_SNIPPETS = {
+      ip: [
+        '// js/data/systems.js — WebRTC LAN IPv4 -> Multi-Area Router',
+        'function detectAreaFromIPv4(ip) {',
+        '  if (/^172\\.23\\./.test(ip)) return "MM"; // Pouchen Myanmar',
+        '  if (/^172\\.17\\./.test(ip)) return "TW"; // Taiwan HQ',
+        '  if (/^172\\.22\\./.test(ip)) return "VN"; // Vietnam Plants',
+        '  return getStoredArea() || "MM";',
+        '}'
+      ].join('\n'),
+      git: [
+        '// js/admin.js — Zero-Backend GitLab API v4 Multi-File Commit',
+        'commitBatchToGitLab({',
+        '  branch: "main",',
+        '  commit_message: "chore(icons): sync workspace assets + icons.json",',
+        '  actions: stageIconActions(pending).concat(areaCatalogActions)',
+        '}); // Triggers internal .gitlab-ci.yml static Pages publish'
+      ].join('\n'),
+      xlsx: [
+        '// js/excel.js — Pure Vanilla JS OpenXML (.xlsx) Builder',
+        'var workbook = buildZipArchive([',
+        '  buildSheetXml("Systems",    ["SlugId", "Name", "Url", "Tag"]),',
+        '  buildSheetXml("Categories", categories),',
+        '  buildSheetXml("Tags",       tags),',
+        '  buildSheetXml("Members",    members)',
+        ']); // Zero npm libraries required in offline intranet'
+      ].join('\n')
+    };
+
+    function highlightCodeSnippet(text) {
+      var escaped = escapeHtml(text || '');
+      return escaped
+        .replace(/(\/\/[^\n]*)/g, '<span class="tok-cmt">$1</span>')
+        .replace(/(&quot;[^&]*?&quot;)/g, '<span class="tok-str">$1</span>')
+        .replace(/\b(function|return|var|if|new|true|false)\b/g, '<span class="tok-kw">$1</span>')
+        .replace(/\b(detectAreaFromIPv4|getStoredArea|commitBatchToGitLab|stageIconActions|buildZipArchive|buildSheetXml|test|concat)\b/g, '<span class="tok-fn">$1</span>')
+        .replace(/\b(172|23|17|22)\b/g, '<span class="tok-num">$1</span>');
+    }
+
+    function setArchNode(nodeKey) {
+      var info = ARCH_NODES[nodeKey] || ARCH_NODES.router;
+      var nodes = document.querySelectorAll('.arch-node[data-arch-node]');
+      nodes.forEach(function (n) {
+        var active = n.getAttribute('data-arch-node') === nodeKey;
+        n.classList.toggle('active', active);
+      });
+      if (archDetailEl) {
+        archDetailEl.innerHTML =
+          '<span class="arch-detail-badge">' + escapeHtml(info.badge) + '</span>' +
+          '<div class="arch-detail-copy">' +
+            '<strong>' + escapeHtml(info.title) + '</strong>' +
+            '<span>' + escapeHtml(info.desc) + '</span>' +
+          '</div>';
+      }
+    }
+
+    var activeWf = 'startup';
+    var activeWfStep = 0;
+
+    function renderWorkflowLane(wfKey, stepIdx) {
+      var list = WORKFLOWS[wfKey] || WORKFLOWS.startup;
+      activeWf = wfKey;
+      activeWfStep = stepIdx % list.length;
+      document.querySelectorAll('.wf-tab[data-wf]').forEach(function (tab) {
+        tab.classList.toggle('active', tab.getAttribute('data-wf') === wfKey);
+      });
+      if (!wfTrackEl) return;
+      var html = '';
+      list.forEach(function (item, idx) {
+        var cls = 'wf-step' + (idx === activeWfStep ? ' active' : '');
+        html += '<button type="button" class="' + cls + '" data-wf-idx="' + idx + '">' +
+          '<span class="wf-step-num">' + escapeHtml(item.step) + '</span>' +
+          '<span class="wf-step-body">' +
+            '<span class="wf-step-title">' + escapeHtml(item.title) + '</span>' +
+            '<span class="wf-step-sub">' + escapeHtml(item.sub) + '</span>' +
+          '</span>' +
+        '</button>';
+        if (idx < list.length - 1) {
+          html += '<span class="wf-connector" aria-hidden="true"></span>';
+        }
+      });
+      wfTrackEl.innerHTML = html;
+      wfTrackEl.querySelectorAll('.wf-step[data-wf-idx]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var clicked = parseInt(this.getAttribute('data-wf-idx'), 10) || 0;
+          renderWorkflowLane(activeWf, clicked);
+        });
+      });
+    }
+
+    var codeKeys = ['ip', 'git', 'xlsx'];
+    var activeCodeKey = 'ip';
+    var codeCharPos = 0;
+    var codePaused = false;
+    var codeHoldTicks = 0;
+
+    function syncCodeTabs(key) {
+      activeCodeKey = key;
+      document.querySelectorAll('.code-tab[data-code]').forEach(function (tab) {
+        tab.classList.toggle('active', tab.getAttribute('data-code') === key);
+      });
+    }
+
+    function renderCodeFrame() {
+      if (!codePreEl) return;
+      var full = CODE_SNIPPETS[activeCodeKey] || '';
+      var slice = full.slice(0, codeCharPos);
+      codePreEl.innerHTML = highlightCodeSnippet(slice) + '<span class="code-cursor" aria-hidden="true"></span>';
+    }
+
+    function tickCodeAnim() {
+      if (codePaused) return;
+      if (getActiveRoute() !== 'about') return;
+      var full = CODE_SNIPPETS[activeCodeKey] || '';
+      if (codeCharPos < full.length) {
+        codeCharPos = Math.min(full.length, codeCharPos + 3);
+        renderCodeFrame();
+        return;
+      }
+      codeHoldTicks += 1;
+      if (codeHoldTicks >= 42) {
+        codeHoldTicks = 0;
+        var nextIdx = (codeKeys.indexOf(activeCodeKey) + 1) % codeKeys.length;
+        syncCodeTabs(codeKeys[nextIdx]);
+        codeCharPos = 0;
+        renderCodeFrame();
+      }
+    }
+
+    setArchNode('router');
+    renderWorkflowLane('startup', 0);
+    syncCodeTabs('ip');
+    codeCharPos = (CODE_SNIPPETS.ip || '').length;
+    renderCodeFrame();
+
+    if (!aboutBlueprintInitialized) {
+      aboutBlueprintInitialized = true;
+
+      document.querySelectorAll('.arch-node[data-arch-node]').forEach(function (node) {
+        node.addEventListener('click', function () {
+          setArchNode(this.getAttribute('data-arch-node'));
+        });
+        node.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setArchNode(this.getAttribute('data-arch-node'));
+          }
+        });
+      });
+
+      document.querySelectorAll('.wf-tab[data-wf]').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          renderWorkflowLane(this.getAttribute('data-wf'), 0);
+        });
+      });
+
+      document.querySelectorAll('.code-tab[data-code]').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          syncCodeTabs(this.getAttribute('data-code'));
+          codeCharPos = 0;
+          codeHoldTicks = 0;
+          codePaused = false;
+          if (codeToggleBtn) codeToggleBtn.textContent = 'Pause';
+          renderCodeFrame();
+        });
+      });
+
+      if (codeToggleBtn) {
+        codeToggleBtn.addEventListener('click', function () {
+          codePaused = !codePaused;
+          this.textContent = codePaused ? 'Play' : 'Pause';
+          if (!codePaused && codeCharPos >= (CODE_SNIPPETS[activeCodeKey] || '').length) {
+            codeCharPos = 0;
+            codeHoldTicks = 0;
+          }
+        });
+      }
+
+      if (aboutWfAutoTimer) clearInterval(aboutWfAutoTimer);
+      aboutWfAutoTimer = setInterval(function () {
+        if (getActiveRoute() !== 'about') return;
+        renderWorkflowLane(activeWf, activeWfStep + 1);
+      }, 2200);
+
+      if (aboutCodeTimer) clearInterval(aboutCodeTimer);
+      aboutCodeTimer = setInterval(tickCodeAnim, 65);
+    }
   }
 
   var quoteCycleTimer = null;
