@@ -38,6 +38,7 @@
   --info-bg: rgba(2, 132, 199, 0.1);
 
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-title: 'Arial Black', 'Impact', 'Trebuchet MS', sans-serif;
   --font-myanmar: 'Noto Sans Myanmar', 'Padauk', 'Pyidaungsu', 'Myanmar Text', sans-serif;
   --font-chinese: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', '微軟正黑體', 'Source Han Sans TC', sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
@@ -825,7 +826,8 @@ button, input, select, textarea {
 }
 
 .client-ip-modal-footer .client-ip-btn-detect,
-.client-ip-modal-footer .client-ip-btn-save {
+.client-ip-modal-footer .client-ip-btn-save,
+.client-ip-modal-footer .client-ip-btn-clear {
   flex: 1 1 0 !important;
   width: 50% !important;
   height: 40px !important;
@@ -842,6 +844,40 @@ button, input, select, textarea {
   margin: 0 !important;
   white-space: nowrap !important;
   cursor: pointer !important;
+}
+
+.client-ip-input[readonly] {
+  cursor: default;
+  background: var(--surface-alt);
+  opacity: 0.92;
+  user-select: text;
+}
+
+.client-ip-input[readonly]:focus {
+  border-color: var(--border);
+  box-shadow: none;
+}
+
+.client-ip-modal-footer .client-ip-btn-clear {
+  background: rgba(220, 38, 38, 0.1) !important;
+  color: #dc2626 !important;
+  border: 1.5px solid rgba(220, 38, 38, 0.35) !important;
+}
+
+.client-ip-modal-footer .client-ip-btn-clear:hover {
+  background: rgba(220, 38, 38, 0.18) !important;
+  border-color: #dc2626 !important;
+}
+
+[data-theme="dark"] .client-ip-modal-footer .client-ip-btn-clear {
+  background: rgba(248, 113, 113, 0.12) !important;
+  color: #fca5a5 !important;
+  border-color: rgba(248, 113, 113, 0.35) !important;
+}
+
+[data-theme="dark"] .client-ip-modal-footer .client-ip-btn-clear:hover {
+  background: rgba(248, 113, 113, 0.22) !important;
+  border-color: #f87171 !important;
 }
 
 .main-nav {
@@ -8392,4 +8428,484 @@ body.is-scrolled .gallery-filter-bar {
   font-size: 0.85rem;
   cursor: pointer;
   outline: none;
+}
+
+/* ==========================================================================
+   2026-12-01 UI ENHANCEMENTS:
+   1. Header: Famous Bold Title (No Subtitle), Bigger Centered Version Tag,
+      Area Button Matching Menu Height, Rectangular Header Tools Panel
+   2. Gallery Tag Bar: Multi-Tag Checkbox, Compact Mini Buttons (No Counts), Zero Flicker
+   3. System Cards: Hide-IT-Hover Checkbox, 3D Flip on System IT Click,
+      No Teams Mail, Ext & Phone on One Line
+   ========================================================================== */
+
+/* 1. Header Brand Title & Version Tag */
+.brand-text strong,
+html[lang="en"] .brand-text strong,
+html[lang="my"] .brand-text strong,
+html[lang="zh-TW"] .brand-text strong,
+html[lang="vi"] .brand-text strong {
+  font-family: var(--font-title) !important;
+  font-size: 1.48rem !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.015em !important;
+  line-height: 1.15 !important;
+  transition: none !important;
+}
+
+@media (max-width: 1280px) {
+  .brand-text strong,
+  html[lang="en"] .brand-text strong,
+  html[lang="my"] .brand-text strong,
+  html[lang="zh-TW"] .brand-text strong,
+  html[lang="vi"] .brand-text strong {
+    font-size: 1.24rem !important;
+  }
+}
+
+.site-header.header-scrolled .brand-text strong {
+  font-size: 1.32rem !important;
+}
+
+.version-badge,
+html[lang="my"] .version-badge,
+html[lang="zh-TW"] .version-badge,
+html[lang="vi"] .version-badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  min-height: 30px !important;
+  padding: 5px 12px !important;
+  font-family: var(--font-sans) !important;
+  font-size: 0.88rem !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  vertical-align: middle !important;
+}
+
+/* 2. Area Switcher Same Height as Menu + Rectangular Header Tools Panel */
+.area-switch-btn {
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 0 14px !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+}
+
+.main-nav {
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 4px 8px !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+}
+
+.nav-link {
+  height: 34px !important;
+  padding: 0 12px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: 1 !important;
+}
+
+.header-tools {
+  border-radius: 4px !important;
+  padding: 4px 8px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  box-sizing: border-box !important;
+}
+
+.header-tools .lang-switch {
+  border-radius: 4px !important;
+}
+
+.header-tools .lang-btn,
+.header-tools .icon-btn,
+.header-tools .header-ip-badge {
+  border-radius: 4px !important;
+}
+
+/* 3. Gallery Tag Bar: Multi-Tag Checkbox & Compact Mini Buttons (Zero Flicker) */
+.gallery-tags-strip {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  flex: 1 1 320px !important;
+  min-width: 0 !important;
+}
+
+.tag-multi-chk {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  padding: 3px 8px !important;
+  height: 24px !important;
+  border-radius: 4px !important;
+  border: 1px solid var(--border) !important;
+  background: var(--surface-alt) !important;
+  color: var(--text) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 0.72rem !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  user-select: none !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  transition: border-color 120ms ease, color 120ms ease !important;
+}
+
+.tag-multi-chk:hover {
+  border-color: var(--accent) !important;
+  color: var(--accent) !important;
+}
+
+.tag-multi-chk input[type="checkbox"] {
+  accent-color: var(--accent);
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  cursor: pointer;
+}
+
+.tags-tabs {
+  display: flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  width: auto !important;
+  flex: 1 1 auto !important;
+  flex-wrap: wrap !important;
+}
+
+.tag-tab,
+html[lang="my"] .tag-tab,
+html[lang="zh-TW"] .tag-tab,
+html[lang="vi"] .tag-tab {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 0 !important;
+  width: auto !important;
+  height: 24px !important;
+  padding: 2px 9px !important;
+  border-radius: 4px !important;
+  border: 1px solid var(--border) !important;
+  background: var(--surface-alt) !important;
+  color: var(--text-muted) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 0.7rem !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  letter-spacing: 0.02em !important;
+  white-space: nowrap !important;
+  user-select: none !important;
+  cursor: pointer !important;
+  box-shadow: none !important;
+  transform: none !important;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease !important;
+}
+
+.tag-tab:hover {
+  background: var(--surface-hover) !important;
+  color: var(--text) !important;
+  border-color: var(--border-hover) !important;
+  transform: none !important;
+}
+
+.tag-tab.active {
+  background: #f59e0b !important;
+  color: #0d1117 !important;
+  border-color: #d97706 !important;
+  font-weight: 700 !important;
+  box-shadow: none !important;
+}
+
+[data-theme="light"] .tag-tab.active {
+  background: #7c3aed !important;
+  color: #ffffff !important;
+  border-color: #6d28d9 !important;
+  font-weight: 700 !important;
+  box-shadow: none !important;
+}
+
+/* 4. Gallery Sub-Bar Checkbox (Hide IT Hover) */
+.gallery-sub-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.gallery-hide-it-chk {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 6px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 150ms ease, color 150ms ease;
+}
+
+.gallery-hide-it-chk:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.gallery-hide-it-chk input[type="checkbox"] {
+  accent-color: var(--accent);
+  width: 14px;
+  height: 14px;
+  cursor: pointer;
+}
+
+/* 5. System Card 3D Flip + Backside + Hover Toggle */
+.card-grid .system-card {
+  perspective: 1100px !important;
+  height: 256px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+
+.card-grid .system-card:hover {
+  transform: translateY(-3px);
+  box-shadow: none !important;
+}
+
+.system-card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.system-card.is-flipped .system-card-inner {
+  transform: rotateY(180deg);
+}
+
+.card-face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: var(--radius-lg);
+  padding: 10px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-sizing: border-box;
+  transition: border-color 180ms ease-out, box-shadow 180ms ease-out;
+}
+
+.card-front-face {
+  background: var(--surface);
+  border: 2px solid #000000;
+  align-items: center;
+  text-align: center;
+  box-shadow: var(--shadow-1);
+  transform: rotateY(0deg);
+}
+
+[data-theme="dark"] .card-front-face {
+  background: #141820;
+  border: 2px solid #d4af37;
+}
+
+.system-card:not(.is-flipped):hover .card-front-face {
+  border-color: #0b6bcb;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22), 0 0 0 1px var(--accent);
+}
+
+[data-theme="dark"] .system-card:not(.is-flipped):hover .card-front-face {
+  border-color: #ffd700;
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(77, 159, 255, 0.4);
+}
+
+.system-card.pinned-card {
+  outline: none !important;
+}
+
+.system-card.pinned-card .card-face {
+  outline: 2px solid var(--accent, #3b82f6);
+  outline-offset: -2px;
+}
+
+.card-back-face {
+  transform: rotateY(180deg);
+  text-align: left;
+  justify-content: flex-start;
+  cursor: default;
+  background: rgba(255, 255, 255, 0.98);
+  border: 2px solid #0b6bcb;
+  color: #0f172a;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.16);
+}
+
+[data-theme="dark"] .card-back-face {
+  background: rgba(15, 23, 42, 0.98);
+  border: 2px solid #ffd700;
+  color: #f8fafc;
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.55);
+}
+
+.system-card:not(.is-flipped) .card-back-face {
+  pointer-events: none;
+}
+
+.system-card.is-flipped .card-front-face {
+  pointer-events: none;
+}
+
+.system-card.is-flipped .card-back-face {
+  pointer-events: auto;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* Disable hover overlay when checkbox is checked OR card is flipped */
+.card-grid.hide-it-hover .card-hover-overlay,
+.system-card.is-flipped .card-hover-overlay {
+  display: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.card-back-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+  padding-bottom: 4px !important;
+  margin-bottom: 4px !important;
+  border-bottom: 1px solid var(--border) !important;
+  flex-shrink: 0 !important;
+}
+
+.card-back-face .hover-sys-name {
+  font-size: 0.98rem !important;
+  font-weight: 800 !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+.card-flip-back-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 24px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.card-flip-back-btn:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.card-back-face .hover-tags-row {
+  flex-shrink: 0 !important;
+}
+
+.card-back-face .hover-info-block,
+.card-hover-overlay .hover-info-block {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  padding: 6px 8px !important;
+  margin-top: 4px !important;
+}
+
+.hover-main-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.back-team-link {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--accent);
+  text-decoration: none;
+  white-space: nowrap;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--accent-tint);
+}
+
+.back-team-link:hover {
+  text-decoration: underline;
+}
+
+.hover-contact-oneline {
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  word-break: normal !important;
+  font-size: 0.72rem !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+  letter-spacing: -0.02em !important;
+}
+
+.hover-contact-email {
+  font-size: 0.72rem !important;
+  line-height: 1.28 !important;
+  word-break: break-all !important;
+}
+
+.hover-backup-entry {
+  margin-bottom: 3px;
+}
+
+.hover-backup-entry:last-child {
+  margin-bottom: 0;
+}
+
+.hover-backup-name {
+  font-weight: 700 !important;
+}
+
+.card-back-face .hover-main-name {
+  font-size: 0.88rem !important;
+  line-height: 1.25 !important;
+}
+
+.card-back-face .hover-backup-block {
+  margin-top: 5px !important;
+  padding-top: 4px !important;
+}
+
+.card-handler-chip.card-handler-unassigned {
+  opacity: 0.72;
+}
+
+.card-handler-chip.card-handler-unassigned:hover {
+  opacity: 1;
 }

@@ -12,6 +12,8 @@
   }
 
   var activeTags = new Set();
+  var isMultiTagMode = false;
+  var hideItHoverMode = true;
   var searchQuery = '';
   var currentDensity = 'l'; // Default L (4 cards)
   var currentViewMode = 'grid'; // 'grid' or 'list'
@@ -23,6 +25,10 @@
   var cardOrder = [];
 
   try {
+    var savedMultiTag = localStorage.getItem('pouchen.multi_tag');
+    if (savedMultiTag !== null) isMultiTagMode = savedMultiTag === 'true';
+    var savedHideHover = localStorage.getItem('pouchen.hide_it_hover');
+    if (savedHideHover !== null) hideItHoverMode = savedHideHover === 'true';
     var savedD = localStorage.getItem('pouchen.density');
     if (savedD) currentDensity = savedD;
     var savedMode = localStorage.getItem('pouchen.team_click_mode');
@@ -41,6 +47,8 @@
   var teamSearchClear = document.getElementById('teamSearchClear');
   var categorySelectEl = document.getElementById('categorySelect');
   var tagChipsEl = document.getElementById('tagChips');
+  var chkMultiTagEl = document.getElementById('chkMultiTag');
+  var chkHideItHoverEl = document.getElementById('chkHideItHover');
   var clearFiltersBtn = document.getElementById('clearFilters');
   var emptyClearBtn = document.getElementById('emptyClear');
   var cardGridEl = document.getElementById('cardGrid');
@@ -136,21 +144,76 @@
     categorySelectEl.innerHTML = html;
   }
 
-  function equalizeTagButtonWidths() {
+  function updateTagTabActiveStates() {
     if (!tagChipsEl) return;
-    var btns = tagChipsEl.querySelectorAll('.tag-tab');
-    if (!btns || btns.length === 0) return;
-    var maxW = 0;
-    btns.forEach(function (b) { b.style.minWidth = ''; var w = b.offsetWidth; if (w > maxW) maxW = w; });
-    if (maxW > 0) btns.forEach(function (b) { b.style.minWidth = maxW + 'px'; });
+    var isAllActive = activeTags.size === 0;
+    tagChipsEl.querySelectorAll('.tag-tab').forEach(function (btn) {
+      var tagId = btn.getAttribute('data-tag');
+      var isAct = (tagId === 'all') ? isAllActive : activeTags.has(tagId);
+      btn.classList.toggle('active', isAct);
+      btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+    });
   }
 
-  /* Render Tag Filter Tabs — equal-width rectangle buttons from tags.json */
+  function applyTagSelection(tagId) {
+    if (tagId === 'all') {
+      activeTags.clear();
+    } else if (!isMultiTagMode) {
+      if (activeTags.has(tagId)) {
+        activeTags.clear();
+      } else {
+        activeTags.clear();
+        activeTags.add(tagId);
+      }
+    } else {
+      if (activeTags.has(tagId)) {
+        activeTags.delete(tagId);
+      } else {
+        activeTags.add(tagId);
+      }
+    }
+  }
+
+  function syncMultiTagUI() {
+    if (!chkMultiTagEl) chkMultiTagEl = document.getElementById('chkMultiTag');
+    if (!chkMultiTagEl) return;
+    chkMultiTagEl.checked = isMultiTagMode;
+    chkMultiTagEl.onchange = function () {
+      isMultiTagMode = !!this.checked;
+      try { localStorage.setItem('pouchen.multi_tag', isMultiTagMode ? 'true' : 'false'); } catch (e) {}
+      if (!isMultiTagMode && activeTags.size > 1) {
+        var firstTag = activeTags.values().next().value;
+        activeTags.clear();
+        if (firstTag) activeTags.add(firstTag);
+        updateTagTabActiveStates();
+        updateGallery();
+        syncUrlState();
+      }
+    };
+  }
+
+  function syncHideItHoverUI() {
+    if (!chkHideItHoverEl) chkHideItHoverEl = document.getElementById('chkHideItHover');
+    if (chkHideItHoverEl) {
+      chkHideItHoverEl.checked = hideItHoverMode;
+      chkHideItHoverEl.onchange = function () {
+        hideItHoverMode = !!this.checked;
+        try { localStorage.setItem('pouchen.hide_it_hover', hideItHoverMode ? 'true' : 'false'); } catch (e) {}
+        if (cardGridEl) {
+          cardGridEl.classList.toggle('hide-it-hover', hideItHoverMode);
+        }
+      };
+    }
+    if (cardGridEl) {
+      cardGridEl.classList.toggle('hide-it-hover', hideItHoverMode);
+    }
+  }
+
+  /* Render Tag Filter Tabs — compact mini buttons without counts, zero flicker on selection */
   function renderTagTabs() {
     if (!tagChipsEl) tagChipsEl = document.getElementById('tagChips');
     if (!tagChipsEl) return;
     var tags = window.POUCHEN_TAGS || [];
-    var allSystems = window.POUCHEN_SYSTEMS || [];
     var isAllActive = activeTags.size === 0;
     var html = '';
 
@@ -162,36 +225,19 @@
     tags.forEach(function (tag) {
       var isSelected = activeTags.has(tag.id);
       var label = (tag.label && tag.label.en) || (typeof tag.label === 'string' ? tag.label : '') || tag.id.toUpperCase();
-      var count = allSystems.filter(function (s) {
-        return (s.tags || []).indexOf(tag.id) !== -1;
-      }).length;
 
       html += '<button type="button" class="tag-tab' + (isSelected ? ' active' : '') + '" data-tag="' + tag.id + '" aria-pressed="' + (isSelected ? 'true' : 'false') + '">';
-      html += escapeHtml(label.toUpperCase()) + ' (' + count + ')';
+      html += escapeHtml(label.toUpperCase());
       html += '</button>';
     });
 
     tagChipsEl.innerHTML = html;
 
-    // Apply uniform width = widest button (fallback next frame if view just became visible)
-    equalizeTagButtonWidths();
-    if (window.requestAnimationFrame) {
-      window.requestAnimationFrame(equalizeTagButtonWidths);
-    }
-
     tagChipsEl.querySelectorAll('.tag-tab').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var tagId = this.getAttribute('data-tag');
-        if (tagId === 'all') {
-          activeTags.clear();
-        } else {
-          if (activeTags.has(tagId)) {
-            activeTags.delete(tagId);
-          } else {
-            activeTags.add(tagId);
-          }
-        }
-        renderTagTabs();
+        applyTagSelection(tagId);
+        updateTagTabActiveStates();
         updateGallery();
         syncUrlState();
       });
@@ -327,6 +373,84 @@
     });
   }
 
+  function buildCardItDetailsHtml(name, allTags, handler, backupItems, isBackFace) {
+    var html = '';
+    html += '    <div class="hover-head' + (isBackFace ? ' card-back-head' : '') + '">';
+    html += '      <span class="hover-sys-name">' + escapeHtml(name) + '</span>';
+    if (isBackFace) {
+      html += '      <button type="button" class="card-flip-back-btn" title="Flip back" aria-label="Flip back">↺</button>';
+    }
+    html += '    </div>';
+    if (allTags.length > 0) {
+      html += '    <div class="hover-tags-row">';
+      allTags.forEach(function (tagId) {
+        html += '<span class="hover-tag-pill">' + escapeHtml(tagId.toUpperCase()) + '</span>';
+      });
+      html += '    </div>';
+    }
+
+    var hasAnyoneAssigned = !!handler || backupItems.length > 0;
+    if (!hasAnyoneAssigned) {
+      var unassignedMsg = t('card.unassigned');
+      if (!unassignedMsg || unassignedMsg === 'card.unassigned') unassignedMsg = 'No specific person has been assigned responsibility for this system.';
+      html += '    <div class="hover-unassigned-notice">' + escapeHtml(unassignedMsg) + '</div>';
+      return html;
+    }
+
+    html += '    <div class="hover-info-block">';
+    if (handler) {
+      var hName = handler.name || handler.nickname || '';
+      var hExt = handler.extension ? handler.extension.replace(/^Ext\.?\s*:?\s*/i, '').trim() : '';
+      var hMobile = handler.mobile ? handler.mobile.trim() : '';
+      var hEmail = handler.email ? handler.email.trim() : '';
+
+      html += '      <div class="hover-main-block">';
+      if (isBackFace && handler.id) {
+        html += '        <div class="hover-main-title-row">';
+        html += '          <span class="hover-main-title">Main Support IT</span>';
+        html += '          <a href="#/team?member=' + encodeURIComponent(handler.id) + '" class="back-team-link" title="View ' + escapeHtml(hName) + ' in IT Team">Team ↗</a>';
+        html += '        </div>';
+      } else {
+        html += '        <div class="hover-main-title">Main Support IT</div>';
+      }
+      html += '        <div class="hover-main-name">' + escapeHtml(hName) + '</div>';
+
+      var mainOneLineParts = [];
+      if (hExt) mainOneLineParts.push('Ext: ' + hExt);
+      if (hMobile) mainOneLineParts.push(hMobile);
+      if (mainOneLineParts.length > 0) {
+        var mainPhoneLine = mainOneLineParts.join(' · ');
+        html += '        <div class="hover-main-contact hover-contact-oneline" title="' + escapeHtml(mainPhoneLine) + '">' + escapeHtml(mainPhoneLine) + '</div>';
+      }
+      if (hEmail) {
+        html += '        <div class="hover-main-contact hover-contact-email" title="' + escapeHtml(hEmail) + '">' + escapeHtml(hEmail) + '</div>';
+      }
+      html += '      </div>';
+    }
+
+    if (backupItems.length > 0) {
+      var backupLinesHtml = '';
+      backupItems.forEach(function (b) {
+        var bParts = [];
+        if (b.ext) bParts.push('Ext: ' + b.ext);
+        if (b.mobile) bParts.push(b.mobile);
+        var bPhoneLine = bParts.join(' · ');
+        backupLinesHtml += '<div class="hover-backup-entry">';
+        backupLinesHtml += '  <div class="hover-backup-line hover-backup-name">' + escapeHtml(b.name) + '</div>';
+        if (bPhoneLine) {
+          backupLinesHtml += '  <div class="hover-backup-line hover-contact-oneline" title="' + escapeHtml(bPhoneLine) + '">' + escapeHtml(bPhoneLine) + '</div>';
+        }
+        backupLinesHtml += '</div>';
+      });
+      html += '      <div class="hover-backup-block">';
+      html += '        <div class="hover-backup-title">Backup Support IT</div>';
+      html += '        <div class="hover-backup-items">' + backupLinesHtml + '</div>';
+      html += '      </div>';
+    }
+    html += '    </div>';
+    return html;
+  }
+
   /* Render Gallery (Grid and Table Views) */
   function updateGallery(options) {
     options = options || {};
@@ -440,174 +564,186 @@
           tagsHtml += '<span class="card-tag-overflow" title="' + escapeHtml(allTagLabels) + '">+' + overflowCount + '</span>';
         }
 
-        // Main Card (role=button, clickable to launch URL)
+        // Main Card (role=button, clickable to launch URL on front face)
         var isPinned = pinnedSystems.indexOf(sys.id) !== -1;
         var pinnedCardClass = isPinned ? ' pinned-card' : '';
         gridHtml += '<article class="system-card' + pinnedCardClass + '" data-id="' + sys.id + '" data-url="' + escapeHtml(sys.url) + '" role="button" tabindex="0" title="' + escapeHtml(name) + '">';
+        gridHtml += '  <div class="system-card-inner">';
+        gridHtml += '    <div class="card-face card-front-face">';
 
         // QAS check (displayed inline before & after system name)
         var isQas = (sys.tags || []).some(function (t) { return (t || '').toLowerCase() === 'qas'; });
 
         // Pinned: show gold star at top-RIGHT corner (always visible when pinned)
         if (isPinned) {
-          gridHtml += '  <span class="card-pinned-indicator" title="Pinned to top" aria-hidden="true">⭐</span>';
+          gridHtml += '      <span class="card-pinned-indicator" title="Pinned to top" aria-hidden="true">⭐</span>';
         }
 
-        // Pin/Star button: top-RIGHT, only shown on hover (hidden when already pinned as indicator takes over)
-        gridHtml += '  <button class="card-pin-btn' + (isPinned ? ' pinned' : '') + '" data-id="' + sys.id + '" title="' + (isPinned ? 'Unpin' : 'Pin to top') + '" aria-label="' + (isPinned ? 'Unpin' : 'Pin to top') + '"><span class="pin-star-icon">' + (isPinned ? '⭐' : '☆') + '</span></button>';
+        // Pin/Star button: top-RIGHT, only shown on hover
+        gridHtml += '      <button type="button" class="card-pin-btn' + (isPinned ? ' pinned' : '') + '" data-id="' + sys.id + '" title="' + (isPinned ? 'Unpin' : 'Pin to top') + '" aria-label="' + (isPinned ? 'Unpin' : 'Pin to top') + '"><span class="pin-star-icon">' + (isPinned ? '⭐' : '☆') + '</span></button>';
 
         // 1. TOP HEADER ROW: Category Badge on Left, Tag Pills on Right
-        gridHtml += '  <div class="card-header-bar">';
-        gridHtml += '    <div style="display:flex;align-items:center;gap:4px;">';
-        gridHtml += '      <span class="card-cat-badge">' + escapeHtml(catLabel) + '</span>';
+        gridHtml += '      <div class="card-header-bar">';
+        gridHtml += '        <div style="display:flex;align-items:center;gap:4px;">';
+        gridHtml += '          <span class="card-cat-badge">' + escapeHtml(catLabel) + '</span>';
         if (sys.crossRegion) {
-          gridHtml += '      <span class="badge badge-cross-region" title="Cross Region IT Support Enabled">🌐 Region</span>';
+          gridHtml += '          <span class="badge badge-cross-region" title="Cross Region IT Support Enabled">🌐 Region</span>';
         }
-        gridHtml += '    </div>';
+        gridHtml += '        </div>';
         if (tagsHtml) {
-          gridHtml += '    <div class="card-tag-pills-wrap">' + tagsHtml + '</div>';
+          gridHtml += '        <div class="card-tag-pills-wrap">' + tagsHtml + '</div>';
         }
-        gridHtml += '  </div>';
+        gridHtml += '      </div>';
 
         // 2. HERO LOGO BOX
-        gridHtml += '  <div class="card-hero-icon" aria-hidden="true">' + renderSystemIcon(sys.icon) + '</div>';
+        gridHtml += '      <div class="card-hero-icon" aria-hidden="true">' + renderSystemIcon(sys.icon) + '</div>';
 
-        // 3. CARD INFO: Title, URL, Support Member (ONLY Main Handler as System IT : xx)
-        gridHtml += '  <div class="card-info">';
+        // 3. CARD INFO: Title, URL, System IT flip button
+        gridHtml += '      <div class="card-info">';
         if (isQas) {
-          gridHtml += '    <div class="card-title-row">';
-          gridHtml += '      <span class="card-qas-badge" title="Quality Assurance System">QAS</span>';
-          gridHtml += '      <h2 class="card-title" title="' + escapeHtml(name) + '">' + escapeHtml(name) + '</h2>';
-          gridHtml += '      <span class="card-qas-badge" title="Quality Assurance System">QAS</span>';
-          gridHtml += '    </div>';
+          gridHtml += '        <div class="card-title-row">';
+          gridHtml += '          <span class="card-qas-badge" title="Quality Assurance System">QAS</span>';
+          gridHtml += '          <h2 class="card-title" title="' + escapeHtml(name) + '">' + escapeHtml(name) + '</h2>';
+          gridHtml += '          <span class="card-qas-badge" title="Quality Assurance System">QAS</span>';
+          gridHtml += '        </div>';
         } else {
-          gridHtml += '    <h2 class="card-title" title="' + escapeHtml(name) + '">' + escapeHtml(name) + '</h2>';
+          gridHtml += '        <h2 class="card-title" title="' + escapeHtml(name) + '">' + escapeHtml(name) + '</h2>';
         }
-        gridHtml += '    <div class="card-url-row">';
-        gridHtml += '      <span class="status-dot status-dot-' + (sys.status || 'active') + '" title="' + escapeHtml(t(statusKey)) + '"></span>';
-        gridHtml += '      <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"/></svg>';
-        gridHtml += '      <span class="card-url-text" title="' + escapeHtml(sys.url) + '">' + escapeHtml(displayUrl) + '</span>';
-        gridHtml += '    </div>';
+        gridHtml += '        <div class="card-url-row">';
+        gridHtml += '          <span class="status-dot status-dot-' + (sys.status || 'active') + '" title="' + escapeHtml(t(statusKey)) + '"></span>';
+        gridHtml += '          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"/></svg>';
+        gridHtml += '          <span class="card-url-text" title="' + escapeHtml(sys.url) + '">' + escapeHtml(displayUrl) + '</span>';
+        gridHtml += '        </div>';
 
-        // Description is NOT shown on card — only shown on hover overlay
-
-        // Only show the Main System Handler as System IT : xx (no backup persons)
-        if (handler) {
-          var handlerName = handler.nickname || handler.name.split(' ')[0];
-          var curArea = window.POUCHEN_DATA_MANAGER ? window.POUCHEN_DATA_MANAGER.getCurrentArea() : 'MM';
-          if (handler.area && handler.area !== curArea) {
-            handlerName = '[' + handler.area + '] ' + handlerName;
-          }
-          var handlerExt = handler.extension ? handler.extension.replace('Ext. ', '').replace('Ext: ', '') : '';
-          var itLabel = t('card.systemIt', { name: handlerName });
-          if (itLabel === 'card.systemIt') itLabel = 'System IT : ' + handlerName;
-
-          gridHtml += '    <div class="card-handler-row">';
-          gridHtml += '      <a href="#/team?member=' + encodeURIComponent(handler.id) + '" class="card-handler-chip lead" data-handler-id="' + escapeHtml(handler.id) + '" title="System IT: ' + escapeHtml(handler.name) + (handlerExt ? ' (Ext: ' + escapeHtml(handlerExt) + ')' : '') + '" onclick="event.stopPropagation(); window.location.hash=\'#/team?member=' + encodeURIComponent(handler.id) + '\';">';
-          gridHtml += '        <span class="chip-name">' + escapeHtml(itLabel) + '</span>';
-          if (handlerExt) {
-            gridHtml += '        <span class="chip-ext">(' + escapeHtml(handlerExt) + ')</span>';
-          }
-          gridHtml += '      </a>';
-          gridHtml += '    </div>';
-        } else {
-          gridHtml += '    <div class="card-handler-row card-handler-placeholder"> </div>';
-        }
-
-        gridHtml += '  </div>';
-
-        // 4. HOVER OVERLAY: System name, Tags, IT Handler contact info (no link row, no status)
-        gridHtml += '  <div class="card-hover-overlay" aria-hidden="true">';
-        gridHtml += '    <div class="hover-head">';
-        gridHtml += '      <span class="hover-sys-name">' + escapeHtml(name) + '</span>';
-        gridHtml += '    </div>';
-        if (allTags.length > 0) {
-          gridHtml += '    <div class="hover-tags-row">';
-          allTags.forEach(function (tagId) {
-            gridHtml += '<span class="hover-tag-pill">' + escapeHtml(tagId.toUpperCase()) + '</span>';
-          });
-          gridHtml += '    </div>';
-        }
-        // Check if anyone is assigned to this system
+        // Resolve backup members upfront for both hover overlay & back face
         var backupItems = [];
         if (sys.backupBy && Array.isArray(sys.backupBy)) {
           sys.backupBy.forEach(function (bId) {
             var bm = resolveMember(bId, teamList);
             if (bm) {
               var bmName = bm.name || bm.nickname || bId;
-              var curArea = window.POUCHEN_DATA_MANAGER ? window.POUCHEN_DATA_MANAGER.getCurrentArea() : 'MM';
-              if (bm.area && bm.area !== curArea) {
+              var curBarea = window.POUCHEN_DATA_MANAGER ? window.POUCHEN_DATA_MANAGER.getCurrentArea() : 'MM';
+              if (bm.area && bm.area !== curBarea) {
                 bmName = '[' + bm.area + '] ' + bmName;
               }
-              var bmExt = bm.extension ? bm.extension.replace('Ext. ', '').replace('Ext: ', '').trim() : '';
-              backupItems.push({ name: bmName, ext: bmExt });
+              var bmExt = bm.extension ? bm.extension.replace(/^Ext\.?\s*:?\s*/i, '').trim() : '';
+              var bmMobile = bm.mobile ? bm.mobile.trim() : '';
+              backupItems.push({ name: bmName, ext: bmExt, mobile: bmMobile });
             } else if (bId) {
-              backupItems.push({ name: bId, ext: '' });
+              backupItems.push({ name: bId, ext: '', mobile: '' });
             }
           });
         }
 
-        var hasAnyoneAssigned = !!handler || backupItems.length > 0;
+        // System IT area button — clicking flips the card to view Main/Backup Support & Full Tags
+        if (handler) {
+          var handlerName = handler.nickname || handler.name.split(' ')[0];
+          var curArea = window.POUCHEN_DATA_MANAGER ? window.POUCHEN_DATA_MANAGER.getCurrentArea() : 'MM';
+          if (handler.area && handler.area !== curArea) {
+            handlerName = '[' + handler.area + '] ' + handlerName;
+          }
+          var handlerExt = handler.extension ? handler.extension.replace(/^Ext\.?\s*:?\s*/i, '') : '';
+          var itLabel = t('card.systemIt', { name: handlerName });
+          if (itLabel === 'card.systemIt') itLabel = 'System IT : ' + handlerName;
 
-        if (!hasAnyoneAssigned) {
-          var unassignedMsg = t('card.unassigned');
-          if (!unassignedMsg || unassignedMsg === 'card.unassigned') unassignedMsg = 'No specific person has been assigned responsibility for this system.';
-          gridHtml += '    <div class="hover-unassigned-notice">' + escapeHtml(unassignedMsg) + '</div>';
+          gridHtml += '        <div class="card-handler-row">';
+          gridHtml += '          <button type="button" class="card-handler-chip lead card-flip-trigger" data-handler-id="' + escapeHtml(handler.id) + '" title="Click to flip card &amp; view IT support details">';
+          gridHtml += '            <span class="chip-name">' + escapeHtml(itLabel) + '</span>';
+          if (handlerExt) {
+            gridHtml += '            <span class="chip-ext">(' + escapeHtml(handlerExt) + ')</span>';
+          }
+          gridHtml += '          </button>';
+          gridHtml += '        </div>';
         } else {
-          gridHtml += '    <div class="hover-info-block">';
-          if (handler) {
-            var hName = handler.name || handler.nickname || '';
-            var hExt = handler.extension ? handler.extension.replace('Ext. ', '').replace('Ext: ', '').trim() : '';
-            var hMobile = handler.mobile ? handler.mobile.trim() : '';
-            var hEmail = handler.email ? handler.email.trim() : '';
-            var hTeams = (handler.teams || handler.teamsEmail) ? (handler.teams || handler.teamsEmail).trim() : '';
-
-            gridHtml += '      <div class="hover-main-block">';
-            gridHtml += '        <div class="hover-main-title">Main Support IT</div>';
-            gridHtml += '        <div class="hover-main-name">' + escapeHtml(hName) + (hExt ? ' <span class="hover-main-ext">(Ext: ' + escapeHtml(hExt) + ')</span>' : '') + '</div>';
-            if (hEmail) gridHtml += '        <div class="hover-main-contact">' + escapeHtml(hEmail) + '</div>';
-            if (hMobile) gridHtml += '        <div class="hover-main-contact">' + escapeHtml(hMobile) + '</div>';
-            if (hTeams && hTeams !== hEmail) gridHtml += '        <div class="hover-main-contact">' + escapeHtml(hTeams) + '</div>';
-            gridHtml += '      </div>';
-          }
-
-          if (backupItems.length > 0) {
-            var backupLinesHtml = '';
-            backupItems.forEach(function (b) {
-              var bExtStr = b.ext ? '(Ext :' + escapeHtml(b.ext) + ')' : '';
-              backupLinesHtml += '<div class="hover-backup-line">' + escapeHtml(b.name) + (bExtStr ? ' ' + bExtStr : '') + '</div>';
-            });
-            gridHtml += '      <div class="hover-backup-block">';
-            gridHtml += '        <div class="hover-backup-title">Backup Support</div>';
-            gridHtml += '        <div class="hover-backup-items">' + backupLinesHtml + '</div>';
-            gridHtml += '      </div>';
-          }
-          gridHtml += '    </div>';
+          gridHtml += '        <div class="card-handler-row">';
+          gridHtml += '          <button type="button" class="card-handler-chip card-flip-trigger card-handler-unassigned" title="Click to flip card &amp; view full tags / support info">';
+          gridHtml += '            <span class="chip-name">System IT : —</span>';
+          gridHtml += '          </button>';
+          gridHtml += '        </div>';
         }
-        gridHtml += '  </div>';
 
+        gridHtml += '      </div>'; // End card-info
+
+        // 4. HOVER OVERLAY (Active only when #chkHideItHover is unchecked)
+        gridHtml += '      <div class="card-hover-overlay" aria-hidden="true">';
+        gridHtml += buildCardItDetailsHtml(name, allTags, handler, backupItems, false);
+        gridHtml += '      </div>';
+
+        gridHtml += '    </div>'; // End card-front-face
+
+        // 5. BACK FACE (Shown when System IT area button is clicked to flip)
+        gridHtml += '    <div class="card-face card-back-face" aria-hidden="true">';
+        gridHtml += buildCardItDetailsHtml(name, allTags, handler, backupItems, true);
+        gridHtml += '    </div>';
+
+        gridHtml += '  </div>'; // End system-card-inner
         gridHtml += '</article>';
       });
 
       cardGridEl.innerHTML = gridHtml;
+      syncHideItHoverUI();
 
-      // Card click → open URL (with strict isolation for Support chip & tags)
+      // Card click → open URL on front face (ignore when flipped or clicking interactive chips/tags/pin)
       cardGridEl.querySelectorAll('.system-card').forEach(function (card) {
         card.addEventListener('click', function (e) {
           var sel = window.getSelection ? window.getSelection().toString() : '';
-          if (sel || e.target.closest('.card-tag-pill') || e.target.closest('.card-handler-chip') || e.target.closest('.hover-support-link') || e.target.closest('a') || e.target.closest('.card-pin-btn')) {
+          if (sel || e.target.closest('.card-tag-pill') || e.target.closest('.card-handler-chip') || e.target.closest('.card-flip-trigger') || e.target.closest('.card-flip-back-btn') || e.target.closest('.back-team-link') || e.target.closest('.hover-support-link') || e.target.closest('a') || e.target.closest('.card-pin-btn')) {
+            return;
+          }
+          if (this.classList.contains('is-flipped')) {
             return;
           }
           var url = this.getAttribute('data-url');
           if (url) window.open(url, '_blank', 'noopener,noreferrer');
         });
         card.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape' && this.classList.contains('is-flipped')) {
+            e.preventDefault();
+            this.classList.remove('is-flipped');
+            return;
+          }
           if (e.key === 'Enter' || e.key === ' ') {
-            if (e.target.closest('.card-tag-pill') || e.target.closest('.card-handler-chip') || e.target.closest('.card-pin-btn')) return;
+            if (e.target.closest('.card-tag-pill') || e.target.closest('.card-handler-chip') || e.target.closest('.card-flip-trigger') || e.target.closest('.card-flip-back-btn') || e.target.closest('.card-pin-btn')) return;
+            if (this.classList.contains('is-flipped')) return;
             e.preventDefault();
             var url = this.getAttribute('data-url');
             if (url) window.open(url, '_blank', 'noopener,noreferrer');
           }
+        });
+      });
+
+      // System IT button click → flip card to show backside
+      cardGridEl.querySelectorAll('.card-flip-trigger').forEach(function (btn) {
+        btn.addEventListener('click', function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          var card = this.closest('.system-card');
+          if (card) {
+            card.classList.add('is-flipped');
+            var backFace = card.querySelector('.card-back-face');
+            if (backFace) backFace.setAttribute('aria-hidden', 'false');
+          }
+        });
+      });
+
+      // Backside flip-back button click (or back header click) → flip back to front
+      cardGridEl.querySelectorAll('.card-flip-back-btn').forEach(function (btn) {
+        btn.addEventListener('click', function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          var card = this.closest('.system-card');
+          if (card) {
+            card.classList.remove('is-flipped');
+            var backFace = card.querySelector('.card-back-face');
+            if (backFace) backFace.setAttribute('aria-hidden', 'true');
+          }
+        });
+      });
+
+      // Backside Team profile link
+      cardGridEl.querySelectorAll('.back-team-link').forEach(function (lnk) {
+        lnk.addEventListener('click', function (e) {
+          e.stopPropagation();
         });
       });
 
@@ -631,15 +767,18 @@
       // Init drag & drop
       initCardDragDrop();
 
-      // Tag pill click filter
+      // Tag pill click filter (respects Multi-Tag checkbox)
       cardGridEl.querySelectorAll('.card-tag-pill').forEach(function (btn) {
         btn.addEventListener('click', function (e) {
           e.preventDefault();
           e.stopPropagation();
           var tagId = this.getAttribute('data-tag');
           if (tagId) {
+            if (!isMultiTagMode) {
+              activeTags.clear();
+            }
             activeTags.add(tagId);
-            renderTagTabs();
+            updateTagTabActiveStates();
             updateGallery();
             syncUrlState();
           }
@@ -793,7 +932,7 @@
       card.setAttribute('draggable', 'true');
 
       card.addEventListener('dragstart', function (e) {
-        if (e.target.closest('.card-tag-pill') || e.target.closest('.card-handler-chip') || e.target.closest('.card-pin-btn') || e.target.closest('a')) {
+        if (this.classList.contains('is-flipped') || e.target.closest('.card-tag-pill') || e.target.closest('.card-handler-chip') || e.target.closest('.card-flip-trigger') || e.target.closest('.card-flip-back-btn') || e.target.closest('.card-pin-btn') || e.target.closest('a')) {
           e.preventDefault();
           return;
         }
@@ -886,7 +1025,7 @@
     if (searchClear) searchClear.hidden = true;
     if (categorySelectEl) categorySelectEl.value = 'all';
     renderCategoryDropdown();
-    renderTagTabs();
+    updateTagTabActiveStates();
     updateGallery();
     syncUrlState();
   }
@@ -937,6 +1076,10 @@
       tags.split(',').forEach(function (t) {
         if (t.trim()) activeTags.add(t.trim());
       });
+      if (activeTags.size > 1) {
+        isMultiTagMode = true;
+        if (chkMultiTagEl) chkMultiTagEl.checked = true;
+      }
     }
 
     var q = searchParams.get('q');
@@ -2153,6 +2296,8 @@
       if (activeCategory === 'all' || !activeCategory) { activeCategory = getDefaultCategory(); }
       syncHeaderMeta();
       renderCategoryDropdown();
+      syncMultiTagUI();
+      syncHideItHoverUI();
       renderTagTabs();
       applyDensity(currentDensity);
       applyViewMode(currentViewMode);
@@ -2267,6 +2412,17 @@
 
       if (e.ctrlKey || e.metaKey || e.altKey) return;
 
+      if (e.key === 'Escape') {
+        var flipped = document.querySelectorAll('.system-card.is-flipped');
+        if (flipped && flipped.length > 0) {
+          flipped.forEach(function (c) {
+            c.classList.remove('is-flipped');
+            var bf = c.querySelector('.card-back-face');
+            if (bf) bf.setAttribute('aria-hidden', 'true');
+          });
+        }
+      }
+
       if (e.key && e.key.length === 1) {
         e.preventDefault();
         targetInput.focus();
@@ -2351,19 +2507,14 @@
     // Hash routing
     window.addEventListener('hashchange', handleRoute);
 
-    // Keep tag button widths equal on viewport resize
-    var resizeTimer = null;
-    window.addEventListener('resize', function () {
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(equalizeTagButtonWidths, 120);
-    });
-
-    // Locale change event (instant 0ms update, in-place tags preserved)
+    // Locale change event (instant 0ms update, tag buttons never flicker)
     window.addEventListener('pouchen:localechange', function () {
       startQuoteTypingAnimation();
       renderAboutTaglines();
       renderCategoryDropdown();
-      renderTagTabs();
+      syncMultiTagUI();
+      syncHideItHoverUI();
+      updateTagTabActiveStates();
       populateFormSelects();
       var route = getActiveRoute();
       if (route === 'team') {
@@ -2487,30 +2638,35 @@
         if (regTag) {
           regTag.textContent = regCode;
         }
-        el.title = 'Client Machine IPv4: ' + clientIp + (reg ? ' (' + reg.name + ')' : '') + ' — Click to configure';
+        el.title = 'Client Machine IPv4: ' + clientIp + (reg ? ' (' + reg.name + ')' : '') + ' — Click to inspect';
       } else {
         txt.textContent = (window.t ? window.t('clientIp.notDetected') : '') || 'Not detected';
         el.classList.add('not-detected');
         if (regTag) {
           regTag.textContent = '--';
         }
-        el.title = 'Client IPv4 not detected — Click to detect or enter IP';
+        el.title = 'Client IPv4 not detected — Click to auto detect';
       }
       el.style.display = 'inline-flex';
     }
 
     syncDetectedIpUI();
     window.addEventListener('pouchen:ipdetected', function (e) {
-      syncDetectedIpUI(e && e.detail ? e.detail.ip : null);
+      var detectedIp = e && e.detail ? e.detail.ip : null;
+      syncDetectedIpUI(detectedIp);
+      var modalEl = document.getElementById('clientIpModal');
+      var inpEl = document.getElementById('clientIpInput');
+      if (modalEl && !modalEl.hidden && inpEl) {
+        inpEl.value = detectedIp || '';
+        updateIpModalRegionAlert(detectedIp || '');
+      }
     });
 
-    // Client IP Config Modal
+    // Client IP Status Modal (Read-only auto-detected IP + Auto Detect & Clear)
     var clientIpBtn = document.getElementById('headerDetectedIp');
     var clientIpModal = document.getElementById('clientIpModal');
     var clientIpInput = document.getElementById('clientIpInput');
     var clientIpClose = document.getElementById('clientIpModalClose');
-    var clientIpCancel = document.getElementById('clientIpCancelBtn');
-    var clientIpSave = document.getElementById('clientIpSaveBtn');
     var clientIpReset = document.getElementById('clientIpResetBtn');
     var clientIpClear = document.getElementById('clientIpClearBtn');
     var clientIpRegionName = document.getElementById('clientIpRegionName');
@@ -2522,13 +2678,13 @@
       var s = String(val || '').trim();
       var regCode = '--';
       var regName = 'None';
-      var matchText = 'No internal IPv4 address detected. Click Auto Detect or enter IP manually.';
+      var matchText = 'No internal IPv4 address detected. Click Auto Detect to scan network interface.';
       var curArea = (window.POUCHEN_DATA_MANAGER ? window.POUCHEN_DATA_MANAGER.getCurrentArea() : 'MM').toUpperCase();
 
       if (!s) {
         regCode = '--';
         regName = curArea + ' Workspace (Active)';
-        matchText = 'No internal IPv4 address set. Click Auto Detect or enter IP manually.';
+        matchText = 'No internal IPv4 address detected. Click Auto Detect to scan network interface.';
       } else if (s.indexOf('172.23.') === 0) {
         regCode = 'MM';
         regName = 'Myanmar (MM)';
@@ -2573,23 +2729,10 @@
           updateIpModalRegionAlert(curIp);
         }
         clientIpModal.hidden = false;
-        setTimeout(function () { if (clientIpInput) clientIpInput.focus(); }, 50);
       });
-
-      if (clientIpInput) {
-        clientIpInput.addEventListener('input', function () {
-          updateIpModalRegionAlert(this.value.trim());
-        });
-      }
 
       if (clientIpClose) {
         clientIpClose.addEventListener('click', function () {
-          clientIpModal.hidden = true;
-        });
-      }
-
-      if (clientIpCancel) {
-        clientIpCancel.addEventListener('click', function () {
           clientIpModal.hidden = true;
         });
       }
@@ -2610,35 +2753,6 @@
         });
       }
 
-      if (clientIpSave) {
-        clientIpSave.addEventListener('click', function () {
-          var val = clientIpInput ? clientIpInput.value.trim() : '';
-          if (val) {
-            if (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.setClientIp) {
-              window.POUCHEN_DATA_MANAGER.setClientIp(val);
-            }
-            syncDetectedIpUI(val);
-
-            // Auto-switch workspace if IP belongs to a regional subnet
-            var reg = (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.getIpRegion)
-              ? window.POUCHEN_DATA_MANAGER.getIpRegion(val)
-              : null;
-            if (reg && (reg.code === 'MM' || reg.code === 'TW' || reg.code === 'VN')) {
-              var curArea = window.POUCHEN_DATA_MANAGER ? window.POUCHEN_DATA_MANAGER.getCurrentArea() : 'MM';
-              if (curArea !== reg.code && window.POUCHEN_DATA_MANAGER.switchArea) {
-                window.POUCHEN_DATA_MANAGER.switchArea(reg.code);
-              }
-            }
-          } else {
-            if (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.setClientIp) {
-              window.POUCHEN_DATA_MANAGER.setClientIp(null);
-            }
-            syncDetectedIpUI(null);
-          }
-          clientIpModal.hidden = true;
-        });
-      }
-
       if (clientIpReset) {
         clientIpReset.addEventListener('click', function () {
           var btn = this;
@@ -2647,7 +2761,7 @@
           btn.innerHTML = '<span>Detecting…</span>';
 
           if (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.detectLocalIp) {
-            window.POUCHEN_DATA_MANAGER.detectLocalIp(true).then(function (ip) {
+            window.POUCHEN_DATA_MANAGER.detectLocalIp(true, { forceFresh: true, explicit: true }).then(function (ip) {
               btn.disabled = false;
               btn.innerHTML = originalHtml;
               if (ip) {
@@ -2667,12 +2781,15 @@
                   }
                 }
               } else {
+                if (window.POUCHEN_DATA_MANAGER.setClientIp) {
+                  window.POUCHEN_DATA_MANAGER.setClientIp(null);
+                }
                 if (clientIpInput) {
                   clientIpInput.value = '';
                   updateIpModalRegionAlert('');
                 }
                 syncDetectedIpUI(null);
-                alert('Could not detect local IPv4. Please allow microphone permission when prompted to unmask browser mDNS, or enter your client machine IP manually.');
+                alert('Could not detect local IPv4. Please allow microphone permission in your browser site settings to unmask mDNS local IP.');
               }
             }).catch(function () {
               btn.disabled = false;

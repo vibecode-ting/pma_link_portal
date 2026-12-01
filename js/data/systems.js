@@ -159,6 +159,23 @@
     return null;
   }
 
+  var IP_PERM_KEY = 'pouchen.ip_mic_permission';
+
+  function getSavedIpPermission() {
+    try {
+      return localStorage.getItem(IP_PERM_KEY) || '';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function setSavedIpPermission(state) {
+    try {
+      if (state) localStorage.setItem(IP_PERM_KEY, state);
+      else localStorage.removeItem(IP_PERM_KEY);
+    } catch (e) {}
+  }
+
   function setClientIp(ip) {
     if (!ip) {
       window.POUCHEN_DETECTED_IP = null;
@@ -178,15 +195,21 @@
     } catch (e) {}
   }
 
-  function detectLocalIp(allowPrompt) {
+  function detectLocalIp(allowPrompt, options) {
+    options = options || {};
+    var forceFresh = !!options.forceFresh;
+    var explicitTrigger = !!options.explicit;
+
     return new Promise(function (resolve) {
-      // 1. Check user-saved client IP from localStorage (strictly internal)
-      try {
-        var savedIp = localStorage.getItem('pouchen_client_ip');
-        if (savedIp && savedIp.trim() && isInternalIpv4(savedIp.trim())) {
-          return resolve(savedIp.trim());
-        }
-      } catch (e) {}
+      // 1. Optional cached IP only when explicitly allowed (not on startup/re-detect)
+      if (!forceFresh) {
+        try {
+          var savedIp = localStorage.getItem('pouchen_client_ip');
+          if (savedIp && savedIp.trim() && isInternalIpv4(savedIp.trim())) {
+            return resolve(savedIp.trim());
+          }
+        } catch (e) {}
+      }
 
       // 2. Check window.location.hostname
       try {
@@ -273,36 +296,70 @@
         }
       }
 
-      // If user explicitly triggers detection and browser supports getUserMedia, request audio stream
-      // which allows Chromium to drop mDNS masking and reveal the real LAN IPv4
-      if (allowPrompt && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      function runWithMic() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          gatherIce(null);
+          return;
+        }
         navigator.mediaDevices.getUserMedia({ audio: true, video: false })
           .then(function (stream) {
+            setSavedIpPermission('granted');
             gatherIce(stream);
           })
-          .catch(function () {
+          .catch(function (err) {
+            if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
+              setSavedIpPermission('denied');
+            }
             gatherIce(null);
           });
-      } else {
+      }
+
+      if (!allowPrompt) {
         gatherIce(null);
+        return;
+      }
+
+      // Check browser persistent permission state when Permissions API is supported
+      if (navigator.permissions && navigator.permissions.query) {
+        navigator.permissions.query({ name: 'microphone' })
+          .then(function (perm) {
+            if (perm && perm.state) {
+              setSavedIpPermission(perm.state);
+              try {
+                perm.onchange = function () {
+                  setSavedIpPermission(perm.state);
+                };
+              } catch (e) {}
+            }
+            if (perm && perm.state === 'denied' && !explicitTrigger) {
+              gatherIce(null);
+            } else {
+              runWithMic();
+            }
+          })
+          .catch(function () {
+            if (getSavedIpPermission() === 'denied' && !explicitTrigger) {
+              gatherIce(null);
+            } else {
+              runWithMic();
+            }
+          });
+      } else {
+        if (getSavedIpPermission() === 'denied' && !explicitTrigger) {
+          gatherIce(null);
+        } else {
+          runWithMic();
+        }
       }
     });
   }
 
   function resolveInitialArea() {
-    // 0. Kick off local IP detection immediately (passive)
-    var ipPromise = detectLocalIp(false).then(function (ip) {
+    // 0. Always run fresh local IP detection on every app start/reopen (requesting mic permission if needed)
+    var ipPromise = detectLocalIp(true, { forceFresh: true }).then(function (ip) {
+      setClientIp(ip || null);
       if (ip) {
-        window.POUCHEN_DETECTED_IP = ip;
-        try {
-          window.dispatchEvent(new CustomEvent('pouchen:ipdetected', { detail: { ip: ip, region: getIpRegion(ip) } }));
-        } catch (e) {}
         console.log('[Area] Detected client IPv4:', ip);
-      } else {
-        window.POUCHEN_DETECTED_IP = null;
-        try {
-          window.dispatchEvent(new CustomEvent('pouchen:ipdetected', { detail: { ip: null, region: null } }));
-        } catch (e) {}
       }
       return ip;
     });
@@ -315,15 +372,7 @@
       if (AREAS[qa]) return Promise.resolve(qa);
     }
 
-    // 2. Local storage saved area preference
-    try {
-      var saved = localStorage.getItem(AREA_STORAGE_KEY);
-      if (saved && AREAS[saved.toUpperCase()]) {
-        return Promise.resolve(saved.toUpperCase());
-      }
-    } catch (e) {}
-
-    // 3. Auto-detect IPv4 address via WebRTC ICE candidate / saved client IP
+    // 2. Auto-detect IPv4 address via WebRTC ICE candidate on every app open
     return ipPromise.then(function (ip) {
       if (ip) {
         // Myanmar (MM) subnet: 172.23.x.x
@@ -343,7 +392,15 @@
         }
       }
 
-      // Check hostname for regional hints (e.g. tw.pouchen.com, vn.pouchen.com, mm.pouchen.com)
+      // 3. Fallback to saved area preference if IP did not match a specific Pouchen subnet
+      try {
+        var saved = localStorage.getItem(AREA_STORAGE_KEY);
+        if (saved && AREAS[saved.toUpperCase()]) {
+          return saved.toUpperCase();
+        }
+      } catch (e) {}
+
+      // 4. Check hostname for regional hints (e.g. tw.pouchen.com, vn.pouchen.com, mm.pouchen.com)
       try {
         var h = (window.location.hostname || '').toLowerCase();
         if (h.indexOf('172.17.') === 0 || h.indexOf('tw.') !== -1 || h.indexOf('-tw') !== -1) return 'TW';

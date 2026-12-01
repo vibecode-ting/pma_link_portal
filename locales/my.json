@@ -17,7 +17,7 @@
   "clientIp.gatewayLabel": "Default Gateway",
   "clientIp.workspaceLabel": "ချိတ်ဆက်မည့် ဒေသဆိုင်ရာစနစ်",
   "clientIp.inputLabel": "စက်ရုံတွင်း IPv4 လိပ်စာ",
-  "clientIp.inputHint": "စက်ရုံတွင်း IPv4 လိပ်စာ (ဥပမာ 172.23.x.x, 172.17.x.x, 172.22.x.x)။",
+  "clientIp.inputHint": "အလိုအလျောက် စစ်ဆေးတွေ့ရှိသော စက်ရုံတွင်း IPv4 လိပ်စာ (Ethernet / WLAN)။ ကိုယ်တိုင်ပြင်ဆင်၍ မရပါ။",
   "clientIp.detectedRegion": "သတ်မှတ်ရရှိသော ဒေသ",
   "clientIp.quickPresets": "အမြန်ရွေးချယ်ရန်",
   "clientIp.btnDetect": "အလိုအလျောက် ရှာဖွေမည်",
@@ -341,5 +341,7 @@
   "admin.export.excelDesc": "စနစ်များ၊ ကဏ္ဍများ၊ တဂ်များနှင့် အဖွဲ့ဝင်အားလုံးကို Excel တွင် စီမံပါ။ ပုံစံခွက်ကို ထုတ်ယူပြင်ဆင်ပြီး ပြန်လည်ထည့်သွင်း၍ ချက်ချင်းအသုံးပြုနိုင်သည်။",
   "admin.export.exportExcelBtn": "Excel ထုတ်ယူမည်",
   "admin.export.importExcelBtn": "Excel ထည့်သွင်းမည်",
-  "admin.export.jsonTitle": "လုပ်ငန်းခွင် JSON ဖိုင်များ ထုတ်ယူခြင်း"
+  "admin.export.jsonTitle": "လုပ်ငန်းခွင် JSON ဖိုင်များ ထုတ်ယူခြင်း",
+  "gallery.multiTag": "တဂ်အများရွေး",
+  "gallery.hideItHover": "Hover IT ဖျောက်ရန်"
 }

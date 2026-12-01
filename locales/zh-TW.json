@@ -17,7 +17,7 @@
   "clientIp.gatewayLabel": "預設閘道 (Gateway)",
   "clientIp.workspaceLabel": "對應區域工作區",
   "clientIp.inputLabel": "內部 IPv4 位址",
-  "clientIp.inputHint": "使用者端機台內部 IPv4 位址（例如 172.23.x.x、172.17.x.x、172.22.x.x），不隱藏或遮罩。",
+  "clientIp.inputHint": "自動偵測之內部 IPv4 位址（乙太網路 / WLAN），不支援手動自訂。",
   "clientIp.detectedRegion": "判定區域",
   "clientIp.quickPresets": "快速預設",
   "clientIp.btnDetect": "自動偵測",
@@ -341,5 +341,7 @@
   "admin.export.excelDesc": "在 Excel 中完整管理系統、分類、標籤與團隊成員。導出範本、修改內容後重新導入即可即時生效。",
   "admin.export.exportExcelBtn": "導出 Excel",
   "admin.export.importExcelBtn": "導入 Excel",
-  "admin.export.jsonTitle": "工作區 JSON 檔案導出"
+  "admin.export.jsonTitle": "工作區 JSON 檔案導出",
+  "gallery.multiTag": "多標籤篩選",
+  "gallery.hideItHover": "隱藏懸停 IT 資訊"
 }

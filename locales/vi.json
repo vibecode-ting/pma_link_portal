@@ -17,7 +17,7 @@
   "clientIp.gatewayLabel": "Cổng mặc định (Gateway)",
   "clientIp.workspaceLabel": "Vùng làm việc tương ứng",
   "clientIp.inputLabel": "Địa chỉ IPv4 nội bộ",
-  "clientIp.inputHint": "Địa chỉ IPv4 nội bộ máy khách (ví dụ: 172.23.x.x, 172.17.x.x, 172.22.x.x). Không che giấu.",
+  "clientIp.inputHint": "Địa chỉ IPv4 nội bộ được tự động phát hiện (Ethernet / WLAN). Không cho phép chỉnh sửa thủ công.",
   "clientIp.detectedRegion": "Khu vực xác định",
   "clientIp.quickPresets": "Cài đặt nhanh",
   "clientIp.btnDetect": "Tự động phát hiện",
@@ -341,5 +341,7 @@
   "admin.export.excelDesc": "Quản lý toàn bộ Hệ thống, Danh mục, Thẻ tag và Thành viên nhóm IT trong Microsoft Excel. Xuất mẫu, sửa đổi các hàng và nhập lại để cập nhật ngay lập tức.",
   "admin.export.exportExcelBtn": "Xuất Excel",
   "admin.export.importExcelBtn": "Nhập Excel",
-  "admin.export.jsonTitle": "Xuất các tệp JSON không gian làm việc"
+  "admin.export.jsonTitle": "Xuất các tệp JSON không gian làm việc",
+  "gallery.multiTag": "Chọn nhiều thẻ",
+  "gallery.hideItHover": "Ẩn IT khi di chuột"
 }

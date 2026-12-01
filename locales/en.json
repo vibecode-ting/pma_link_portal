@@ -17,7 +17,7 @@
   "clientIp.gatewayLabel": "Default Gateway",
   "clientIp.workspaceLabel": "Routed Workspace",
   "clientIp.inputLabel": "Internal IPv4 Address",
-  "clientIp.inputHint": "Client machine internal IPv4 address (e.g. 172.23.x.x, 172.17.x.x, 172.22.x.x). Never masked.",
+  "clientIp.inputHint": "Automatically detected internal IPv4 address (Ethernet / WLAN). Manual customization is disabled.",
   "clientIp.detectedRegion": "Detected Region",
   "clientIp.quickPresets": "Quick Presets",
   "clientIp.btnDetect": "Auto Detect",
@@ -341,5 +341,7 @@
   "admin.export.excelDesc": "Manage all Systems, Categories, Tags, and IT Team Members in Microsoft Excel. Export the template, modify rows, and import back to reflect changes instantly.",
   "admin.export.exportExcelBtn": "Export Excel",
   "admin.export.importExcelBtn": "Import Excel",
-  "admin.export.jsonTitle": "Workspace JSON Files Export"
+  "admin.export.jsonTitle": "Workspace JSON Files Export",
+  "gallery.multiTag": "Multi-Tag",
+  "gallery.hideItHover": "Hide IT Hover"
 }

@@ -8,7 +8,7 @@
   <title>Internal System Gallery · Pouchen Myanmar Adidas</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="css/styles.css?v=20261126b">
+  <link rel="stylesheet" href="css/styles.css?v=20261201a">
   <script>
     /* Theme + language applied before first paint to avoid FOUC */
     (function () {
@@ -34,7 +34,6 @@
           <img src="assets/LOGO.png" alt="Pouchen Myanmar Adidas" class="header-logo">
           <span class="brand-text">
             <strong>Internal System Gallery</strong>
-            <small id="headerAreaSub">Pouchen Myanmar Adidas · MM-IT PCB Team</small>
           </span>
         </a>
         <span id="headerVersion" class="version-badge" title="Admin Portal (Ctrl+Alt+L)">v1.0.2</span>
@@ -211,6 +210,10 @@
         </div>
 
         <div class="gallery-tags-strip">
+          <label class="tag-multi-chk" for="chkMultiTag" title="Allow selecting multiple tags (unchecked = single selector)">
+            <input type="checkbox" id="chkMultiTag">
+            <span data-i18n="gallery.multiTag">Multi-Tag</span>
+          </label>
           <div class="tags-tabs" id="tagChips" role="group" aria-label="Filter by tag"></div>
         </div>
 
@@ -246,12 +249,18 @@
         </div>
       </div>
 
-      <!-- Result Counter & Clear Filter notice (subtle) -->
+      <!-- Result Counter, Hide IT Hover Checkbox & Clear Filter notice -->
       <div class="gallery-sub-bar">
         <span class="result-count" id="resultCount" role="status" aria-live="polite"></span>
-        <button type="button" id="clearFilters" class="btn-clear-filters" hidden>
-          <span>✕ Clear filters</span>
-        </button>
+        <div class="gallery-sub-actions">
+          <label class="gallery-hide-it-chk" for="chkHideItHover" title="Hide Main Support IT contact info on hover — click System IT button to flip card">
+            <input type="checkbox" id="chkHideItHover" checked>
+            <span data-i18n="gallery.hideItHover">Hide IT Hover</span>
+          </label>
+          <button type="button" id="clearFilters" class="btn-clear-filters" hidden>
+            <span>✕ Clear filters</span>
+          </button>
+        </div>
       </div>
 
       <!-- Card Grid Container: Default 6 Cards per row -->
@@ -831,10 +840,10 @@
           </label>
           <div class="client-ip-input-wrapper">
             <span class="client-ip-input-prefix">IPv4</span>
-            <input type="text" id="clientIpInput" class="client-ip-input" placeholder="e.g. 172.23.xx.xx or 172.17.xx.xx" spellcheck="false" autocomplete="off">
+            <input type="text" id="clientIpInput" class="client-ip-input" placeholder="Auto-detected only (read-only)" spellcheck="false" autocomplete="off" readonly tabindex="-1">
             <span id="clientIpStatusBadge" class="client-ip-status-badge">--</span>
           </div>
-          <div class="client-ip-field-hint" data-i18n="clientIp.inputHint">Enter client machine internal IPv4 address (Ethernet, WLAN, or VNC). Never masked.</div>
+          <div class="client-ip-field-hint" data-i18n="clientIp.inputHint">Automatically detected internal IPv4 address (Ethernet / WLAN). Manual customization is disabled.</div>
         </div>
 
         <!-- Live Detected Region Alert -->
@@ -842,24 +851,24 @@
           <div class="client-ip-alert-icon">🌐</div>
           <div class="client-ip-alert-content">
             <div class="client-ip-alert-title" data-i18n="clientIp.detectedRegion">Detected Region</div>
-            <div id="clientIpRegionName" class="client-ip-alert-desc">No internal IPv4 address detected. Click Auto Detect or enter IP manually.</div>
+            <div id="clientIpRegionName" class="client-ip-alert-desc">No internal IPv4 address detected. Click Auto Detect to scan network interface.</div>
           </div>
         </div>
       </div>
 
       <!-- Footer: Exactly Two Symmetrical Buttons (Same Size, Width & Height) -->
       <div class="modal-footer client-ip-modal-footer">
-        <button type="button" id="clientIpResetBtn" class="btn btn-ghost client-ip-btn-detect" title="Detect local interface via WebRTC (prompts browser permission to unmask local IP)">
+        <button type="button" id="clientIpResetBtn" class="btn btn-ghost client-ip-btn-detect" title="Detect local interface via WebRTC (uses browser microphone permission to unmask local IP)">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
           </svg>
           <span data-i18n="clientIp.btnDetect">Auto Detect</span>
         </button>
-        <button type="button" id="clientIpSaveBtn" class="btn btn-primary client-ip-btn-save" title="Save and apply IP to regional routing">
+        <button type="button" id="clientIpClearBtn" class="btn btn-secondary client-ip-btn-clear" title="Clear detected IPv4 address">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polyline points="20 6 9 17 4 12"/>
+            <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
           </svg>
-          <span data-i18n="clientIp.btnSave">Save &amp; Apply IP</span>
+          <span data-i18n="clientIp.btnClear">Clear IP</span>
         </button>
       </div>
     </div>
