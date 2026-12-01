@@ -454,6 +454,14 @@
           _localDirty: false
         };
         currentArea = targetArea;
+        serverBaselineByArea[targetArea] = {
+          version: metaData.version || '1.1.0',
+          updatedAt: metaData.updatedAt || '',
+          systems: cloneJson(sysData.systems || []),
+          categories: cloneJson(catData.categories || []),
+          tags: cloneJson(tagData.tags || []),
+          members: cloneJson(memData.members || [])
+        };
         window.POUCHEN_DATA_LOADED = true;
         syncGlobals();
         return catalogData;
@@ -506,6 +514,7 @@
             catalogData = savedData;
             window.POUCHEN_DATA_LOADED = true;
             syncGlobals();
+            loadServerBaselineForArea(currentArea);
             fetchAllRegionMembers();
             fetchAllRegionSystems();
             loadIconsManifest();
@@ -515,6 +524,7 @@
             catalogData = savedData;
             window.POUCHEN_DATA_LOADED = true;
             syncGlobals();
+            loadServerBaselineForArea(currentArea);
             fetchAllRegionMembers();
             fetchAllRegionSystems();
             loadIconsManifest();
@@ -569,8 +579,19 @@
   function markPushed() {
     catalogData._localDirty = false;
     catalogData._pushedAt = catalogData.updatedAt || new Date().toISOString();
+    serverBaselineByArea[currentArea] = {
+      version: catalogData.version || '1.1.0',
+      updatedAt: catalogData.updatedAt || '',
+      systems: cloneJson(catalogData.systems || []),
+      categories: cloneJson(catalogData.categories || []),
+      tags: cloneJson(catalogData.tags || []),
+      members: cloneJson(catalogData.team || [])
+    };
     try {
       localStorage.setItem(getStorageKey(currentArea), JSON.stringify(catalogData, null, 2));
+    } catch (e) {}
+    try {
+      window.dispatchEvent(new CustomEvent('pouchen:datachange', { detail: catalogData }));
     } catch (e) {}
   }
 
@@ -1185,6 +1206,273 @@
       });
   }
 
+  function cloneJson(obj) {
+    try { return JSON.parse(JSON.stringify(obj)); } catch (e) { return obj; }
+  }
+
+  var serverBaselineByArea = {};
+
+  function loadServerBaselineForArea(area) {
+    var targetArea = (area || currentArea).toUpperCase();
+    var paths = getAreaFilePaths(targetArea);
+    var opts = { cache: 'no-store' };
+    return Promise.all([
+      fetch(paths.systems, opts).catch(function () { return null; }),
+      fetch(paths.categories, opts).catch(function () { return null; }),
+      fetch(paths.tags, opts).catch(function () { return null; }),
+      fetch(paths.meta, opts).catch(function () { return null; }),
+      fetch(paths.members, opts).catch(function () { return null; })
+    ]).then(function (responses) {
+      return Promise.all(responses.map(function (r) {
+        return (r && r.ok) ? r.json().catch(function () { return {}; }) : {};
+      }));
+    }).then(function (jsons) {
+      serverBaselineByArea[targetArea] = {
+        version: (jsons[3] && jsons[3].version) || '1.1.0',
+        updatedAt: (jsons[3] && jsons[3].updatedAt) || '',
+        systems: cloneJson((jsons[0] && jsons[0].systems) || []),
+        categories: cloneJson((jsons[1] && jsons[1].categories) || []),
+        tags: cloneJson((jsons[2] && jsons[2].tags) || []),
+        members: cloneJson((jsons[4] && jsons[4].members) || [])
+      };
+      try {
+        window.dispatchEvent(new CustomEvent('pouchen:datachange', { detail: catalogData }));
+      } catch (e) {}
+      return serverBaselineByArea[targetArea];
+    }).catch(function () {
+      return null;
+    });
+  }
+
+  function computeLineDiffHunks(oldText, newText) {
+    var a = String(oldText || '').split('\n');
+    var b = String(newText || '').split('\n');
+    var start = 0;
+    while (start < a.length && start < b.length && a[start] === b[start]) start++;
+    var endA = a.length - 1;
+    var endB = b.length - 1;
+    while (endA >= start && endB >= start && a[endA] === b[endB]) {
+      endA--;
+      endB--;
+    }
+
+    var midA = a.slice(start, endA + 1);
+    var midB = b.slice(start, endB + 1);
+    var rawOps = [];
+
+    if (midA.length === 0 && midB.length === 0) {
+      return { added: 0, removed: 0, lines: [] };
+    }
+
+    // Fast context before
+    var ctxBefore = Math.max(0, start - 2);
+    for (var cb = ctxBefore; cb < start; cb++) {
+      rawOps.push({ type: 'ctx', lineOld: cb + 1, lineNew: cb + 1, text: a[cb] });
+    }
+
+    if (midA.length * midB.length <= 240000) {
+      var m = midA.length;
+      var n = midB.length;
+      var dp = new Array(m + 1);
+      for (var i = 0; i <= m; i++) dp[i] = new Int32Array(n + 1);
+      for (var i2 = m - 1; i2 >= 0; i2--) {
+        for (var j2 = n - 1; j2 >= 0; j2--) {
+          if (midA[i2] === midB[j2]) dp[i2][j2] = 1 + dp[i2 + 1][j2 + 1];
+          else dp[i2][j2] = dp[i2 + 1][j2] >= dp[i2][j2 + 1] ? dp[i2 + 1][j2] : dp[i2][j2 + 1];
+        }
+      }
+      var x = 0, y = 0;
+      while (x < m && y < n) {
+        if (midA[x] === midB[y]) {
+          rawOps.push({ type: 'ctx', lineOld: start + x + 1, lineNew: start + y + 1, text: midA[x] });
+          x++; y++;
+        } else if (dp[x + 1][y] >= dp[x][y + 1]) {
+          rawOps.push({ type: 'del', lineOld: start + x + 1, lineNew: null, text: midA[x] });
+          x++;
+        } else {
+          rawOps.push({ type: 'add', lineOld: null, lineNew: start + y + 1, text: midB[y] });
+          y++;
+        }
+      }
+      while (x < m) {
+        rawOps.push({ type: 'del', lineOld: start + x + 1, lineNew: null, text: midA[x] });
+        x++;
+      }
+      while (y < n) {
+        rawOps.push({ type: 'add', lineOld: null, lineNew: start + y + 1, text: midB[y] });
+        y++;
+      }
+    } else {
+      midA.forEach(function (ln, idx) {
+        rawOps.push({ type: 'del', lineOld: start + idx + 1, lineNew: null, text: ln });
+      });
+      midB.forEach(function (ln, idx) {
+        rawOps.push({ type: 'add', lineOld: null, lineNew: start + idx + 1, text: ln });
+      });
+    }
+
+    var tailCount = Math.min(2, a.length - 1 - endA);
+    for (var ct = 1; ct <= tailCount; ct++) {
+      rawOps.push({ type: 'ctx', lineOld: endA + 1 + ct, lineNew: endB + 1 + ct, text: a[endA + ct] });
+    }
+
+    // Keep context only within 2 lines around actual changes when mid section has many matching lines
+    var keep = new Array(rawOps.length);
+    for (var k = 0; k < rawOps.length; k++) {
+      if (rawOps[k].type !== 'ctx') {
+        for (var d = Math.max(0, k - 2); d <= Math.min(rawOps.length - 1, k + 2); d++) {
+          keep[d] = true;
+        }
+      }
+    }
+
+    var finalLines = [];
+    var added = 0;
+    var removed = 0;
+    var inGap = false;
+    for (var r = 0; r < rawOps.length; r++) {
+      if (rawOps[r].type === 'add') added++;
+      if (rawOps[r].type === 'del') removed++;
+      if (keep[r]) {
+        if (inGap && finalLines.length > 0) {
+          finalLines.push({ type: 'sep', text: '...' });
+        }
+        finalLines.push(rawOps[r]);
+        inGap = false;
+      } else {
+        inGap = true;
+      }
+    }
+
+    if (finalLines.length > 260) {
+      finalLines = finalLines.slice(0, 260);
+      finalLines.push({ type: 'sep', text: '... (diff output truncated at 260 lines)' });
+    }
+
+    return { added: added, removed: removed, lines: finalLines };
+  }
+
+  function getGitDiffSummary() {
+    var cfg = getGitLabConfig();
+    var paths = getAreaFilePaths(currentArea);
+    var base = serverBaselineByArea[currentArea];
+    var files = [];
+    var totalAdded = 0;
+    var totalRemoved = 0;
+
+    if (base) {
+      if (JSON.stringify(base.systems || []) !== JSON.stringify(catalogData.systems || [])) {
+        var oldSys = JSON.stringify({ systems: base.systems || [] }, null, 2);
+        var newSys = JSON.stringify({ systems: catalogData.systems || [] }, null, 2);
+        var sysDiff = computeLineDiffHunks(oldSys, newSys);
+        files.push({ path: paths.systems, status: 'modified', kind: 'json', added: sysDiff.added, removed: sysDiff.removed, lines: sysDiff.lines });
+        totalAdded += sysDiff.added;
+        totalRemoved += sysDiff.removed;
+      }
+      if (JSON.stringify(base.categories || []) !== JSON.stringify(catalogData.categories || [])) {
+        var oldCat = JSON.stringify({ categories: base.categories || [] }, null, 2);
+        var newCat = JSON.stringify({ categories: catalogData.categories || [] }, null, 2);
+        var catDiff = computeLineDiffHunks(oldCat, newCat);
+        files.push({ path: paths.categories, status: 'modified', kind: 'json', added: catDiff.added, removed: catDiff.removed, lines: catDiff.lines });
+        totalAdded += catDiff.added;
+        totalRemoved += catDiff.removed;
+      }
+      if (JSON.stringify(base.tags || []) !== JSON.stringify(catalogData.tags || [])) {
+        var oldTag = JSON.stringify({ tags: base.tags || [] }, null, 2);
+        var newTag = JSON.stringify({ tags: catalogData.tags || [] }, null, 2);
+        var tagDiff = computeLineDiffHunks(oldTag, newTag);
+        files.push({ path: paths.tags, status: 'modified', kind: 'json', added: tagDiff.added, removed: tagDiff.removed, lines: tagDiff.lines });
+        totalAdded += tagDiff.added;
+        totalRemoved += tagDiff.removed;
+      }
+      if (JSON.stringify(base.members || []) !== JSON.stringify(catalogData.team || [])) {
+        var curMeta = AREAS[currentArea] || AREAS.MM;
+        var oldMem = JSON.stringify({ organization: curMeta.org || 'IT Team', members: base.members || [] }, null, 2);
+        var newMem = JSON.stringify({ organization: curMeta.org || 'IT Team', members: catalogData.team || [] }, null, 2);
+        var memDiff = computeLineDiffHunks(oldMem, newMem);
+        files.push({ path: paths.members, status: 'modified', kind: 'json', added: memDiff.added, removed: memDiff.removed, lines: memDiff.lines });
+        totalAdded += memDiff.added;
+        totalRemoved += memDiff.removed;
+      }
+      if ((base.version || '') !== (catalogData.version || '') || files.length > 0) {
+        var oldMeta = JSON.stringify({ version: base.version || '1.1.0', updatedAt: base.updatedAt || '' }, null, 2);
+        var newMeta = exportMetaJson();
+        if (oldMeta !== newMeta) {
+          var metaDiff = computeLineDiffHunks(oldMeta, newMeta);
+          files.push({ path: paths.meta, status: 'modified', kind: 'json', added: metaDiff.added, removed: metaDiff.removed, lines: metaDiff.lines });
+          totalAdded += metaDiff.added;
+          totalRemoved += metaDiff.removed;
+        }
+      }
+    } else if (catalogData._localDirty) {
+      files.push({
+        path: paths.systems,
+        status: 'modified',
+        kind: 'json',
+        added: 1,
+        removed: 0,
+        lines: [{ type: 'sep', text: 'Local unsaved workspace modifications pending sync to ' + (cfg.branch || 'main') }]
+      });
+      totalAdded += 1;
+    }
+
+    var pendingIcons = getPendingIconChanges();
+    if (pendingIcons.hasChanges) {
+      var oldManifest = JSON.stringify({
+        icons: (iconsState.serverIcons || []).map(function (ic) { return { name: ic.name, path: ic.path }; })
+      }, null, 2);
+      var newManifest = JSON.stringify({
+        icons: getIcons().map(function (ic) { return { name: ic.name, path: ic.path }; })
+      }, null, 2);
+      var manifestDiff = computeLineDiffHunks(oldManifest, newManifest);
+      files.push({
+        path: 'data/icons.json',
+        status: 'modified',
+        kind: 'json',
+        added: manifestDiff.added,
+        removed: manifestDiff.removed,
+        lines: manifestDiff.lines
+      });
+      totalAdded += manifestDiff.added;
+      totalRemoved += manifestDiff.removed;
+
+      pendingIcons.uploads.forEach(function (u) {
+        files.push({
+          path: u.path,
+          name: u.name,
+          status: u.action === 'create' ? 'added' : 'modified',
+          kind: 'icon',
+          added: 1,
+          removed: 0,
+          previewSrc: resolveIconSrc(u.path)
+        });
+        totalAdded += 1;
+      });
+      pendingIcons.deletes.forEach(function (delName) {
+        files.push({
+          path: 'assets/icons/' + delName,
+          name: delName,
+          status: 'deleted',
+          kind: 'icon',
+          added: 0,
+          removed: 1,
+          previewSrc: 'assets/icons/' + delName
+        });
+        totalRemoved += 1;
+      });
+    }
+
+    return {
+      hasChanges: files.length > 0,
+      branch: cfg.branch || 'main',
+      area: currentArea,
+      totalFiles: files.length,
+      totalAdded: totalAdded,
+      totalRemoved: totalRemoved,
+      files: files
+    };
+  }
+
   window.POUCHEN_ICONS = getIcons();
 
   window.POUCHEN_DATA_MANAGER = {
@@ -1207,6 +1495,7 @@
     getPendingIconChanges: getPendingIconChanges,
     clearPendingIconChanges: clearPendingIconChanges,
     syncIconsFromGitLab: syncIconsFromGitLab,
+    getGitDiffSummary: getGitDiffSummary,
     getDefaultIpForArea: getDefaultIpForArea,
     isInternalIpv4: isInternalIpv4,
     getIpRegion: getIpRegion,

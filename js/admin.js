@@ -149,6 +149,26 @@
         return '<svg ' + attr + '><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>';
       case 'refresh':
         return '<svg ' + attr + '><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>';
+      case 'x':
+        return '<svg ' + attr + '><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
+      case 'git-branch':
+        return '<svg ' + attr + '><line x1="6" x2="6" y1="3" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>';
+      case 'maximize-2':
+        return '<svg ' + attr + '><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/></svg>';
+      case 'globe':
+        return '<svg ' + attr + '><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
+      case 'shield':
+        return '<svg ' + attr + '><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>';
+      case 'code':
+        return '<svg ' + attr + '><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>';
+      case 'terminal':
+        return '<svg ' + attr + '><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></svg>';
+      case 'book-open':
+        return '<svg ' + attr + '><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>';
+      case 'check-circle':
+        return '<svg ' + attr + '><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>';
+      case 'alert-triangle':
+        return '<svg ' + attr + '><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg>';
       default:
         return '';
     }
@@ -168,7 +188,7 @@
       '<div class="admin-modal-card login-card">' +
       '  <div class="admin-modal-header">' +
       '    <div style="display:flex; align-items:center; gap:8px;">' + adminSvg('lock', 20) + ' <h2 style="margin:0;">' + escapeHtml(t('admin.login.modalTitle', 'Admin Authentication')) + '</h2></div>' +
-      '    <button type="button" class="admin-close-btn" id="closeLoginModal" aria-label="Close">✕</button>' +
+      '    <button type="button" class="admin-close-btn" id="closeLoginModal" aria-label="Close">' + adminSvg('x', 16) + '</button>' +
       '  </div>' +
       '  <form id="adminLoginForm" class="form admin-form">' +
       '    <label class="field">' +
@@ -227,6 +247,243 @@
 
   function closeLoginModal() {
     if (loginModal) loginModal.hidden = true;
+  }
+
+  /* ==========================================================================
+     GIT DIFF INDICATOR, DIFF INSPECTOR MODAL & ICON LIGHTBOX
+     ========================================================================== */
+
+  var exportSubMode = 'json';
+
+  function refreshAdminDiffBadge() {
+    var dm = window.POUCHEN_DATA_MANAGER;
+    var diffBtn = document.getElementById('btnAdminGitDiff');
+    var countBadge = document.getElementById('adminDiffCountBadge');
+    if (dm && dm.getGitDiffSummary && diffBtn) {
+      var summary = dm.getGitDiffSummary();
+      diffBtn.hidden = !summary.hasChanges;
+      if (countBadge) countBadge.textContent = String(summary.totalFiles);
+      diffBtn.title = t('admin.diff.inspectTitle', 'Inspect unpushed Git diff changes') + ' (' + summary.totalFiles + ')';
+    }
+    var badgeSys = document.getElementById('badgeCountSystems');
+    var badgeTeam = document.getElementById('badgeCountTeam');
+    var badgeCats = document.getElementById('badgeCountCategories');
+    var badgeTags = document.getElementById('badgeCountTags');
+    var badgeIcons = document.getElementById('badgeCountIcons');
+    if (badgeSys && window.POUCHEN_SYSTEMS) badgeSys.textContent = String(window.POUCHEN_SYSTEMS.length);
+    if (badgeTeam && window.POUCHEN_TEAM) badgeTeam.textContent = String(window.POUCHEN_TEAM.length);
+    if (badgeCats && window.POUCHEN_CATEGORIES) badgeCats.textContent = String(window.POUCHEN_CATEGORIES.filter(function (c) { return c.id !== 'all'; }).length);
+    if (badgeTags && window.POUCHEN_TAGS) badgeTags.textContent = String(window.POUCHEN_TAGS.length);
+    if (badgeIcons && dm && dm.getIcons) badgeIcons.textContent = String(dm.getIcons().length);
+  }
+
+  function openGitDiffModal(selectedPath) {
+    var dm = window.POUCHEN_DATA_MANAGER;
+    if (!dm || !dm.getGitDiffSummary) return;
+    var summary = dm.getGitDiffSummary();
+
+    var existing = document.getElementById('adminGitDiffModal');
+    if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+
+    var overlay = document.createElement('div');
+    overlay.id = 'adminGitDiffModal';
+    overlay.className = 'admin-modal-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+
+    var activeFile = summary.files.find(function (f) { return f.path === selectedPath; }) || summary.files[0] || null;
+
+    function renderDiffLinesHtml(fileObj) {
+      if (!fileObj) {
+        return '<div class="admin-diff-empty">' + escapeHtml(t('admin.diff.noChanges', 'Working tree is clean — all data & icons match the repository branch.')) + '</div>';
+      }
+      if (fileObj.kind === 'icon') {
+        var stLabel = fileObj.status === 'added' ? t('admin.diff.statusAdded', 'New Upload') : (fileObj.status === 'deleted' ? t('admin.diff.statusDeleted', 'Marked for Deletion') : t('admin.diff.statusModified', 'Replaced Asset'));
+        return '<div class="admin-diff-icon-preview">' +
+          '  <div class="admin-diff-icon-canvas"><img src="' + escapeHtml(fileObj.previewSrc) + '" alt="' + escapeHtml(fileObj.name || fileObj.path) + '"></div>' +
+          '  <div class="admin-diff-icon-info">' +
+          '    <span class="admin-diff-status-badge is-' + escapeHtml(fileObj.status) + '">' + escapeHtml(stLabel) + '</span>' +
+          '    <div class="admin-diff-icon-path"><code>' + escapeHtml(fileObj.path) + '</code></div>' +
+          '    <p>' + escapeHtml(t('admin.diff.iconCommitNote', 'This asset action will be committed to branch main via GitLab API v4 when you Push & Sync.')) + '</p>' +
+          '  </div>' +
+          '</div>';
+      }
+      if (!fileObj.lines || fileObj.lines.length === 0) {
+        return '<div class="admin-diff-empty">' + escapeHtml(t('admin.diff.noLineChanges', 'Metadata timestamp updated for commit.')) + '</div>';
+      }
+      var rowsHtml = '';
+      fileObj.lines.forEach(function (ln) {
+        if (ln.type === 'sep') {
+          rowsHtml += '<div class="diff-line diff-line-sep"><span class="diff-ln"></span><span class="diff-ln"></span><span class="diff-sign"></span><span class="diff-code">' + escapeHtml(ln.text) + '</span></div>';
+        } else {
+          var sign = ln.type === 'add' ? '+' : (ln.type === 'del' ? '-' : ' ');
+          rowsHtml += '<div class="diff-line diff-line-' + ln.type + '">' +
+            '<span class="diff-ln">' + (ln.lineOld !== null && ln.lineOld !== undefined ? ln.lineOld : '') + '</span>' +
+            '<span class="diff-ln">' + (ln.lineNew !== null && ln.lineNew !== undefined ? ln.lineNew : '') + '</span>' +
+            '<span class="diff-sign">' + sign + '</span>' +
+            '<span class="diff-code">' + escapeHtml(ln.text) + '</span>' +
+            '</div>';
+        }
+      });
+      return '<div class="admin-diff-code-scroll">' + rowsHtml + '</div>';
+    }
+
+    function renderModalBody() {
+      var listHtml = summary.files.map(function (f) {
+        var isAct = activeFile && f.path === activeFile.path;
+        var stShort = f.status === 'added' ? 'A' : (f.status === 'deleted' ? 'D' : 'M');
+        return '<button type="button" class="admin-diff-file-btn' + (isAct ? ' active' : '') + '" data-path="' + escapeHtml(f.path) + '">' +
+          '<span class="admin-diff-letter is-' + escapeHtml(f.status) + '">' + stShort + '</span>' +
+          '<span class="admin-diff-file-name" title="' + escapeHtml(f.path) + '">' + escapeHtml(f.path) + '</span>' +
+          '<span class="admin-diff-file-counts"><em class="c-add">+' + f.added + '</em> <em class="c-del">-' + f.removed + '</em></span>' +
+          '</button>';
+      }).join('');
+
+      overlay.innerHTML =
+        '<div class="admin-modal-card admin-diff-modal-card">' +
+        '  <div class="admin-modal-header">' +
+        '    <div style="display:flex; align-items:center; gap:10px; min-width:0;">' +
+        '      ' + adminSvg('git-branch', 19) +
+        '      <div>' +
+        '        <h2 style="margin:0; font-size:1.05rem;">' + escapeHtml(t('admin.diff.modalTitle', 'Pending Git Diff Inspector')) + '</h2>' +
+        '        <div class="admin-diff-sub">' + escapeHtml(t('admin.diff.targetBranch', 'Target branch')) + ': <code>' + escapeHtml(summary.branch) + '</code> · ' + summary.totalFiles + ' ' + escapeHtml(t('admin.diff.filesChanged', 'file(s) changed')) + ' (<span class="c-add">+' + summary.totalAdded + '</span> <span class="c-del">-' + summary.totalRemoved + '</span>)</div>' +
+        '      </div>' +
+        '    </div>' +
+        '    <button type="button" class="admin-close-btn" id="closeGitDiffModal" aria-label="Close">' + adminSvg('x', 16) + '</button>' +
+        '  </div>' +
+        '  <div class="admin-diff-layout">' +
+        '    <div class="admin-diff-sidebar">' + (listHtml || '<div class="admin-diff-no-files">' + escapeHtml(t('admin.diff.emptyList', 'No pending files')) + '</div>') + '</div>' +
+        '    <div class="admin-diff-viewer">' +
+        (activeFile ? '<div class="admin-diff-viewer-head"><code>' + escapeHtml(activeFile.path) + '</code><span class="admin-diff-status-badge is-' + escapeHtml(activeFile.status) + '">' + escapeHtml(activeFile.status.toUpperCase()) + '</span></div>' : '') +
+        renderDiffLinesHtml(activeFile) +
+        '    </div>' +
+        '  </div>' +
+        '  <div class="admin-diff-modal-foot">' +
+        '    <button type="button" class="btn btn-secondary btn-sm" id="btnCloseDiffFooter">' + escapeHtml(t('admin.diff.closeBtn', 'Close')) + '</button>' +
+        (summary.hasChanges ? '    <button type="button" class="btn btn-primary btn-sm" id="btnDiffGoPush">' + adminSvg('rocket', 14) + ' <span>' + escapeHtml(t('admin.diff.goPushBtn', 'Push & Sync to GitLab')) + '</span></button>' : '') +
+        '  </div>' +
+        '</div>';
+
+      function closeModal() {
+        if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+      }
+
+      overlay.querySelector('#closeGitDiffModal').addEventListener('click', closeModal);
+      overlay.querySelector('#btnCloseDiffFooter').addEventListener('click', closeModal);
+      overlay.addEventListener('click', function (e) {
+        if (e.target === overlay) closeModal();
+      });
+
+      var pushBtn = overlay.querySelector('#btnDiffGoPush');
+      if (pushBtn) {
+        pushBtn.addEventListener('click', function () {
+          closeModal();
+          var quickSync = document.getElementById('btnQuickGitSync');
+          if (quickSync) quickSync.click();
+        });
+      }
+
+      overlay.querySelectorAll('.admin-diff-file-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var p = this.getAttribute('data-path');
+          activeFile = summary.files.find(function (f) { return f.path === p; }) || activeFile;
+          renderModalBody();
+        });
+      });
+    }
+
+    document.body.appendChild(overlay);
+    renderModalBody();
+  }
+
+  function openIconLightbox(iconObj, usedSystemsList) {
+    if (!iconObj) return;
+    var existing = document.getElementById('adminIconLightbox');
+    if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+
+    var overlay = document.createElement('div');
+    overlay.id = 'adminIconLightbox';
+    overlay.className = 'admin-modal-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+
+    var usageHtml = (usedSystemsList && usedSystemsList.length > 0)
+      ? usedSystemsList.map(function (s) { return '<span class="admin-mono-badge">' + escapeHtml((s.name && s.name.en) || s.id) + '</span>'; }).join(' ')
+      : '<span class="admin-text-sub">' + escapeHtml(t('admin.icons.unusedNote', 'Not currently referenced by any system in this workspace.')) + '</span>';
+
+    overlay.innerHTML =
+      '<div class="admin-modal-card admin-icon-lightbox-card">' +
+      '  <div class="admin-modal-header">' +
+      '    <div style="display:flex; align-items:center; gap:8px; min-width:0;">' +
+      '      ' + adminSvg('image', 18) +
+      '      <h2 style="margin:0; font-size:1rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + escapeHtml(iconObj.name) + '</h2>' +
+      '    </div>' +
+      '    <button type="button" class="admin-close-btn" id="closeIconLightbox" aria-label="Close">' + adminSvg('x', 16) + '</button>' +
+      '  </div>' +
+      '  <div class="admin-icon-lightbox-controls">' +
+      '    <span class="admin-text-sub">' + escapeHtml(t('admin.icons.bgPreview', 'Background Preview:')) + '</span>' +
+      '    <div class="admin-bg-switch">' +
+      '      <button type="button" class="btn btn-sm active" data-bg="checker">' + escapeHtml(t('admin.icons.bgChecker', 'Grid')) + '</button>' +
+      '      <button type="button" class="btn btn-sm" data-bg="light">' + escapeHtml(t('admin.icons.bgLight', 'Light')) + '</button>' +
+      '      <button type="button" class="btn btn-sm" data-bg="dark">' + escapeHtml(t('admin.icons.bgDark', 'Dark')) + '</button>' +
+      '    </div>' +
+      '    <span class="admin-mono-badge" id="lightboxDimBadge">...</span>' +
+      '  </div>' +
+      '  <div class="admin-icon-lightbox-stage bg-checker" id="adminIconLightboxStage">' +
+      '    <img src="' + escapeHtml(iconObj.previewSrc) + '" alt="' + escapeHtml(iconObj.name) + '" id="adminIconLightboxImg">' +
+      '  </div>' +
+      '  <div class="admin-icon-lightbox-meta">' +
+      '    <div><strong>' + escapeHtml(t('admin.icons.repoPath', 'Repository Path:')) + '</strong> <code>' + escapeHtml(iconObj.path) + '</code></div>' +
+      '    <div class="admin-icon-lightbox-usage"><strong>' + escapeHtml(t('admin.icons.usedBy', 'Used By:')) + '</strong> ' + usageHtml + '</div>' +
+      '  </div>' +
+      '  <div class="admin-diff-modal-foot">' +
+      '    <button type="button" class="btn btn-secondary btn-sm" id="btnLightboxCopy">' + adminSvg('copy', 13) + ' <span>' + escapeHtml(t('admin.icons.copyPathBtn', 'Copy Path')) + '</span></button>' +
+      '    <button type="button" class="btn btn-primary btn-sm" id="btnLightboxClose">' + escapeHtml(t('admin.diff.closeBtn', 'Close')) + '</button>' +
+      '  </div>' +
+      '</div>';
+
+    document.body.appendChild(overlay);
+
+    function closeBox() {
+      if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+    }
+
+    var img = overlay.querySelector('#adminIconLightboxImg');
+    var dimBadge = overlay.querySelector('#lightboxDimBadge');
+    if (img && dimBadge) {
+      img.addEventListener('load', function () {
+        dimBadge.textContent = img.naturalWidth + ' × ' + img.naturalHeight + ' px';
+      });
+      if (img.complete && img.naturalWidth) {
+        dimBadge.textContent = img.naturalWidth + ' × ' + img.naturalHeight + ' px';
+      }
+    }
+
+    var stage = overlay.querySelector('#adminIconLightboxStage');
+    overlay.querySelectorAll('.admin-bg-switch button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        overlay.querySelectorAll('.admin-bg-switch button').forEach(function (x) { x.classList.remove('active'); });
+        this.classList.add('active');
+        var bg = this.getAttribute('data-bg');
+        if (stage) {
+          stage.className = 'admin-icon-lightbox-stage bg-' + bg;
+        }
+      });
+    });
+
+    overlay.querySelector('#btnLightboxCopy').addEventListener('click', function () {
+      if (navigator.clipboard && iconObj.path) {
+        navigator.clipboard.writeText(iconObj.path).then(function () {
+          if (window.showToast) window.showToast('Copied ' + iconObj.path);
+        });
+      }
+    });
+
+    overlay.querySelector('#closeIconLightbox').addEventListener('click', closeBox);
+    overlay.querySelector('#btnLightboxClose').addEventListener('click', closeBox);
+    overlay.addEventListener('click', function (e) {
+      if (e.target === overlay) closeBox();
+    });
   }
 
   /* ==========================================================================
@@ -404,6 +661,13 @@
       '          <span>' + escapeHtml(t('admin.topbar.liveSession', 'Live Session')) + '</span>' +
       '        </div>' +
       '' +
+      '        <!-- Unpushed Git Diff Badge (Shown when local changes exist) -->' +
+      '        <button type="button" class="admin-diff-pill admin-h9" id="btnAdminGitDiff" hidden title="' + escapeHtml(t('admin.diff.inspectTitle', 'Inspect unpushed Git diff changes')) + '">' +
+      '          ' + adminSvg('git-branch', 14) +
+      '          <span>' + escapeHtml(t('admin.diff.pillLabel', 'Git Diff')) + '</span>' +
+      '          <span class="admin-diff-count" id="adminDiffCountBadge">0</span>' +
+      '        </button>' +
+      '' +
       '        <!-- Data / Excel ▾ Dropdown -->' +
       '        <div class="admin-dropdown-wrap" id="adminDataDropdownWrap">' +
       '          <button type="button" class="btn btn-secondary admin-h9" id="adminDataMenuBtn" aria-expanded="false">' +
@@ -572,15 +836,15 @@
               if (window.POUCHEN_DATA_MANAGER) {
                 window.POUCHEN_DATA_MANAGER.replaceAllData(result);
               }
-              alert('✓ Successfully imported Excel data for ' + a + ' workspace:\n\n' +
-                    '• Systems: ' + result.stats.systems + '\n' +
-                    '• Categories: ' + result.stats.categories + '\n' +
-                    '• Tags: ' + result.stats.tags + '\n' +
-                    '• Members: ' + result.stats.team + '\n\n' +
-                    'The data is now live in browser storage. Click "Push & Sync to GitLab" to deploy to GitLab Pages.');
+              alert(t('admin.export.excelImportOk', 'Successfully imported Excel data for ' + a + ' workspace.') +
+                    '\n\n• Systems: ' + result.stats.systems +
+                    '\n• Categories: ' + result.stats.categories +
+                    '\n• Tags: ' + result.stats.tags +
+                    '\n• Members: ' + result.stats.team + '\n\n' +
+                    'Click "Push & Sync to GitLab" to deploy to GitLab Pages.');
               renderStandalone();
             }).catch(function (err) {
-              alert('✕ Excel Import Failed: ' + err.message);
+              alert(t('admin.export.excelImportFail', 'Excel Import Failed:') + ' ' + err.message);
             });
           }
         };
@@ -599,6 +863,15 @@
         renderAdminTab('export', document.getElementById('standaloneTabContent'));
       });
     }
+
+    // Quick Git Diff Inspector CTA
+    var btnAdminDiff = wrap.querySelector('#btnAdminGitDiff');
+    if (btnAdminDiff) {
+      btnAdminDiff.addEventListener('click', function () {
+        openGitDiffModal();
+      });
+    }
+    refreshAdminDiffBadge();
 
     // Quick GitLab Push CTA
     var quickSyncBtn = wrap.querySelector('#btnQuickGitSync');
@@ -716,7 +989,7 @@
       html += '<tr data-id="' + sys.id + '">' +
         '  <td style="text-align:center;">' + iconDisplay + '</td>' +
         '  <td><span class="admin-mono-badge">' + escapeHtml(sys.id) + '</span>' +
-        (sys.crossRegion ? '<br><span class="badge badge-cross-region" style="font-size:0.65rem;margin-top:2px;">🌐 Cross-Region</span>' : '') +
+        (sys.crossRegion ? '<br><span class="badge badge-cross-region" style="font-size:0.65rem;margin-top:2px;display:inline-flex;align-items:center;gap:4px;">' + adminSvg('globe', 11) + ' <span>Cross-Region</span></span>' : '') +
         (sys.hideFromAll ? '<br><span style="color:#f97316;font-size:0.7rem;font-weight:600;">[Hidden in ALL]</span>' : '') + '</td>' +
         '  <td><strong>' + escapeHtml(nameEn) + '</strong><br><span class="admin-text-sub">' + escapeHtml(sys.url) + '</span></td>' +
         '  <td><span class="card-category">' + escapeHtml(sys.category) + '</span></td>' +
@@ -838,7 +1111,7 @@
       '<div class="admin-submodal-content">' +
       '  <div class="admin-modal-header">' +
       '    <h3>' + (isEdit ? 'Edit System: ' + sys.id : 'Add New System') + '</h3>' +
-      '    <button type="button" class="admin-close-btn" id="closeSysForm">✕</button>' +
+      '    <button type="button" class="admin-close-btn" id="closeSysForm" aria-label="Close">' + adminSvg('x', 16) + '</button>' +
       '  </div>' +
       '  <form id="sysEditForm" class="form admin-form">' +
       '    <div class="form-row">' +
@@ -974,10 +1247,10 @@
 
       if (isCross) {
         var regionGroups = {
-          'MM': { label: '🇲🇲 Myanmar (MM) IT Team', members: [] },
-          'TW': { label: '🇹🇼 Taiwan (TW) IT Team', members: [] },
-          'VN': { label: '🇻🇳 Vietnam (VN) IT Team', members: [] },
-          'OTHER': { label: '🌐 Other Region IT Team', members: [] }
+          'MM': { label: 'MM — Myanmar IT Team', members: [] },
+          'TW': { label: 'TW — Taiwan IT Team', members: [] },
+          'VN': { label: 'VN — Vietnam IT Team', members: [] },
+          'OTHER': { label: 'OTHER — Cross-Region IT Team', members: [] }
         };
         memberList.forEach(function (m) {
           var a = (m.area || 'MM').toUpperCase();
@@ -1261,7 +1534,7 @@
       '<div class="admin-submodal-content" style="max-width:760px;">' +
       '  <div class="admin-modal-header">' +
       '    <h3>' + (isEdit ? 'Edit Member: ' + escapeHtml(member.nickname || member.id) : 'Add New Team Member') + '</h3>' +
-      '    <button type="button" class="admin-close-btn" id="closeMemberForm">✕</button>' +
+      '    <button type="button" class="admin-close-btn" id="closeMemberForm" aria-label="Close">' + adminSvg('x', 16) + '</button>' +
       '  </div>' +
       '  <form id="memberEditForm" class="form admin-form">' +
       '    <div class="form-row">' +
@@ -1324,14 +1597,14 @@
       '    <div class="field">' +
       '      <span class="field-label">Spoken &amp; Support Languages</span>' +
       '      <div style="display:flex; gap:16px; margin-top:4px;">' +
-      '        <label class="admin-chk-label"><input type="checkbox" name="memLangChk" value="EN" ' + (currentLangs.indexOf('EN') !== -1 ? 'checked' : '') + '> 🇬🇧 English (EN)</label>' +
-      '        <label class="admin-chk-label"><input type="checkbox" name="memLangChk" value="MM" ' + (currentLangs.indexOf('MM') !== -1 ? 'checked' : '') + '> 🇲🇲 Burmese (MM)</label>' +
-      '        <label class="admin-chk-label"><input type="checkbox" name="memLangChk" value="TW" ' + (currentLangs.indexOf('TW') !== -1 ? 'checked' : '') + '> 🇹🇼 Traditional Chinese (TW)</label>' +
+      '        <label class="admin-chk-label"><input type="checkbox" name="memLangChk" value="EN" ' + (currentLangs.indexOf('EN') !== -1 ? 'checked' : '') + '> English (EN)</label>' +
+      '        <label class="admin-chk-label"><input type="checkbox" name="memLangChk" value="MM" ' + (currentLangs.indexOf('MM') !== -1 ? 'checked' : '') + '> Burmese (MM)</label>' +
+      '        <label class="admin-chk-label"><input type="checkbox" name="memLangChk" value="TW" ' + (currentLangs.indexOf('TW') !== -1 ? 'checked' : '') + '> Traditional Chinese (TW)</label>' +
       '      </div>' +
       '    </div>' +
 
       '    <fieldset class="admin-fieldset" style="margin-top:12px;">' +
-      '      <legend>👑 Main Systems Assigned (One per line or select from catalog)</legend>' +
+      '      <legend style="display:inline-flex;align-items:center;gap:6px;">' + adminSvg('shield', 14) + ' Main Systems Assigned (One per line or select from catalog)</legend>' +
       '      <textarea id="memMainSystems" rows="4" style="min-height:90px; line-height:1.4;" placeholder="SHOE MES SYSTEM&#10;SHOE MPS SYSTEM&#10;Shoe Legacy report">' + escapeHtml(currentMain.join('\n')) + '</textarea>' +
       '      <div style="margin-top:6px; display:flex; flex-wrap:wrap; gap:4px; max-height:80px; overflow-y:auto;">' +
       '        <small style="opacity:0.7; width:100%;">Click to append system name:</small>';
@@ -1343,7 +1616,7 @@
       '    </fieldset>' +
 
       '    <fieldset class="admin-fieldset" style="margin-top:12px;">' +
-      '      <legend>👥 Backup Support Systems (One per line or select from catalog)</legend>' +
+      '      <legend style="display:inline-flex;align-items:center;gap:6px;">' + adminSvg('users', 14) + ' Backup Support Systems (One per line or select from catalog)</legend>' +
       '      <textarea id="memBackupSystems" rows="4" style="min-height:90px; line-height:1.4;" placeholder="SOLE MPS SYSTEM&#10;WMS&#10;QMgt">' + escapeHtml(currentBackup.join('\n')) + '</textarea>' +
       '      <div style="margin-top:6px; display:flex; flex-wrap:wrap; gap:4px; max-height:80px; overflow-y:auto;">' +
       '        <small style="opacity:0.7; width:100%;">Click to append system name:</small>';
@@ -1680,15 +1953,17 @@
     var pending = (dm && dm.getPendingIconChanges) ? dm.getPendingIconChanges() : { uploads: [], deletes: [], hasChanges: false };
     var allSystems = window.POUCHEN_SYSTEMS || [];
 
-    var badgeEl = document.getElementById('badgeCountIcons');
-    if (badgeEl) badgeEl.textContent = String(icons.length);
+    refreshAdminDiffBadge();
 
     var pendingNotice = '';
     if (pending.hasChanges) {
       pendingNotice =
         '<div class="admin-icons-pending-banner">' +
-        '  <span>Pending GitLab sync: <strong>' + pending.uploads.length + ' upload(s)</strong>, <strong>' + pending.deletes.length + ' delete(s)</strong></span>' +
-        '  <button type="button" class="btn btn-primary btn-sm" id="btnIconsGoGitSync">' + adminSvg('zap', 13) + ' <span>Push &amp; Deploy to main</span></button>' +
+        '  <span style="display:inline-flex;align-items:center;gap:8px;">' + adminSvg('git-branch', 15) + ' <span>Pending GitLab sync: <strong>' + pending.uploads.length + ' upload(s)</strong>, <strong>' + pending.deletes.length + ' delete(s)</strong> to <code>main</code></span></span>' +
+        '  <div style="display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
+        '    <button type="button" class="btn btn-secondary btn-sm" id="btnIconsViewDiff">' + adminSvg('git-branch', 13) + ' <span>' + escapeHtml(t('admin.diff.viewDiffBtn', 'View Git Diff')) + '</span></button>' +
+        '    <button type="button" class="btn btn-primary btn-sm" id="btnIconsGoGitSync">' + adminSvg('zap', 13) + ' <span>' + escapeHtml(t('admin.icons.pushMainBtn', 'Push & Deploy to main')) + '</span></button>' +
+        '  </div>' +
         '</div>';
     }
 
@@ -1719,18 +1994,20 @@
       html += '<div class="admin-icons-empty">No icon files found in <code>assets/icons/</code>. Click <strong>Upload Icon</strong> to add one.</div>';
     } else {
       icons.forEach(function (ic) {
-        var usedCount = allSystems.filter(function (s) {
+        var usedSystems = allSystems.filter(function (s) {
           return s.icon === ic.path || s.icon === ic.name;
-        }).length;
+        });
+        var usedCount = usedSystems.length;
         var statusTag = ic.status === 'new'
           ? '<span class="admin-icon-status is-new">New (Pending Push)</span>'
           : (ic.status === 'updated' ? '<span class="admin-icon-status is-updated">Updated (Pending Push)</span>' : '<span class="admin-icon-status is-synced">Repo</span>');
 
         html +=
           '<div class="admin-icon-card" data-name="' + escapeHtml(ic.name.toLowerCase()) + '">' +
-          '  <div class="admin-icon-thumb-box">' +
+          '  <button type="button" class="admin-icon-thumb-box btn-view-icon-full" data-icon-name="' + escapeHtml(ic.name) + '" title="' + escapeHtml(t('admin.icons.viewFullTitle', 'Click to view full-size image')) + '">' +
           '    <img src="' + escapeHtml(ic.previewSrc) + '" alt="' + escapeHtml(ic.name) + '" class="admin-icon-thumb-img" loading="lazy">' +
-          '  </div>' +
+          '    <span class="admin-icon-thumb-zoom" aria-hidden="true">' + adminSvg('maximize-2', 13) + '</span>' +
+          '  </button>' +
           '  <div class="admin-icon-meta">' +
           '    <div class="admin-icon-filename" title="' + escapeHtml(ic.name) + '">' + escapeHtml(ic.name) + '</div>' +
           '    <div class="admin-icon-path" title="' + escapeHtml(ic.path) + '">' + escapeHtml(ic.path) + '</div>' +
@@ -1740,6 +2017,7 @@
           '    </div>' +
           '  </div>' +
           '  <div class="admin-icon-actions">' +
+          '    <button type="button" class="admin-action-btn btn-view-icon-full" data-icon-name="' + escapeHtml(ic.name) + '" title="' + escapeHtml(t('admin.icons.viewFullTitle', 'View full-size image')) + '">' + adminSvg('maximize-2', 14) + '</button>' +
           '    <button type="button" class="admin-action-btn btn-copy-icon-path" data-path="' + escapeHtml(ic.path) + '" title="Copy path: ' + escapeHtml(ic.path) + '">' + adminSvg('copy', 14) + '</button>' +
           '    <button type="button" class="admin-action-btn admin-action-danger btn-del-icon" data-name="' + escapeHtml(ic.name) + '" data-used="' + usedCount + '" title="Delete icon file">' + adminSvg('trash', 14) + '</button>' +
           '  </div>' +
@@ -1753,6 +2031,13 @@
 
     container.innerHTML = html;
 
+    var btnViewDiff = container.querySelector('#btnIconsViewDiff');
+    if (btnViewDiff) {
+      btnViewDiff.addEventListener('click', function () {
+        openGitDiffModal('data/icons.json');
+      });
+    }
+
     var btnGoGit = container.querySelector('#btnIconsGoGitSync');
     if (btnGoGit) {
       btnGoGit.addEventListener('click', function () {
@@ -1760,6 +2045,18 @@
         if (quickSync) quickSync.click();
       });
     }
+
+    container.querySelectorAll('.btn-view-icon-full').forEach(function (trigger) {
+      trigger.addEventListener('click', function () {
+        var name = this.getAttribute('data-icon-name');
+        var icObj = icons.find(function (x) { return x.name === name; });
+        if (!icObj) return;
+        var used = allSystems.filter(function (s) {
+          return s.icon === icObj.path || s.icon === icObj.name;
+        });
+        openIconLightbox(icObj, used);
+      });
+    });
 
     var uploadBtn = container.querySelector('#btnUploadIcon');
     var fileInput = container.querySelector('#adminIconFileInput');
@@ -1775,7 +2072,8 @@
         dm.uploadIconFiles(files).then(function () {
           uploadBtn.disabled = false;
           renderIconsTab(container);
-          if (window.showToast) window.showToast('Added ' + files.length + ' icon(s). Push & Sync to deploy to GitLab.');
+          refreshAdminDiffBadge();
+          if (window.showToast) window.showToast('Added ' + files.length + ' icon(s). Push & Sync to deploy to GitLab main.');
         }).catch(function (err) {
           uploadBtn.disabled = false;
           alert('Upload failed: ' + err.message);
@@ -1790,6 +2088,7 @@
         dm.syncIconsFromGitLab().then(function (list) {
           syncRepoBtn.disabled = false;
           renderIconsTab(container);
+          refreshAdminDiffBadge();
           if (window.showToast) window.showToast('Synced ' + list.length + ' repo icons from GitLab.');
         }).catch(function (err) {
           syncRepoBtn.disabled = false;
@@ -1835,24 +2134,35 @@
         if (confirm(msg)) {
           dm.deleteIconFile(name);
           renderIconsTab(container);
+          refreshAdminDiffBadge();
         }
       });
     });
   }
 
   function renderGitLabTab(container) {
-    var gitCfg = window.POUCHEN_DATA_MANAGER.getGitLabConfig();
+    var dm = window.POUCHEN_DATA_MANAGER;
+    var gitCfg = dm.getGitLabConfig();
+    var diffSummary = dm.getGitDiffSummary ? dm.getGitDiffSummary() : { hasChanges: false, totalFiles: 0, files: [] };
     var webhookUrl = window.POUCHEN_WEBHOOK_URL || (window.POUCHEN_CONFIG ? window.POUCHEN_CONFIG.teamsWebhookUrl : '');
+
+    var diffBannerHtml = diffSummary.hasChanges
+      ? '<div class="admin-icons-pending-banner" style="margin-bottom:16px;">' +
+        '  <span style="display:inline-flex;align-items:center;gap:8px;">' + adminSvg('git-branch', 15) + ' <span><strong>' + diffSummary.totalFiles + '</strong> ' + escapeHtml(t('admin.diff.filesChanged', 'file(s) changed')) + ' (<span class="c-add">+' + diffSummary.totalAdded + '</span> <span class="c-del">-' + diffSummary.totalRemoved + '</span>) ready to push to <code>' + escapeHtml(gitCfg.branch || 'main') + '</code></span></span>' +
+        '  <button type="button" class="btn btn-secondary btn-sm" id="btnGitLabInspectDiff">' + adminSvg('git-branch', 13) + ' <span>' + escapeHtml(t('admin.diff.viewDiffBtn', 'View Git Diff')) + '</span></button>' +
+        '</div>'
+      : '<div class="admin-git-clean-banner">' + adminSvg('check-circle', 15) + ' <span>' + escapeHtml(t('admin.diff.noChanges', 'Working tree is clean — no pending data or icon changes.')) + '</span></div>';
 
     var html =
       '<div class="admin-card" style="padding:24px;">' +
       '  <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">' + adminSvg('rocket', 20) + ' <h3 style="margin:0; font-size:1.15rem; font-weight:700;">Git Push &amp; GitLab Workflow Auto-Deployment</h3></div>' +
       '  <p style="color:var(--text-muted); font-size:0.9rem; margin:8px 0 16px;">' +
-      '    Sync your live systems and team assignments directly into branch <code>main</code> on internal GitLab ' +
+      '    Sync your live systems, team assignments, and uploaded/deleted icons directly into branch <code>' + escapeHtml(gitCfg.branch || 'main') + '</code> on internal GitLab ' +
       '    (<code>' + escapeHtml(gitCfg.url) + '/' + escapeHtml(gitCfg.projectId) + '</code>). ' +
       '    Every push to <code>main</code> automatically triggers the GitLab CI/CD workflow (<code>.gitlab-ci.yml</code>) ' +
       '    to build and redeploy the site to GitLab Pages.' +
       '  </p>' +
+      diffBannerHtml +
 
       '  <div class="form-row">' +
       '    <label class="field">' +
@@ -1890,11 +2200,18 @@
       '--- GitLab CI/CD Auto-Deploy Console ready ---\n' +
       'Target Repository : ' + escapeHtml(gitCfg.url) + '/' + escapeHtml(gitCfg.projectId) + '.git\n' +
       'Target Branch     : ' + escapeHtml(gitCfg.branch || 'main') + '\n' +
-      'Click [⚡ Push &amp; Trigger Auto-Redeploy] to commit ALL data/*.json files and trigger redeployment.' +
+      'Click [Push &amp; Trigger Auto-Redeploy] to commit ALL changed data/*.json files and assets/icons/* to ' + escapeHtml(gitCfg.branch || 'main') + '.' +
       '  </div>' +
       '</div>';
 
     container.innerHTML = html;
+
+    var inspectBtn = container.querySelector('#btnGitLabInspectDiff');
+    if (inspectBtn) {
+      inspectBtn.addEventListener('click', function () {
+        openGitDiffModal();
+      });
+    }
 
     function appendLog(msg) {
       var logEl = document.getElementById('gitlabSyncLog');
@@ -1912,8 +2229,9 @@
         token: document.getElementById('gitToken').value.trim(),
         branch: document.getElementById('gitBranch').value.trim() || 'main'
       };
-      window.POUCHEN_DATA_MANAGER.setGitLabConfig(cfg);
-      appendLog('✓ GitLab configuration saved successfully in browser storage.');
+      dm.setGitLabConfig(cfg);
+      refreshAdminDiffBadge();
+      appendLog('[OK] GitLab configuration saved successfully in browser storage.');
     });
 
     container.querySelector('#btnPushToGitLab').addEventListener('click', function () {
@@ -1923,31 +2241,30 @@
         token: document.getElementById('gitToken').value.trim(),
         branch: document.getElementById('gitBranch').value.trim() || 'main'
       };
-      window.POUCHEN_DATA_MANAGER.setGitLabConfig(cfg);
+      dm.setGitLabConfig(cfg);
 
       appendLog('Starting synchronization to GitLab...');
-      var curArea = window.POUCHEN_DATA_MANAGER ? window.POUCHEN_DATA_MANAGER.getCurrentArea() : 'MM';
-      var areaPaths = window.POUCHEN_DATA_MANAGER ? window.POUCHEN_DATA_MANAGER.getAreaFilePaths(curArea) : { systems: 'data/mmsystems.json', members: 'data/mmmembers.json', categories: 'data/mmcategories.json', tags: 'data/mmtags.json' };
+      var curArea = dm.getCurrentArea ? dm.getCurrentArea() : 'MM';
+      var areaPaths = dm.getAreaFilePaths ? dm.getAreaFilePaths(curArea) : { systems: 'data/mmsystems.json', members: 'data/mmmembers.json', categories: 'data/mmcategories.json', tags: 'data/mmtags.json', meta: 'data/meta.json' };
       appendLog('1/4 Preparing ' + curArea + ' workspace data files (' + (window.POUCHEN_SYSTEMS ? window.POUCHEN_SYSTEMS.length : 0) + ' systems, ' + (window.POUCHEN_TEAM ? window.POUCHEN_TEAM.length : 0) + ' members)...');
 
-      var systemsJson = window.POUCHEN_DATA_MANAGER.exportJson();
-      var membersJson = window.POUCHEN_DATA_MANAGER.exportMembersJson();
-      var categoriesJson = window.POUCHEN_DATA_MANAGER.exportCategoriesJson();
-      var tagsJson = window.POUCHEN_DATA_MANAGER.exportTagsJson();
-      var metaJson = window.POUCHEN_DATA_MANAGER.exportMetaJson();
-      var pendingIcons = (window.POUCHEN_DATA_MANAGER.getPendingIconChanges)
-        ? window.POUCHEN_DATA_MANAGER.getPendingIconChanges()
+      var systemsJson = dm.exportJson();
+      var membersJson = dm.exportMembersJson();
+      var categoriesJson = dm.exportCategoriesJson();
+      var tagsJson = dm.exportTagsJson();
+      var metaJson = dm.exportMetaJson();
+      var pendingIcons = dm.getPendingIconChanges
+        ? dm.getPendingIconChanges()
         : { uploads: [], deletes: [], hasChanges: false, manifestJson: '' };
 
       if (pendingIcons.hasChanges) {
-        appendLog('  • Including ' + pendingIcons.uploads.length + ' icon upload(s) and ' + pendingIcons.deletes.length + ' icon deletion(s) in assets/icons/...');
+        appendLog('  * Including ' + pendingIcons.uploads.length + ' icon upload(s) and ' + pendingIcons.deletes.length + ' icon deletion(s) in assets/icons/ + data/icons.json...');
       }
 
-      // Trigger Webhook alert as well
       if (webhookUrl) {
         appendLog('2/4 Notifying Power Automate & Teams channel...');
         postWebhook(webhookUrl, {
-          title: '🚀 System Catalog & IT Team Auto-Sync',
+          title: '[Admin Sync] System Catalog & IT Team Auto-Sync',
           type: 'git_sync',
           system: 'Internal System Gallery',
           contact: 'Admin Portal',
@@ -1961,50 +2278,45 @@
             { name: 'GitLab Repo', value: cfg.url + '/' + cfg.projectId }
           ]
         }).then(function (res) {
-          appendLog('✓ Webhook notification delivered (' + res.mode + ').');
+          appendLog('[OK] Webhook notification delivered (' + res.mode + ').');
         }).catch(function (e) {
-          appendLog('⚠ Webhook notice warning: ' + e.message);
+          appendLog('[WARN] Webhook notice warning: ' + e.message);
         });
       }
 
       if (!cfg.token) {
-        appendLog('⚠ Notice: GitLab Access Token not provided in settings.');
-        appendLog('ℹ To push directly via browser, enter your Personal Access Token above.');
-        appendLog('ℹ Alternatively, run the following command in terminal:');
+        appendLog('[WARN] GitLab Access Token not provided in settings.');
+        appendLog('[INFO] To push directly via browser, enter your Personal Access Token above.');
+        appendLog('[INFO] Alternatively, run the following command in terminal:');
         appendLog('  git add data/ assets/icons/ && git commit -m "chore: sync all data & icons" && git push origin ' + cfg.branch);
         return;
       }
 
-      appendLog('3/4 Committing data/*.json' + (pendingIcons.hasChanges ? ' & assets/icons/*' : '') + ' to GitLab API: ' + cfg.url + '/api/v4/projects/' + encodeURIComponent(cfg.projectId) + '/repository/commits');
+      appendLog('3/4 Committing changed files to GitLab API: ' + cfg.url + '/api/v4/projects/' + encodeURIComponent(cfg.projectId) + '/repository/commits');
 
       var commitUrl = cfg.url.replace(/\/+$/, '') + '/api/v4/projects/' + encodeURIComponent(cfg.projectId) + '/repository/commits';
-      var commitActions = [
-        {
-          action: 'update',
-          file_path: areaPaths.systems,
-          content: systemsJson
-        },
-        {
-          action: 'update',
-          file_path: areaPaths.members,
-          content: membersJson
-        },
-        {
-          action: 'update',
-          file_path: areaPaths.categories,
-          content: categoriesJson
-        },
-        {
-          action: 'update',
-          file_path: areaPaths.tags,
-          content: tagsJson
-        },
-        {
-          action: 'update',
-          file_path: 'data/meta.json',
-          content: metaJson
-        }
-      ];
+      var diffNow = dm.getGitDiffSummary ? dm.getGitDiffSummary() : null;
+      var changedPaths = {};
+      if (diffNow && diffNow.files) {
+        diffNow.files.forEach(function (f) { changedPaths[f.path] = true; });
+      }
+
+      var commitActions = [];
+      if (!diffNow || changedPaths[areaPaths.systems]) {
+        commitActions.push({ action: 'update', file_path: areaPaths.systems, content: systemsJson });
+      }
+      if (!diffNow || changedPaths[areaPaths.members]) {
+        commitActions.push({ action: 'update', file_path: areaPaths.members, content: membersJson });
+      }
+      if (!diffNow || changedPaths[areaPaths.categories]) {
+        commitActions.push({ action: 'update', file_path: areaPaths.categories, content: categoriesJson });
+      }
+      if (!diffNow || changedPaths[areaPaths.tags]) {
+        commitActions.push({ action: 'update', file_path: areaPaths.tags, content: tagsJson });
+      }
+      if (!diffNow || changedPaths['data/meta.json'] || commitActions.length > 0 || pendingIcons.hasChanges) {
+        commitActions.push({ action: 'update', file_path: 'data/meta.json', content: metaJson });
+      }
 
       if (pendingIcons.hasChanges) {
         commitActions.push({
@@ -2044,37 +2356,37 @@
       })
         .then(function (r) {
           if (r.ok || r.status === 201 || r.status === 200) {
-            if (window.POUCHEN_DATA_MANAGER.markPushed) window.POUCHEN_DATA_MANAGER.markPushed();
-            if (pendingIcons.hasChanges && window.POUCHEN_DATA_MANAGER.clearPendingIconChanges) {
-              window.POUCHEN_DATA_MANAGER.clearPendingIconChanges();
-              var iconBadge = document.getElementById('badgeCountIcons');
-              if (iconBadge) iconBadge.textContent = String(window.POUCHEN_DATA_MANAGER.getIcons().length);
+            if (dm.markPushed) dm.markPushed();
+            if (pendingIcons.hasChanges && dm.clearPendingIconChanges) {
+              dm.clearPendingIconChanges();
             }
+            refreshAdminDiffBadge();
             return r.json().then(function (res) {
-              appendLog('✓ SUCCESS! Commit ' + (res.short_id || res.id || 'ok') + ' pushed to branch ' + cfg.branch + '.');
-              appendLog('🚀 GitLab CI/CD Pipeline has started! Your portal will automatically redeploy in 1-2 minutes.');
+              appendLog('[OK] SUCCESS! Commit ' + (res.short_id || res.id || 'ok') + ' pushed to branch ' + cfg.branch + '.');
+              appendLog('[DEPLOY] GitLab CI/CD Pipeline has started! Portal will automatically redeploy in 1-2 minutes.');
+              renderGitLabTab(container);
             });
           } else {
-            return r.text().then(function (t) {
-              appendLog('⚠ GitLab API returned HTTP ' + r.status + ': ' + t);
-              appendLog('ℹ If CORS is blocked or token lacks write permission, please run the CLI push command.');
+            return r.text().then(function (txt) {
+              appendLog('[WARN] GitLab API returned HTTP ' + r.status + ': ' + txt);
+              appendLog('[INFO] If CORS is blocked or token lacks write permission, please run the CLI push command.');
             });
           }
         })
         .catch(function (err) {
-          appendLog('✕ Network error: ' + err.message);
-          appendLog('ℹ You can push manually using Git CLI: git add data/ assets/icons/ && git commit -m "sync" && git push origin ' + cfg.branch);
+          appendLog('[ERR] Network error: ' + err.message);
+          appendLog('[INFO] You can push manually using Git CLI: git add data/ assets/icons/ && git commit -m "sync" && git push origin ' + cfg.branch);
         });
     });
 
     container.querySelector('#btnTriggerWebhookSync').addEventListener('click', function () {
       if (!webhookUrl) {
-        alert('Please configure the webhook URL first in the Webhook tab.');
+        alert('Please configure the webhook URL first in the config.');
         return;
       }
       appendLog('Dispatching sync alert to Microsoft Teams channel...');
       postWebhook(webhookUrl, {
-        title: '🔄 Live Catalog & Team Sync Notice',
+        title: '[Admin Sync] Live Catalog & Team Sync Notice',
         type: 'sync',
         system: 'Admin Portal',
         contact: 'Admin Hub',
@@ -2085,19 +2397,22 @@
           { name: 'Team Members', value: String(window.POUCHEN_TEAM ? window.POUCHEN_TEAM.length : 0) }
         ]
       }).then(function (res) {
-        appendLog('✓ Sync alert delivered (' + res.mode + (res.status ? ', HTTP ' + res.status : '') + ')');
+        appendLog('[OK] Sync alert delivered (' + res.mode + (res.status ? ', HTTP ' + res.status : '') + ')');
       }).catch(function (err) {
-        appendLog('✕ Webhook failed: ' + err.message);
+        appendLog('[ERR] Webhook failed: ' + err.message);
       });
     });
 
     container.querySelector('#btnDownloadAllJson').addEventListener('click', function () {
+      var curArea = dm.getCurrentArea ? dm.getCurrentArea() : 'MM';
+      var paths = dm.getAreaFilePaths ? dm.getAreaFilePaths(curArea) : { systems: 'data/mmsystems.json', members: 'data/mmmembers.json', categories: 'data/mmcategories.json', tags: 'data/mmtags.json' };
       var files = [
-        { name: 'systems.json',    content: window.POUCHEN_DATA_MANAGER.exportJson() },
-        { name: 'members.json',    content: window.POUCHEN_DATA_MANAGER.exportMembersJson() },
-        { name: 'categories.json', content: window.POUCHEN_DATA_MANAGER.exportCategoriesJson() },
-        { name: 'tags.json',       content: window.POUCHEN_DATA_MANAGER.exportTagsJson() },
-        { name: 'meta.json',       content: window.POUCHEN_DATA_MANAGER.exportMetaJson() }
+        { name: paths.systems.split('/').pop(),    content: dm.exportJson() },
+        { name: paths.members.split('/').pop(),    content: dm.exportMembersJson() },
+        { name: paths.categories.split('/').pop(), content: dm.exportCategoriesJson() },
+        { name: paths.tags.split('/').pop(),       content: dm.exportTagsJson() },
+        { name: 'meta.json',                       content: dm.exportMetaJson() },
+        { name: 'icons.json',                      content: dm.exportIconsManifestJson ? dm.exportIconsManifestJson() : '{"icons":[]}' }
       ];
       files.forEach(function (f, i) {
         setTimeout(function () {
@@ -2107,15 +2422,16 @@
           a.href = url; a.download = f.name;
           document.body.appendChild(a); a.click();
           document.body.removeChild(a); URL.revokeObjectURL(url);
-        }, i * 350);
+        }, i * 320);
       });
-      appendLog('✓ Triggered download for all 5 data/*.json files.');
+      appendLog('[OK] Triggered download for all 6 ' + curArea + ' data/*.json files.');
     });
 
     container.querySelector('#btnCopyGitCli').addEventListener('click', function () {
-      var cmd = 'git add data/ && git commit -m "chore(catalog): update all data files" && git push origin main';
+      var branch = document.getElementById('gitBranch') ? document.getElementById('gitBranch').value.trim() : 'main';
+      var cmd = 'git add data/ assets/icons/ && git commit -m "chore(catalog): sync data and icons" && git push origin ' + (branch || 'main');
       navigator.clipboard.writeText(cmd).then(function () {
-        appendLog('✓ Copied to clipboard: ' + cmd);
+        appendLog('[OK] Copied to clipboard: ' + cmd);
       });
     });
   }
@@ -2169,7 +2485,7 @@
       dm.updateMeta({ version: ver });
       refreshMetaPreview();
       var res = container.querySelector('#metaSaveResult');
-      res.textContent = '✓ Saved! Version: v' + ver + ' · updatedAt: ' + dm.getRawData().updatedAt;
+      res.textContent = 'Saved! Version: v' + ver + ' · updatedAt: ' + dm.getRawData().updatedAt;
       res.style.color = 'var(--success)';
       setTimeout(function () { res.textContent = ''; }, 4000);
     });
@@ -2298,7 +2614,7 @@
       refreshMetaPreview();
 
       var res = container.querySelector('#metaSaveResult');
-      res.textContent = '✓ Saved! Version: v' + ver + ' · updatedAt: ' + dm.getRawData().updatedAt;
+      res.textContent = 'Saved! Version: v' + ver + ' · updatedAt: ' + dm.getRawData().updatedAt;
       res.style.color = 'var(--success)';
       setTimeout(function () { res.textContent = ''; }, 4000);
     });
@@ -2317,6 +2633,7 @@
       if (key === 'tags') return dm.exportTagsJson();
       if (key === 'members') return dm.exportMembersJson();
       if (key === 'meta') return dm.exportMetaJson();
+      if (key === 'icons') return dm.exportIconsManifestJson ? dm.exportIconsManifestJson() : '{"icons":[]}';
       return dm.exportJson();
     }
 
@@ -2338,60 +2655,201 @@
     var catFile = areaPaths.categories.split('/').pop();
     var tagFile = areaPaths.tags.split('/').pop();
     var memFile = areaPaths.members.split('/').pop();
+    var isExcelMode = exportSubMode === 'excel';
 
-    var html =
-      '<div class="admin-card" style="padding:24px; margin-bottom:24px;">' +
-      '  <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">' +
-      '    <div>' +
-      '      <div style="display:flex; align-items:center; gap:10px; margin-bottom:6px;">' + adminSvg('file-spreadsheet', 20) + ' <h3 style="margin:0; font-size:1.15rem; font-weight:700;">Excel (.xlsx) Two-Way Spreadsheet Management</h3></div>' +
-      '      <p style="color:var(--text-muted); font-size:0.9rem; margin:0;">' +
-      '        Manage all Systems, Categories, Tags, and IT Team Members in Microsoft Excel. Export the template, modify rows, and import back to reflect changes instantly.' +
-      '      </p>' +
-      '    </div>' +
-      '    <span class="admin-auth-badge" style="background:#0284c7; color:#fff;">Workspace: <strong>' + curArea + '</strong></span>' +
+    var topSwitchHtml =
+      '<div class="admin-export-topbar">' +
+      '  <div class="admin-export-mode-switch" role="tablist" aria-label="' + escapeHtml(t('admin.export.switchLabel', 'Sync & Export Guide Mode')) + '">' +
+      '    <button type="button" class="admin-export-mode-btn' + (!isExcelMode ? ' active' : '') + '" data-mode="json" role="tab" aria-selected="' + (!isExcelMode ? 'true' : 'false') + '">' +
+      '      ' + adminSvg('code', 15) + ' <span>' + escapeHtml(t('admin.export.modeJson', 'JSON Data Guide')) + '</span>' +
+      '    </button>' +
+      '    <button type="button" class="admin-export-mode-btn' + (isExcelMode ? ' active' : '') + '" data-mode="excel" role="tab" aria-selected="' + (isExcelMode ? 'true' : 'false') + '">' +
+      '      ' + adminSvg('file-spreadsheet', 15) + ' <span>' + escapeHtml(t('admin.export.modeExcel', 'EXCEL (.xlsx) Guide')) + '</span>' +
+      '    </button>' +
       '  </div>' +
-      '  <div style="display:flex; gap:12px; margin-top:14px; flex-wrap:wrap;">' +
-      '    <button type="button" class="btn btn-primary" id="btnExportExcelTab" style="background:#0284c7; border-color:#0284c7;">📤 Export ' + curArea + ' Excel Template (.xlsx)</button>' +
-      '    <button type="button" class="btn btn-primary" id="btnImportExcelTab" style="background:#059669; border-color:#059669;">📥 Import Excel (.xlsx) to Replace Workspace</button>' +
-      '    <input type="file" id="excelTabFileInput" accept=".xlsx" style="display:none;">' +
-      '  </div>' +
-      '  <div style="margin-top:14px; font-size:0.84rem; color:var(--text-muted); line-height:1.6; background:var(--surface); padding:10px 14px; border-radius:var(--radius-sm); border:1px dashed var(--border);">' +
-      '    <strong>💡 Excel Management Guide:</strong><br>' +
-      '    1. Click <strong>Export ' + curArea + ' Excel Template</strong> to download all 4 sheets (<code>Systems</code>, <code>Categories</code>, <code>Tags</code>, <code>Members</code>).<br>' +
-      '    2. Edit, add, or delete entries directly in Microsoft Excel or Google Sheets.<br>' +
-      '    3. Click <strong>Import Excel</strong> to replace the current workspace in browser storage.<br>' +
-      '    4. Review your updates across the Admin tabs and Gallery, then click <strong>Push &amp; Sync to GitLab</strong> to deploy.' +
-      '  </div>' +
-      '</div>' +
-
-      '<div class="admin-sync-card">' +
-      '  <h3>📦 Export &amp; Git Deployment Sync (' + curArea + ' Area: <code>' + sysFile + '</code>, <code>' + catFile + '</code>, <code>' + tagFile + '</code>, <code>' + memFile + '</code>, <code>meta.json</code>)</h3>' +
-      '  <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:16px;">' +
-      '    Download or inspect any of the JSON files in <code>data/</code> for the active <strong>' + curArea + '</strong> workspace, or reload fresh data directly from the deployed server.' +
-      '  </p>' +
-      '  <div style="display:flex; gap:10px; margin-bottom:14px; flex-wrap:wrap;">' +
-      '    <button type="button" class="btn btn-primary" id="btnDownloadJson">Download ' + sysFile + '</button>' +
-      '    <button type="button" class="btn btn-primary" id="btnDownloadCategoriesJson" style="background:#0284c7; border-color:#0284c7;">Download ' + catFile + '</button>' +
-      '    <button type="button" class="btn btn-primary" id="btnDownloadTagsJson" style="background:#0369a1; border-color:#0369a1;">Download ' + tagFile + '</button>' +
-      '    <button type="button" class="btn btn-primary" id="btnDownloadMembersJson" style="background:#047857; border-color:#047857;">Download ' + memFile + '</button>' +
-      '    <button type="button" class="btn btn-primary" id="btnDownloadMetaJson" style="background:#6d28d9; border-color:#6d28d9;">Download meta.json</button>' +
-      '    <button type="button" class="btn btn-ghost" id="btnCopyJson">📋 Copy Current Preview</button>' +
-      '    <button type="button" class="btn btn-ghost" id="btnReloadServerJson" title="Discard unsaved local browser edits and reload live data/*.json from server">🔄 Reload Server JSON</button>' +
-      '    <button type="button" class="btn btn-ghost" style="color:var(--danger);" id="btnResetDefaults">🗑 Clear All (Reset)</button>' +
-      '    <span id="exportResult" style="font-size:0.9rem; font-weight:600; align-self:center;"></span>' +
-      '  </div>' +
-      '  <div style="display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap; align-items:center;">' +
-      '    <span style="font-size:0.84rem; font-weight:600; color:var(--text-muted);">Preview file:</span>' +
-      '    <button type="button" class="btn btn-sm btn-preview-json" data-file="systems">' + sysFile + '</button>' +
-      '    <button type="button" class="btn btn-sm btn-preview-json" data-file="categories">' + catFile + '</button>' +
-      '    <button type="button" class="btn btn-sm btn-preview-json" data-file="tags">' + tagFile + '</button>' +
-      '    <button type="button" class="btn btn-sm btn-preview-json" data-file="members">' + memFile + '</button>' +
-      '    <button type="button" class="btn btn-sm btn-preview-json" data-file="meta">meta.json</button>' +
-      '  </div>' +
-      '  <textarea id="adminJsonView" rows="18" style="font-family:var(--font-mono); font-size:0.82rem; width:100%; min-height:360px;" readonly>' + escapeHtml(getJsonByKey('systems')) + '</textarea>' +
+      '  <span class="admin-auth-badge" style="background:var(--accent); color:#fff;">' + escapeHtml(t('area.workspace', 'Workspace')) + ': <strong>' + escapeHtml(curArea) + '</strong></span>' +
       '</div>';
 
-    container.innerHTML = html;
+    var bodyHtml = '';
+
+    if (isExcelMode) {
+      var cliExportCmd = 'python scripts/excel_sync.py export ALL';
+      var cliImportCmd = 'python scripts/excel_sync.py import ALL';
+
+      bodyHtml =
+        '<div class="admin-card admin-guide-card">' +
+        '  <div class="admin-guide-head">' +
+        '    <div class="admin-guide-icon">' + adminSvg('file-spreadsheet', 22) + '</div>' +
+        '    <div>' +
+        '      <h3>' + escapeHtml(t('admin.export.excelTitle', 'Excel (.xlsx) Two-Way Spreadsheet Guide')) + '</h3>' +
+        '      <p>' + escapeHtml(t('admin.export.excelDesc', 'Manage Systems, Categories, Tags, and IT Team Members offline in Microsoft Excel, then import cleanly back into the portal.')) + '</p>' +
+        '    </div>' +
+        '  </div>' +
+
+        '  <div class="admin-guide-actions">' +
+        '    <button type="button" class="btn btn-primary" id="btnExportExcelTab">' + adminSvg('download', 14) + ' <span>' + escapeHtml(t('admin.export.exportExcelBtn', 'Export Excel (.xlsx)')) + ' (' + escapeHtml(curArea) + ')</span></button>' +
+        '    <button type="button" class="btn btn-secondary" id="btnImportExcelTab">' + adminSvg('upload', 14) + ' <span>' + escapeHtml(t('admin.export.importExcelBtn', 'Import Excel (.xlsx)')) + '</span></button>' +
+        '    <input type="file" id="excelTabFileInput" accept=".xlsx" style="display:none;">' +
+        '  </div>' +
+
+        '  <div class="admin-guide-steps">' +
+        '    <div class="admin-guide-step">' +
+        '      <span class="guide-step-num">01</span>' +
+        '      <div><strong>' + escapeHtml(t('admin.export.excelStep1Title', 'Export Workspace Workbook')) + '</strong><p>' + escapeHtml(t('admin.export.excelStep1Desc', 'Download the live .xlsx template containing all 4 synchronized sheets for the active area workspace.')) + '</p></div>' +
+        '    </div>' +
+        '    <div class="admin-guide-step">' +
+        '      <span class="guide-step-num">02</span>' +
+        '      <div><strong>' + escapeHtml(t('admin.export.excelStep2Title', 'Edit 4 Standardized Sheets')) + '</strong><p>' + escapeHtml(t('admin.export.excelStep2Desc', 'Update rows cleanly in Excel without altering header names. Keep Slug IDs and URLs unique across systems.')) + '</p></div>' +
+        '    </div>' +
+        '    <div class="admin-guide-step">' +
+        '      <span class="guide-step-num">03</span>' +
+        '      <div><strong>' + escapeHtml(t('admin.export.excelStep3Title', 'Import Back into Browser')) + '</strong><p>' + escapeHtml(t('admin.export.excelStep3Desc', 'Import the saved .xlsx file here to preview changes immediately in Gallery, Team, and Git Diff.')) + '</p></div>' +
+        '    </div>' +
+        '    <div class="admin-guide-step">' +
+        '      <span class="guide-step-num">04</span>' +
+        '      <div><strong>' + escapeHtml(t('admin.export.excelStep4Title', 'Commit & Push to GitLab main')) + '</strong><p>' + escapeHtml(t('admin.export.excelStep4Desc', 'Inspect the pending diff badge in the topbar, then click Push & Sync to deploy via GitLab CI/CD.')) + '</p></div>' +
+        '    </div>' +
+        '  </div>' +
+
+        '  <div class="admin-guide-subblock">' +
+        '    <h4>' + adminSvg('book-open', 15) + ' <span>' + escapeHtml(t('admin.export.excelSheetsTitle', 'Workbook Sheet Structure (4 Sheets)')) + '</span></h4>' +
+        '    <div class="admin-sheet-grid">' +
+        '      <div class="admin-sheet-box"><code>Systems</code><span>' + escapeHtml(t('admin.export.sheetSystemsDesc', 'Slug ID, Multi-language Names, Category, URL, Icon path, Status, Tags, Main/Backup IT, Flags.')) + '</span></div>' +
+        '      <div class="admin-sheet-box"><code>Categories</code><span>' + escapeHtml(t('admin.export.sheetCatsDesc', 'Category ID, translation key, and localized display labels (EN/MY/ZH-TW/VI).')) + '</span></div>' +
+        '      <div class="admin-sheet-box"><code>Tags</code><span>' + escapeHtml(t('admin.export.sheetTagsDesc', 'Filter tag IDs and badge labels such as QAS, PRD, MES, MPS, and plant tags.')) + '</span></div>' +
+        '      <div class="admin-sheet-box"><code>Members</code><span>' + escapeHtml(t('admin.export.sheetMembersDesc', 'IT staff directory: Member ID, Nickname, Name, Email, Teams, Ext/Mobile, Plant, Assigned Systems.')) + '</span></div>' +
+        '    </div>' +
+        '  </div>' +
+
+        '  <div class="admin-guide-subblock">' +
+        '    <h4>' + adminSvg('terminal', 15) + ' <span>' + escapeHtml(t('admin.export.excelCliTitle', 'Offline Repository Sync via Python CLI')) + '</span></h4>' +
+        '    <p class="admin-text-sub">' + escapeHtml(t('admin.export.excelCliDesc', 'When maintaining templates directly inside the git repository, run the included Python script from the project root:')) + '</p>' +
+        '    <div class="admin-cli-row">' +
+        '      <code>' + cliExportCmd + ' &amp;&amp; ' + cliImportCmd + '</code>' +
+        '      <button type="button" class="btn btn-secondary btn-sm" id="btnCopyExcelCli">' + adminSvg('copy', 13) + ' <span>' + escapeHtml(t('admin.export.copyCliBtn', 'Copy Command')) + '</span></button>' +
+        '    </div>' +
+        '  </div>' +
+        '</div>';
+    } else {
+      bodyHtml =
+        '<div class="admin-card admin-guide-card">' +
+        '  <div class="admin-guide-head">' +
+        '    <div class="admin-guide-icon">' + adminSvg('code', 22) + '</div>' +
+        '    <div>' +
+        '      <h3>' + escapeHtml(t('admin.export.jsonTitle', 'Workspace JSON Files & Git Deployment Guide')) + ' (' + escapeHtml(curArea) + ')</h3>' +
+        '      <p>' + escapeHtml(t('admin.export.jsonDesc', 'Inspect, copy, or download live workspace JSON files under data/, or reload clean server snapshots before committing to GitLab main.')) + '</p>' +
+        '    </div>' +
+        '  </div>' +
+
+        '  <div class="admin-guide-steps">' +
+        '    <div class="admin-guide-step">' +
+        '      <span class="guide-step-num">01</span>' +
+        '      <div><strong>' + escapeHtml(t('admin.export.jsonStep1Title', 'Inspect Workspace Files')) + '</strong><p>' + escapeHtml(t('admin.export.jsonStep1Desc', 'Select any JSON file below to verify generated structure, slug IDs, tags, and regional assignments.')) + '</p></div>' +
+        '    </div>' +
+        '    <div class="admin-guide-step">' +
+        '      <span class="guide-step-num">02</span>' +
+        '      <div><strong>' + escapeHtml(t('admin.export.jsonStep2Title', 'Download or Review Git Diff')) + '</strong><p>' + escapeHtml(t('admin.export.jsonStep2Desc', 'Download individual JSON files for manual git commit, or click the topbar Git Diff badge to inspect exact changed lines.')) + '</p></div>' +
+        '    </div>' +
+        '    <div class="admin-guide-step">' +
+        '      <span class="guide-step-num">03</span>' +
+        '      <div><strong>' + escapeHtml(t('admin.export.jsonStep3Title', 'Deploy via GitLab CI/CD')) + '</strong><p>' + escapeHtml(t('admin.export.jsonStep3Desc', 'Use Git Push & Deploy to commit modified JSONs directly to main, or copy files into data/ and push via CLI.')) + '</p></div>' +
+        '    </div>' +
+        '  </div>' +
+
+        '  <div class="admin-guide-actions">' +
+        '    <button type="button" class="btn btn-primary btn-sm" id="btnDownloadJson">' + adminSvg('download', 13) + ' <span>' + escapeHtml(sysFile) + '</span></button>' +
+        '    <button type="button" class="btn btn-secondary btn-sm" id="btnDownloadCategoriesJson">' + adminSvg('download', 13) + ' <span>' + escapeHtml(catFile) + '</span></button>' +
+        '    <button type="button" class="btn btn-secondary btn-sm" id="btnDownloadTagsJson">' + adminSvg('download', 13) + ' <span>' + escapeHtml(tagFile) + '</span></button>' +
+        '    <button type="button" class="btn btn-secondary btn-sm" id="btnDownloadMembersJson">' + adminSvg('download', 13) + ' <span>' + escapeHtml(memFile) + '</span></button>' +
+        '    <button type="button" class="btn btn-secondary btn-sm" id="btnDownloadMetaJson">' + adminSvg('download', 13) + ' <span>meta.json</span></button>' +
+        '    <button type="button" class="btn btn-secondary btn-sm" id="btnDownloadIconsJson">' + adminSvg('download', 13) + ' <span>icons.json</span></button>' +
+        '    <span style="flex:1;"></span>' +
+        '    <button type="button" class="btn btn-ghost btn-sm" id="btnCopyJson">' + adminSvg('copy', 13) + ' <span>' + escapeHtml(t('admin.export.copyPreviewBtn', 'Copy Preview')) + '</span></button>' +
+        '    <button type="button" class="btn btn-ghost btn-sm" id="btnReloadServerJson">' + adminSvg('refresh', 13) + ' <span>' + escapeHtml(t('admin.export.reloadServerBtn', 'Reload Server JSON')) + '</span></button>' +
+        '    <button type="button" class="btn btn-ghost btn-sm" style="color:var(--danger);" id="btnResetDefaults">' + adminSvg('trash', 13) + ' <span>' + escapeHtml(t('admin.export.resetBtn', 'Reset Workspace')) + '</span></button>' +
+        '    <span id="exportResult" style="font-size:0.84rem; font-weight:600; align-self:center;"></span>' +
+        '  </div>' +
+
+        '  <div class="admin-json-preview-tabs">' +
+        '    <span class="admin-text-sub" style="font-weight:700;">' + escapeHtml(t('admin.export.previewFileLabel', 'Preview file:')) + '</span>' +
+        '    <button type="button" class="btn btn-sm btn-preview-json" data-file="systems">' + escapeHtml(sysFile) + '</button>' +
+        '    <button type="button" class="btn btn-sm btn-preview-json" data-file="categories">' + escapeHtml(catFile) + '</button>' +
+        '    <button type="button" class="btn btn-sm btn-preview-json" data-file="tags">' + escapeHtml(tagFile) + '</button>' +
+        '    <button type="button" class="btn btn-sm btn-preview-json" data-file="members">' + escapeHtml(memFile) + '</button>' +
+        '    <button type="button" class="btn btn-sm btn-preview-json" data-file="meta">meta.json</button>' +
+        '    <button type="button" class="btn btn-sm btn-preview-json" data-file="icons">icons.json</button>' +
+        '  </div>' +
+        '  <textarea id="adminJsonView" rows="16" class="admin-json-preview-area" readonly>' + escapeHtml(getJsonByKey('systems')) + '</textarea>' +
+        '</div>';
+    }
+
+    container.innerHTML = topSwitchHtml + bodyHtml;
+
+    container.querySelectorAll('.admin-export-mode-btn[data-mode]').forEach(function (modeBtn) {
+      modeBtn.addEventListener('click', function () {
+        var nextMode = this.getAttribute('data-mode');
+        if (nextMode !== exportSubMode) {
+          exportSubMode = nextMode;
+          renderExportTab(container);
+        }
+      });
+    });
+
+    if (isExcelMode) {
+      var btnExpTab = container.querySelector('#btnExportExcelTab');
+      if (btnExpTab) {
+        btnExpTab.addEventListener('click', function () {
+          if (window.POUCHEN_EXCEL) {
+            window.POUCHEN_EXCEL.exportToExcel(curArea, dm.getRawData());
+          }
+        });
+      }
+
+      var btnImpTab = container.querySelector('#btnImportExcelTab');
+      var fileImpTab = container.querySelector('#excelTabFileInput');
+      if (btnImpTab && fileImpTab) {
+        btnImpTab.addEventListener('click', function () {
+          fileImpTab.value = '';
+          fileImpTab.click();
+        });
+
+        fileImpTab.addEventListener('change', function (e) {
+          var file = e.target.files && e.target.files[0];
+          if (!file) return;
+          var reader = new FileReader();
+          reader.onload = function (evt) {
+            if (window.POUCHEN_EXCEL) {
+              window.POUCHEN_EXCEL.importFromExcel(evt.target.result).then(function (result) {
+                dm.replaceAllData(result);
+                refreshAdminDiffBadge();
+                alert(t('admin.export.excelImportOk', 'Successfully imported Excel data for ' + curArea + ' workspace.') +
+                  '\n\n• Systems: ' + result.stats.systems +
+                  '\n• Categories: ' + result.stats.categories +
+                  '\n• Tags: ' + result.stats.tags +
+                  '\n• Members: ' + result.stats.team);
+                renderExportTab(container);
+              }).catch(function (err) {
+                alert(t('admin.export.excelImportFail', 'Excel Import Failed:') + ' ' + err.message);
+              });
+            }
+          };
+          reader.readAsArrayBuffer(file);
+        });
+      }
+
+      var btnCopyCli = container.querySelector('#btnCopyExcelCli');
+      if (btnCopyCli) {
+        btnCopyCli.addEventListener('click', function () {
+          var cmd = 'python scripts/excel_sync.py export ALL && python scripts/excel_sync.py import ALL';
+          if (navigator.clipboard) {
+            navigator.clipboard.writeText(cmd).then(function () {
+              if (window.showToast) window.showToast(t('admin.export.cliCopiedToast', 'Copied Python CLI commands.'));
+            });
+          }
+        });
+      }
+      return;
+    }
 
     function setPreview(key) {
       activePreview = key;
@@ -2409,47 +2867,6 @@
       });
     });
 
-    var btnExpTab = container.querySelector('#btnExportExcelTab');
-    if (btnExpTab) {
-      btnExpTab.addEventListener('click', function () {
-        if (window.POUCHEN_EXCEL) {
-          window.POUCHEN_EXCEL.exportToExcel(curArea, dm.getRawData());
-        }
-      });
-    }
-
-    var btnImpTab = container.querySelector('#btnImportExcelTab');
-    var fileImpTab = container.querySelector('#excelTabFileInput');
-    if (btnImpTab && fileImpTab) {
-      btnImpTab.addEventListener('click', function () {
-        fileImpTab.value = '';
-        fileImpTab.click();
-      });
-
-      fileImpTab.addEventListener('change', function (e) {
-        var file = e.target.files && e.target.files[0];
-        if (!file) return;
-        var reader = new FileReader();
-        reader.onload = function (evt) {
-          if (window.POUCHEN_EXCEL) {
-            window.POUCHEN_EXCEL.importFromExcel(evt.target.result).then(function (result) {
-              dm.replaceAllData(result);
-              alert('✓ Successfully imported Excel data for ' + curArea + ' workspace:\n\n' +
-                    '• Systems: ' + result.stats.systems + '\n' +
-                    '• Categories: ' + result.stats.categories + '\n' +
-                    '• Tags: ' + result.stats.tags + '\n' +
-                    '• Members: ' + result.stats.team + '\n\n' +
-                    'The workspace has been updated in browser storage. Click "Push & Sync to GitLab" to deploy.');
-              renderExportTab(container);
-            }).catch(function (err) {
-              alert('✕ Excel Import Failed: ' + err.message);
-            });
-          }
-        };
-        reader.readAsArrayBuffer(file);
-      });
-    }
-
     container.querySelector('#btnDownloadJson').addEventListener('click', function () {
       triggerDownload(sysFile, dm.exportJson());
     });
@@ -2465,32 +2882,40 @@
     container.querySelector('#btnDownloadMetaJson').addEventListener('click', function () {
       triggerDownload('meta.json', dm.exportMetaJson());
     });
+    container.querySelector('#btnDownloadIconsJson').addEventListener('click', function () {
+      triggerDownload('icons.json', dm.exportIconsManifestJson ? dm.exportIconsManifestJson() : '{"icons":[]}');
+    });
 
     container.querySelector('#btnCopyJson').addEventListener('click', function () {
       var res = document.getElementById('exportResult');
       navigator.clipboard.writeText(getJsonByKey(activePreview)).then(function () {
-        res.textContent = '✓ Copied ' + activePreview + '.json!';
+        res.textContent = t('admin.export.copiedLabel', 'Copied!') + ' (' + activePreview + '.json)';
         res.style.color = 'var(--success)';
         setTimeout(function () { res.textContent = ''; }, 3000);
       });
     });
 
     container.querySelector('#btnReloadServerJson').addEventListener('click', function () {
-      if (confirm('Discard local browser edits and reload live data/*.json files from the server?')) {
+      if (confirm(t('admin.export.confirmReload', 'Discard local browser edits and reload live data/*.json files from the server?'))) {
         dm.reloadFromServer().then(function () {
+          refreshAdminDiffBadge();
           renderStandalone();
         });
       }
     });
 
     container.querySelector('#btnResetDefaults').addEventListener('click', function () {
-      if (confirm('Clear ALL systems, categories, tags, and members?')) {
+      if (confirm(t('admin.export.confirmReset', 'Clear ALL systems, categories, tags, and members in this workspace?'))) {
         dm.resetToDefaults().then(function () {
+          refreshAdminDiffBadge();
           renderStandalone();
         });
       }
     });
   }
+
+  window.addEventListener('pouchen:datachange', refreshAdminDiffBadge);
+  window.addEventListener('pouchen:iconschange', refreshAdminDiffBadge);
 
   /* ==========================================================================
      GLOBAL SHORTCUT LISTENER & INITIALIZATION
