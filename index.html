@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,12 +8,12 @@
   <title>Internal System Gallery · Pouchen Myanmar Adidas</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="css/styles.css?v=20261201g">
+  <link rel="stylesheet" href="css/styles.css?v=20261201h">
   <script>
     /* Theme + language applied before first paint to avoid FOUC */
     (function () {
       try {
-        var t = localStorage.getItem('pouchen.theme') || 'dark';
+        var t = localStorage.getItem('pouchen.theme') || 'light';
         document.documentElement.setAttribute('data-theme', t);
         var l = localStorage.getItem('pouchen.lang');
         if (l) document.documentElement.setAttribute('lang', l);
@@ -243,9 +243,25 @@
         </div>
       </div>
 
-      <!-- ROW 3: Results Count (Left) + Hide IT Hover & View Toggle (Right above grid) -->
+      <!-- ROW 3: Results Count + Border Legends (Left) & Hide IT Hover + View Toggle (Right above grid) -->
       <div class="gallery-sub-bar">
-        <span class="result-count" id="resultCount" role="status" aria-live="polite"></span>
+        <div class="gallery-sub-left">
+          <span class="result-count" id="resultCount" role="status" aria-live="polite"></span>
+          <div class="gallery-border-legends" aria-label="System card border legend">
+            <span class="border-legend-item" title="PRD systems display an emerald green border">
+              <span class="legend-swatch is-prd" aria-hidden="true"></span>
+              <span data-i18n="gallery.legend.prd">PRD: Green border</span>
+            </span>
+            <span class="border-legend-item" title="QAS systems display a gold/amber border">
+              <span class="legend-swatch is-qas" aria-hidden="true"></span>
+              <span data-i18n="gallery.legend.qas">QAS: Gold border</span>
+            </span>
+            <span class="border-legend-item" title="Standard / Other systems display a neutral border">
+              <span class="legend-swatch is-normal" aria-hidden="true"></span>
+              <span data-i18n="gallery.legend.normal">Normal</span>
+            </span>
+          </div>
+        </div>
         <div class="gallery-row3-controls">
           <label class="toolbar-switch-pill" for="chkHideItHover" title="Hide Main Support IT contact info on hover — click System IT button to flip card">
             <input type="checkbox" id="chkHideItHover" checked>

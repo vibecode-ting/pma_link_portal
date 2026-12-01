@@ -417,5 +417,8 @@
   "gallery.gridView": "Grid View",
   "gallery.listView": "List View",
   "gallery.tagsMore": "+{count} ထပ်ကြည့်ရန်",
-  "gallery.tagsLess": "လျှော့ပြရန်"
+  "gallery.tagsLess": "လျှော့ပြရန်",
+  "gallery.legend.prd": "PRD: အစိမ်းရောင်ဘောင်",
+  "gallery.legend.qas": "QAS: ရွှေဝါရောင်ဘောင်",
+  "gallery.legend.normal": "ပုံမှန်"
 }

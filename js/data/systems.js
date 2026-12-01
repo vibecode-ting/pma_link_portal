@@ -165,6 +165,7 @@
   }
 
   var IP_PERM_KEY = 'pouchen.ip_mic_permission';
+  var AREA_DETECTED_KEY = 'pouchen.detected_area';
 
   function getSavedIpPermission() {
     try {
@@ -181,9 +182,36 @@
     } catch (e) {}
   }
 
+  function getDetectedAreaRecord() {
+    try {
+      var code = (localStorage.getItem(AREA_DETECTED_KEY) || '').toUpperCase().trim();
+      if (AREAS[code]) return code;
+      var savedIp = (localStorage.getItem('pouchen_client_ip') || '').trim();
+      if (savedIp) {
+        var reg = getIpRegion(savedIp);
+        if (reg && AREAS[reg.code]) {
+          localStorage.setItem(AREA_DETECTED_KEY, reg.code);
+          return reg.code;
+        }
+      }
+      return '';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function setDetectedAreaRecord(areaCode) {
+    try {
+      var a = (areaCode || '').toUpperCase().trim();
+      if (a && AREAS[a]) localStorage.setItem(AREA_DETECTED_KEY, a);
+      else localStorage.removeItem(AREA_DETECTED_KEY);
+    } catch (e) {}
+  }
+
   function setClientIp(ip) {
     if (!ip) {
       window.POUCHEN_DETECTED_IP = null;
+      setDetectedAreaRecord('');
       try { localStorage.removeItem('pouchen_client_ip'); } catch (e) {}
       try {
         window.dispatchEvent(new CustomEvent('pouchen:ipdetected', { detail: { ip: null, region: null } }));
@@ -195,8 +223,12 @@
     try {
       localStorage.setItem('pouchen_client_ip', clean);
     } catch (e) {}
+    var reg = getIpRegion(clean);
+    if (reg && AREAS[reg.code]) {
+      setDetectedAreaRecord(reg.code);
+    }
     try {
-      window.dispatchEvent(new CustomEvent('pouchen:ipdetected', { detail: { ip: clean, region: getIpRegion(clean) } }));
+      window.dispatchEvent(new CustomEvent('pouchen:ipdetected', { detail: { ip: clean, region: reg } }));
     } catch (e) {}
   }
 
@@ -360,57 +392,76 @@
   }
 
   function resolveInitialArea() {
-    // 0. Always run fresh local IP detection on every app start/reopen (requesting mic permission if needed)
-    var ipPromise = detectLocalIp(true, { forceFresh: true }).then(function (ip) {
-      setClientIp(ip || null);
-      if (ip) {
-        console.log('[Area] Detected client IPv4:', ip);
-      }
-      return ip;
-    });
-
     // 1. URL search param ?area=MM or #?area=MM
     var queryMatch = window.location.search.match(/[?&]area=([a-zA-Z]+)/i) ||
                      window.location.hash.match(/[?&]area=([a-zA-Z]+)/i);
     if (queryMatch && queryMatch[1]) {
       var qa = queryMatch[1].toUpperCase();
-      if (AREAS[qa]) return Promise.resolve(qa);
+      if (AREAS[qa]) {
+        try {
+          var cachedIpUrl = (localStorage.getItem('pouchen_client_ip') || '').trim();
+          if (cachedIpUrl) setClientIp(cachedIpUrl);
+        } catch (e) {}
+        return Promise.resolve(qa);
+      }
     }
 
-    // 2. Auto-detect IPv4 address via WebRTC ICE candidate on every app open
-    return ipPromise.then(function (ip) {
+    // 2. Skip IP / Microphone prompt if this user's area has already been detected
+    var alreadyDetectedArea = getDetectedAreaRecord();
+    if (alreadyDetectedArea && AREAS[alreadyDetectedArea]) {
+      try {
+        var cachedIp = (localStorage.getItem('pouchen_client_ip') || '').trim();
+        if (cachedIp) {
+          window.POUCHEN_DETECTED_IP = cachedIp;
+          window.dispatchEvent(new CustomEvent('pouchen:ipdetected', { detail: { ip: cachedIp, region: getIpRegion(cachedIp) } }));
+        }
+      } catch (e) {}
+      console.log('[Area] Area already detected (' + alreadyDetectedArea + ') -> Skipping IP/mic permission check');
+      return Promise.resolve(alreadyDetectedArea);
+    }
+
+    // 3. New user: Request microphone & network WebRTC permission to detect client IPv4
+    return detectLocalIp(true, { forceFresh: true }).then(function (ip) {
+      setClientIp(ip || null);
       if (ip) {
-        // Myanmar (MM) subnet: 172.23.x.x
+        console.log('[Area] Detected client IPv4:', ip);
         if (ip.indexOf('172.23.') === 0) {
-          console.log('[Area] Matched 172.23.x.x Myanmar subnet -> Selecting MM workspace');
+          setDetectedAreaRecord('MM');
           return 'MM';
         }
-        // Taiwan (TW) subnet: 172.17.x.x
         if (ip.indexOf('172.17.') === 0) {
-          console.log('[Area] Matched 172.17.x.x Taiwan subnet -> Selecting TW workspace');
+          setDetectedAreaRecord('TW');
           return 'TW';
         }
-        // Vietnam (VN) subnet: 172.22.x.x
         if (ip.indexOf('172.22.') === 0) {
-          console.log('[Area] Matched 172.22.x.x Vietnam subnet -> Selecting VN workspace');
+          setDetectedAreaRecord('VN');
           return 'VN';
         }
       }
 
-      // 3. Fallback to saved area preference if IP did not match a specific Pouchen subnet
+      // 4. Check hostname hints (e.g. tw.pouchen.com, vn.pouchen.com, mm.pouchen.com)
+      try {
+        var h = (window.location.hostname || '').toLowerCase();
+        if (h.indexOf('172.17.') === 0 || h.indexOf('tw.') !== -1 || h.indexOf('-tw') !== -1) {
+          setDetectedAreaRecord('TW');
+          return 'TW';
+        }
+        if (h.indexOf('172.22.') === 0 || h.indexOf('vn.') !== -1 || h.indexOf('-vn') !== -1) {
+          setDetectedAreaRecord('VN');
+          return 'VN';
+        }
+        if (h.indexOf('172.23.') === 0 || h.indexOf('mm.') !== -1 || h.indexOf('-mm') !== -1) {
+          setDetectedAreaRecord('MM');
+          return 'MM';
+        }
+      } catch (e) {}
+
+      // 5. Fallback to previously chosen workspace or default MM (without locking detected_area if IP was undetected)
       try {
         var saved = localStorage.getItem(AREA_STORAGE_KEY);
         if (saved && AREAS[saved.toUpperCase()]) {
           return saved.toUpperCase();
         }
-      } catch (e) {}
-
-      // 4. Check hostname for regional hints (e.g. tw.pouchen.com, vn.pouchen.com, mm.pouchen.com)
-      try {
-        var h = (window.location.hostname || '').toLowerCase();
-        if (h.indexOf('172.17.') === 0 || h.indexOf('tw.') !== -1 || h.indexOf('-tw') !== -1) return 'TW';
-        if (h.indexOf('172.22.') === 0 || h.indexOf('vn.') !== -1 || h.indexOf('-vn') !== -1) return 'VN';
-        if (h.indexOf('172.23.') === 0 || h.indexOf('mm.') !== -1 || h.indexOf('-mm') !== -1) return 'MM';
       } catch (e) {}
 
       return 'MM';
@@ -546,6 +597,7 @@
     if (!AREAS[a] || a === currentArea) {
       if (AREAS[a]) {
         currentArea = a;
+        setDetectedAreaRecord(a);
         try { localStorage.setItem(AREA_STORAGE_KEY, a); } catch (e) {}
         syncGlobals();
       }
@@ -553,6 +605,7 @@
     }
 
     currentArea = a;
+    setDetectedAreaRecord(a);
     try {
       localStorage.setItem(AREA_STORAGE_KEY, a);
     } catch (e) {}

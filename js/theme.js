@@ -24,7 +24,7 @@
   }
 
   function getCurrentTheme() {
-    return document.documentElement.getAttribute('data-theme') || getSavedTheme() || 'dark';
+    return document.documentElement.getAttribute('data-theme') || getSavedTheme() || 'light';
   }
 
   function applyTheme(theme, save) {

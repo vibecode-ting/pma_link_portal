@@ -6,8 +6,10 @@
 (function () {
   'use strict';
 
-  var activeCategory = 'all';
+  var activeCategory = 'production';
   function getDefaultCategory() {
+    var cats = window.POUCHEN_CATEGORIES || [];
+    if (cats.some(function (c) { return c.id === 'production'; })) return 'production';
     return 'all';
   }
 
@@ -1173,9 +1175,7 @@
     var rawHash = window.location.hash || '#/gallery';
     var qIndex = rawHash.indexOf('?');
     if (qIndex === -1) {
-      if (activeCategory === 'all' || !activeCategory) {
-        activeCategory = getDefaultCategory();
-      }
+      activeCategory = getDefaultCategory();
       return;
     }
 
@@ -1183,7 +1183,7 @@
     var searchParams = new URLSearchParams(queryString);
 
     var cat = searchParams.get('cat');
-    if (cat) activeCategory = cat;
+    activeCategory = cat ? cat : getDefaultCategory();
 
     var tags = searchParams.get('tags');
     if (tags) {
@@ -2517,7 +2517,6 @@
         window.location.hash = '#/gallery';
       }
       readUrlState();
-      if (activeCategory === 'all' || !activeCategory) { activeCategory = getDefaultCategory(); }
       syncHeaderMeta();
       renderCategoryDropdown();
       syncMultiTagUI();
@@ -2978,7 +2977,11 @@
 
       if (clientIpClear) {
         clientIpClear.addEventListener('click', function () {
-          try { localStorage.removeItem('pouchen_client_ip'); } catch (e) {}
+          try {
+            localStorage.removeItem('pouchen_client_ip');
+            localStorage.removeItem('pouchen.detected_area');
+            localStorage.removeItem('pouchen.ip_mic_permission');
+          } catch (e) {}
           if (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.setClientIp) {
             window.POUCHEN_DATA_MANAGER.setClientIp(null);
           } else {

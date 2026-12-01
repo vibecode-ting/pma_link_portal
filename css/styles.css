@@ -11544,3 +11544,87 @@ html[lang="my"][data-theme="dark"] .team-sys-pill {
 .feedback-centered-shell .status-actions {
   margin-top: 14px;
 }
+
+/* =========================================================
+   Gallery Row 3 — Card Border Color Legends
+   ========================================================= */
+.gallery-sub-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.gallery-border-legends {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 10px;
+  border-left: 1px solid #e2e8f0;
+  flex-wrap: wrap;
+}
+
+[data-theme="dark"] .gallery-border-legends {
+  border-left-color: #334155;
+}
+
+.border-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #475569;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+  user-select: none;
+}
+
+[data-theme="dark"] .border-legend-item {
+  background: #1e293b;
+  border-color: #334155;
+  color: #cbd5e1;
+}
+
+.legend-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 10px;
+  border-radius: 3px;
+  border-width: 2px;
+  border-style: solid;
+  flex-shrink: 0;
+}
+
+.legend-swatch.is-prd {
+  border-color: #10b981;
+  background: rgba(16, 185, 129, 0.14);
+}
+
+.legend-swatch.is-qas {
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.14);
+}
+
+.legend-swatch.is-normal {
+  border-color: #cbd5e1;
+  background: #ffffff;
+}
+
+[data-theme="dark"] .legend-swatch.is-prd {
+  border-color: rgba(52, 211, 153, 0.85);
+  background: rgba(52, 211, 153, 0.14);
+}
+
+[data-theme="dark"] .legend-swatch.is-qas {
+  border-color: rgba(251, 191, 36, 0.85);
+  background: rgba(251, 191, 36, 0.14);
+}
+
+[data-theme="dark"] .legend-swatch.is-normal {
+  border-color: #475569;
+  background: #1e293b;
+}

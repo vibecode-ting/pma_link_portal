@@ -417,5 +417,8 @@
   "gallery.gridView": "Grid View",
   "gallery.listView": "List View",
   "gallery.tagsMore": "+{count} more",
-  "gallery.tagsLess": "Show less"
+  "gallery.tagsLess": "Show less",
+  "gallery.legend.prd": "PRD: Green border",
+  "gallery.legend.qas": "QAS: Gold border",
+  "gallery.legend.normal": "Normal"
 }

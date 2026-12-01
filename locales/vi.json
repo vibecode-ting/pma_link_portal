@@ -417,5 +417,8 @@
   "gallery.gridView": "Dạng lưới",
   "gallery.listView": "Danh sách",
   "gallery.tagsMore": "+{count} thêm",
-  "gallery.tagsLess": "Thu gọn"
+  "gallery.tagsLess": "Thu gọn",
+  "gallery.legend.prd": "PRD: Viền xanh lá",
+  "gallery.legend.qas": "QAS: Viền vàng",
+  "gallery.legend.normal": "Thông thường"
 }

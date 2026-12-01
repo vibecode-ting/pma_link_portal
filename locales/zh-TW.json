@@ -417,5 +417,8 @@
   "gallery.gridView": "網格檢視",
   "gallery.listView": "清單檢視",
   "gallery.tagsMore": "+{count} 更多",
-  "gallery.tagsLess": "收合標籤"
+  "gallery.tagsLess": "收合標籤",
+  "gallery.legend.prd": "PRD：綠色邊框",
+  "gallery.legend.qas": "QAS：金黃邊框",
+  "gallery.legend.normal": "一般"
 }
