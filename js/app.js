@@ -209,7 +209,26 @@
     }
   }
 
-  /* Render Tag Filter Tabs — compact mini buttons without counts, zero flicker on selection */
+  function equalizeTagButtonWidths() {
+    if (!tagChipsEl) return;
+    var btns = tagChipsEl.querySelectorAll('.tag-tab');
+    if (!btns || btns.length === 0) return;
+    var maxW = 0;
+    btns.forEach(function (b) {
+      b.style.minWidth = '';
+      b.style.width = '';
+      var w = Math.ceil(b.getBoundingClientRect().width);
+      if (w > maxW) maxW = w;
+    });
+    if (maxW > 0) {
+      btns.forEach(function (b) {
+        b.style.minWidth = maxW + 'px';
+        b.style.width = maxW + 'px';
+      });
+    }
+  }
+
+  /* Render Tag Filter Tabs — equal-width eye-catchy buttons without counts, zero flicker on selection */
   function renderTagTabs() {
     if (!tagChipsEl) tagChipsEl = document.getElementById('tagChips');
     if (!tagChipsEl) return;
@@ -232,6 +251,11 @@
     });
 
     tagChipsEl.innerHTML = html;
+
+    equalizeTagButtonWidths();
+    if (window.requestAnimationFrame) {
+      window.requestAnimationFrame(equalizeTagButtonWidths);
+    }
 
     tagChipsEl.querySelectorAll('.tag-tab').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -2507,6 +2531,13 @@
     // Hash routing
     window.addEventListener('hashchange', handleRoute);
 
+    // Keep tag button widths equal on viewport resize (never on tag click)
+    var resizeTimer = null;
+    window.addEventListener('resize', function () {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(equalizeTagButtonWidths, 120);
+    });
+
     // Locale change event (instant 0ms update, tag buttons never flicker)
     window.addEventListener('pouchen:localechange', function () {
       startQuoteTypingAnimation();
@@ -2629,7 +2660,7 @@
       if (!el || !txt) return;
 
       if (clientIp) {
-        txt.textContent = clientIp;
+        txt.textContent = 'IP';
         el.classList.remove('not-detected');
         var reg = (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.getIpRegion)
           ? window.POUCHEN_DATA_MANAGER.getIpRegion(clientIp)
@@ -2640,12 +2671,12 @@
         }
         el.title = 'Client Machine IPv4: ' + clientIp + (reg ? ' (' + reg.name + ')' : '') + ' — Click to inspect';
       } else {
-        txt.textContent = (window.t ? window.t('clientIp.notDetected') : '') || 'Not detected';
+        txt.textContent = 'IP';
         el.classList.add('not-detected');
         if (regTag) {
           regTag.textContent = '--';
         }
-        el.title = 'Client IPv4 not detected — Click to auto detect';
+        el.title = 'Client IPv4 not detected — Click to inspect / auto detect';
       }
       el.style.display = 'inline-flex';
     }

@@ -8,7 +8,7 @@
   <title>Internal System Gallery · Pouchen Myanmar Adidas</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="css/styles.css?v=20261201a">
+  <link rel="stylesheet" href="css/styles.css?v=20261201b">
   <script>
     /* Theme + language applied before first paint to avoid FOUC */
     (function () {
@@ -30,13 +30,17 @@
 
       <!-- LEFT: Brand -->
       <div class="brand-wrap">
-        <a class="brand" href="#/gallery" aria-label="Pouchen Myanmar Adidas — Internal System Gallery">
+        <a class="brand brand-logo-link" href="#/gallery" aria-label="Pouchen Myanmar Adidas — Internal System Gallery">
           <img src="assets/LOGO.png" alt="Pouchen Myanmar Adidas" class="header-logo">
-          <span class="brand-text">
-            <strong>Internal System Gallery</strong>
-          </span>
         </a>
-        <span id="headerVersion" class="version-badge" title="Admin Portal (Ctrl+Alt+L)">v1.0.2</span>
+        <div class="brand-text">
+          <a class="brand-title-link" href="#/gallery">
+            <strong>Internal System Gallery</strong>
+          </a>
+          <div class="brand-version-row">
+            <span id="headerVersion" class="version-badge" title="Admin Portal (Ctrl+Alt+L)">v1.0.2</span>
+          </div>
+        </div>
       </div>
 
       <!-- CENTER: Area Switcher + Nav -->
@@ -134,9 +138,9 @@
 
         <!-- IP badge (compact) -->
         <button type="button" id="headerDetectedIp" class="header-ip-badge not-detected"
-                title="Client Machine IPv4 &amp; Region (Click to configure)">
+                title="Client Machine IPv4 &amp; Region (Click to inspect)">
           <span class="ip-dot"></span>
-          <span id="headerIpText" data-i18n="clientIp.notDetected">Not detected</span>
+          <span id="headerIpText">IP</span>
           <span id="headerIpRegion" class="ip-region-tag">--</span>
         </button>
 
@@ -210,57 +214,60 @@
         </div>
 
         <div class="gallery-tags-strip">
-          <label class="tag-multi-chk" for="chkMultiTag" title="Allow selecting multiple tags (unchecked = single selector)">
-            <input type="checkbox" id="chkMultiTag">
-            <span data-i18n="gallery.multiTag">Multi-Tag</span>
-          </label>
           <div class="tags-tabs" id="tagChips" role="group" aria-label="Filter by tag"></div>
         </div>
 
-        <!-- RIGHT: Vertical 3-Button Stack (View Switch, Request URL, Export Bookmarks) - Same Width -->
-        <div class="filter-right-stack">
-          <!-- View Mode Toggle (Grid vs List) -->
-          <div class="view-mode-switch" role="group" aria-label="View mode">
-            <button type="button" class="view-mode-btn active" id="btnViewGrid" title="Grid View" aria-pressed="true">
-              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-              <span>Grid View</span>
+        <!-- RIGHT: Compact Action Stack + Checkbox Stack (Same Button Size) -->
+        <div class="filter-right-group">
+          <div class="filter-right-stack">
+            <!-- View Mode Toggle (Grid vs List) -->
+            <div class="view-mode-switch" role="group" aria-label="View mode">
+              <button type="button" class="view-mode-btn active" id="btnViewGrid" title="Grid View" aria-pressed="true">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                <span>Grid View</span>
+              </button>
+              <button type="button" class="view-mode-btn" id="btnViewList" title="Table / List View" aria-pressed="false">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                <span>List View</span>
+              </button>
+            </div>
+
+            <!-- Request URL Button -->
+            <button type="button" id="btnRequestUrl" class="btn-request-url" title="Request a new system to be added">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+              <span data-i18n="gallery.requestUrl">Request URL</span>
             </button>
-            <button type="button" class="view-mode-btn" id="btnViewList" title="Table / List View" aria-pressed="false">
-              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-              <span>List View</span>
-            </button>
+
+            <!-- Export to Browser Bookmarks Button -->
+            <a href="#/bookmarks" id="btnExportBookmarks" class="btn-export-bookmarks" role="button" title="Export all systems to browser bookmarks (.html)">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+                <polyline points="9 10 12 13 15 10"/>
+                <line x1="12" y1="3" x2="12" y2="13"/>
+              </svg>
+              <span data-i18n="gallery.exportBookmarks">Export Bookmarks</span>
+            </a>
           </div>
 
-          <!-- Request URL Button -->
-          <button type="button" id="btnRequestUrl" class="btn-request-url" title="Request a new system to be added">
-            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
-            <span data-i18n="gallery.requestUrl">Request URL</span>
-          </button>
-
-          <!-- Export to Browser Bookmarks Button -->
-          <a href="#/bookmarks" id="btnExportBookmarks" class="btn-export-bookmarks" role="button" title="Export all systems to browser bookmarks (.html)">
-            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
-              <polyline points="9 10 12 13 15 10"/>
-              <line x1="12" y1="3" x2="12" y2="13"/>
-            </svg>
-            <span data-i18n="gallery.exportBookmarks">Export Bookmarks</span>
-          </a>
+          <div class="filter-check-stack">
+            <label class="filter-chk-btn" for="chkHideItHover" title="Hide Main Support IT contact info on hover — click System IT button to flip card">
+              <input type="checkbox" id="chkHideItHover" checked>
+              <span data-i18n="gallery.hideItHover">Hide IT Hover</span>
+            </label>
+            <label class="filter-chk-btn" for="chkMultiTag" title="Allow selecting multiple tags (unchecked = single selector)">
+              <input type="checkbox" id="chkMultiTag">
+              <span data-i18n="gallery.multiTag">Multi-Tag</span>
+            </label>
+          </div>
         </div>
       </div>
 
-      <!-- Result Counter, Hide IT Hover Checkbox & Clear Filter notice -->
+      <!-- Result Counter & Clear Filter notice (subtle) -->
       <div class="gallery-sub-bar">
         <span class="result-count" id="resultCount" role="status" aria-live="polite"></span>
-        <div class="gallery-sub-actions">
-          <label class="gallery-hide-it-chk" for="chkHideItHover" title="Hide Main Support IT contact info on hover — click System IT button to flip card">
-            <input type="checkbox" id="chkHideItHover" checked>
-            <span data-i18n="gallery.hideItHover">Hide IT Hover</span>
-          </label>
-          <button type="button" id="clearFilters" class="btn-clear-filters" hidden>
-            <span>✕ Clear filters</span>
-          </button>
-        </div>
+        <button type="button" id="clearFilters" class="btn-clear-filters" hidden>
+          <span>✕ Clear filters</span>
+        </button>
       </div>
 
       <!-- Card Grid Container: Default 6 Cards per row -->
