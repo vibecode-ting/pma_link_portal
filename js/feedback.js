@@ -9,6 +9,7 @@
   var RATE_LIMIT_COUNT = 3;
   var RATE_LIMIT_WINDOW_MS = 30000; // 30 seconds
   var RATE_KEY = 'pouchen.submissions_ts';
+  var CONTACT_STORAGE_KEY = 'pouchen.feedback_contact';
 
   var tabFeedback = document.getElementById('tabFeedback');
   var tabSubmit = document.getElementById('tabSubmit');
@@ -17,9 +18,65 @@
   var feedbackForm = document.getElementById('feedbackForm');
   var submitForm = document.getElementById('submitForm');
   var statusBox = document.getElementById('statusBox');
+  var fbTypeInput = document.getElementById('fbType');
+  var fbTypePills = document.getElementById('fbTypePills');
+  var fbMessageInput = document.getElementById('fbMessage');
+  var fbMessageCounter = document.getElementById('fbMessageCounter');
+  var fbContactInput = document.getElementById('fbContact');
+  var subContactInput = document.getElementById('subContact');
 
   function t(key, vars) {
     return window.POUCHEN_I18N ? window.POUCHEN_I18N.t(key, vars) : key;
+  }
+
+  function loadSavedContact() {
+    try {
+      return localStorage.getItem(CONTACT_STORAGE_KEY) || '';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function saveContact(val) {
+    var clean = String(val || '').trim();
+    try {
+      if (clean) localStorage.setItem(CONTACT_STORAGE_KEY, clean);
+      else localStorage.removeItem(CONTACT_STORAGE_KEY);
+    } catch (e) {}
+    if (fbContactInput && fbContactInput.value !== val) fbContactInput.value = val;
+    if (subContactInput && subContactInput.value !== val) subContactInput.value = val;
+  }
+
+  function setFeedbackType(typeVal) {
+    var targetVal = typeVal || 'bug';
+    if (fbTypeInput) fbTypeInput.value = targetVal;
+    if (fbTypePills) {
+      fbTypePills.querySelectorAll('.fb-type-pill').forEach(function (pill) {
+        var isAct = pill.getAttribute('data-type') === targetVal;
+        pill.classList.toggle('active', isAct);
+        pill.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+      });
+    }
+  }
+
+  function updateMessageCounter() {
+    if (!fbMessageCounter || !fbMessageInput) return;
+    var len = (fbMessageInput.value || '').length;
+    fbMessageCounter.textContent = len + ' / 1000';
+    fbMessageCounter.classList.toggle('is-ready', len >= 10);
+  }
+
+  function syncRegionNotice() {
+    var dm = window.POUCHEN_DATA_MANAGER;
+    var area = (dm && dm.getCurrentArea) ? dm.getCurrentArea() : 'MM';
+    var txt = t('feedback.disclaimer', { region: area });
+    if (txt === 'feedback.disclaimer') {
+      txt = 'Submissions are sent to the ' + area + ' IT team channel. Do not include passwords or customer data.';
+    }
+    var fbNote = document.getElementById('fbChannelNote');
+    var subNote = document.getElementById('subChannelNote');
+    if (fbNote) fbNote.textContent = txt;
+    if (subNote) subNote.textContent = txt;
   }
 
   function getActiveWebhookUrl() {
@@ -56,6 +113,8 @@
       panelFeedback.hidden = !isFeedback;
       panelSubmit.hidden = isFeedback;
     }
+    if (feedbackForm) feedbackForm.hidden = false;
+    if (submitForm) submitForm.hidden = false;
     if (statusBox) {
       statusBox.hidden = true;
       statusBox.innerHTML = '';
@@ -198,12 +257,17 @@
       resetBtn.addEventListener('click', function () {
         statusBox.hidden = true;
         statusBox.innerHTML = '';
+        var savedContact = loadSavedContact();
         if (panelFeedback && !panelFeedback.hidden && feedbackForm) {
           feedbackForm.reset();
+          setFeedbackType('bug');
+          updateMessageCounter();
+          if (fbContactInput && savedContact) fbContactInput.value = savedContact;
           feedbackForm.hidden = false;
         }
         if (panelSubmit && !panelSubmit.hidden && submitForm) {
           submitForm.reset();
+          if (subContactInput && savedContact) subContactInput.value = savedContact;
           submitForm.hidden = false;
         }
       });
@@ -235,10 +299,14 @@
         '?subject=' + encodeURIComponent(opts.mailSubject) +
         '&body=' + encodeURIComponent(opts.mailBody || '');
       actionsHtml += '<a href="' + mailtoUrl + '" class="btn btn-primary" id="popupOpenMailBtn">' +
-        '✉️ ' + escapeHtml(t('popup.btn.openMail')) + '</a>';
+        escapeHtml(t('popup.btn.openMail')) + '</a>';
     }
     actionsHtml += '<button type="button" class="btn ' + (isOk ? 'btn-primary' : 'btn-ghost') + '" id="popupCloseBtn">' +
       escapeHtml(t('popup.btn.close')) + '</button>';
+
+    var statusSvg = isOk
+      ? '<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>'
+      : '<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
 
     var backdrop = document.createElement('div');
     backdrop.id = 'deliveryPopupBackdrop';
@@ -247,7 +315,7 @@
     backdrop.setAttribute('aria-modal', 'true');
     backdrop.innerHTML =
       '<div class="delivery-popup-card ' + (isOk ? 'is-success' : 'is-warning') + '">' +
-      '  <div class="delivery-popup-icon">' + (isOk ? '✅' : '⚠️') + '</div>' +
+      '  <div class="delivery-popup-icon">' + statusSvg + '</div>' +
       '  <h3 class="delivery-popup-title">' + escapeHtml(isOk ? t('popup.success.title') : t('popup.warning.title')) + '</h3>' +
       '  <p class="delivery-popup-desc">' + escapeHtml(isOk ? t('popup.success.desc') : t('popup.warning.desc')) +
       (!isOk ? ' <br><strong>' + escapeHtml(email) + '</strong>' : '') + '</p>' +
@@ -328,14 +396,24 @@
       return;
     }
 
-    var type = typeEl ? typeEl.value : 'general';
+    var type = typeEl ? typeEl.value : 'bug';
     var system = systemEl ? systemEl.value : '';
     var contact = contactEl ? contactEl.value.trim() : '';
+    if (contact) saveContact(contact);
 
-    var typeLabel = type === 'bug' ? '🐞 Bug Report' : (type === 'idea' ? '💡 Idea' : '💬 General Feedback');
-    var title = typeLabel + (system ? ' (' + system + ')' : '');
+    var typeMap = {
+      bug: 'Bug Report',
+      idea: 'Improvement',
+      broken: 'Broken Link / Access',
+      other: 'Other'
+    };
+    var typeLabel = typeMap[type] || 'Feedback';
+    var dm = window.POUCHEN_DATA_MANAGER;
+    var curRegion = (dm && dm.getCurrentArea) ? dm.getCurrentArea() : 'MM';
+    var title = '[' + curRegion + ' ' + typeLabel + ']' + (system ? ' (' + system + ')' : '');
 
     var facts = [
+      { name: 'Region', value: curRegion },
       { name: 'Submission Type', value: typeLabel },
       { name: 'Related System', value: system || 'None / General' },
       { name: 'Contact', value: contact || 'Not provided' },
@@ -466,9 +544,13 @@
 
     var description = descEl ? descEl.value.trim() : '';
     var contact = contactEl ? contactEl.value.trim() : '';
-    var title = '✨ New System Proposal: ' + name;
+    if (contact) saveContact(contact);
+    var dmProp = window.POUCHEN_DATA_MANAGER;
+    var curRegionProp = (dmProp && dmProp.getCurrentArea) ? dmProp.getCurrentArea() : 'MM';
+    var title = '[' + curRegionProp + ' New System Proposal] ' + name;
 
     var facts = [
+      { name: 'Region', value: curRegionProp },
       { name: 'System Name', value: name },
       { name: 'URL', value: url },
       { name: 'Category', value: category },
@@ -548,11 +630,45 @@
 
   function init() {
     if (tabFeedback) {
-      tabFeedback.addEventListener('click', function () { switchTab('feedback'); });
+      tabFeedback.addEventListener('click', function () {
+        switchTab('feedback');
+        if (window.location.hash.indexOf('#/feedback') === 0) {
+          history.replaceState(null, '', '#/feedback');
+        }
+      });
     }
     if (tabSubmit) {
-      tabSubmit.addEventListener('click', function () { switchTab('submit'); });
+      tabSubmit.addEventListener('click', function () {
+        switchTab('submit');
+        if (window.location.hash.indexOf('#/feedback') === 0) {
+          history.replaceState(null, '', '#/feedback?tab=propose');
+        }
+      });
     }
+    if (fbTypePills) {
+      fbTypePills.querySelectorAll('.fb-type-pill').forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          setFeedbackType(this.getAttribute('data-type'));
+        });
+      });
+    }
+    if (fbMessageInput) {
+      fbMessageInput.addEventListener('input', updateMessageCounter);
+      updateMessageCounter();
+    }
+    var savedContact = loadSavedContact();
+    if (fbContactInput) {
+      if (savedContact && !fbContactInput.value) fbContactInput.value = savedContact;
+      fbContactInput.addEventListener('input', function () { saveContact(this.value); });
+    }
+    if (subContactInput) {
+      if (savedContact && !subContactInput.value) subContactInput.value = savedContact;
+      subContactInput.addEventListener('input', function () { saveContact(this.value); });
+    }
+    syncRegionNotice();
+    window.addEventListener('pouchen:areachange', syncRegionNotice);
+    window.addEventListener('pouchen:datachange', syncRegionNotice);
+    window.addEventListener('pouchen:localechange', syncRegionNotice);
     if (feedbackForm) {
       feedbackForm.addEventListener('submit', handleFeedbackSubmit);
     }
@@ -563,7 +679,9 @@
 
   window.POUCHEN_FEEDBACK = {
     init: init,
-    switchTab: switchTab
+    switchTab: switchTab,
+    setType: setFeedbackType,
+    syncRegionNotice: syncRegionNotice
   };
 
   if (document.readyState === 'loading') {

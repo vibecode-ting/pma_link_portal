@@ -1253,7 +1253,7 @@
   }
 
   /* Smart Member Finder Matcher */
-  function matchMember(member, query) {
+  function matchMember(member, query, allSystems) {
     if (!query) return true;
     var q = query.trim().toLowerCase();
     if (!q) return true;
@@ -1295,9 +1295,20 @@
     var plant = (member.plant || '').toLowerCase();
     if (plant.indexOf(q) !== -1) return true;
 
-    // 8. Systems (Main & Backup)
+    // 8. Systems (Main & Backup — both member metadata and visible systems catalog assignments)
     var allSys = (member.mainSystems || []).concat(member.backupSystems || []);
-    if (allSys.some(function (s) { return s.toLowerCase().indexOf(q) !== -1; })) return true;
+    if (Array.isArray(allSystems)) {
+      allSystems.forEach(function (s) {
+        if (!s || s.hideFromMemberCard) return;
+        var isAssigned = s.handledBy === member.id || (Array.isArray(s.backupBy) && s.backupBy.indexOf(member.id) !== -1);
+        if (isAssigned) {
+          var sName = (s.name && s.name.en) || (typeof s.name === 'string' ? s.name : '') || s.id;
+          if (sName) allSys.push(sName);
+          if (s.id) allSys.push(s.id);
+        }
+      });
+    }
+    if (allSys.some(function (s) { return String(s || '').toLowerCase().indexOf(q) !== -1; })) return true;
 
     return false;
   }
@@ -1437,6 +1448,7 @@
   function setupTeamShowSystemsToggle() {
     var chk = document.getElementById('chkTeamShowSystems');
     var teamGrid = document.getElementById('teamGrid');
+    var actionGroup = document.getElementById('teamClickActionGroup');
     if (!chk) return;
     var showSystems = false;
     try {
@@ -1445,10 +1457,12 @@
     } catch (e) {}
     chk.checked = showSystems;
     if (teamGrid) teamGrid.classList.toggle('team-compact-only', !showSystems);
+    if (actionGroup) actionGroup.hidden = !showSystems;
     chk.onchange = function () {
       var isChecked = !!this.checked;
       try { localStorage.setItem('pouchen.team_show_systems', isChecked ? 'true' : 'false'); } catch (e) {}
       if (teamGrid) teamGrid.classList.toggle('team-compact-only', !isChecked);
+      if (actionGroup) actionGroup.hidden = !isChecked;
     };
   }
 
@@ -1555,7 +1569,7 @@
 
     // Filter members by effective query and plant
     var filteredTeam = realTeam.filter(function (m) {
-      var queryMatch = matchMember(m, effectiveQuery);
+      var queryMatch = matchMember(m, effectiveQuery, allSystems);
       if (!queryMatch) return false;
       if (currentTeamPlant && currentTeamPlant !== 'all') {
         var p = m.plant ? m.plant.split('|')[0].trim() : 'PMA';
@@ -1602,11 +1616,21 @@
 
       var rawName = (member.name || nickname).replace(/\s*\([^)]*\)\s*$/, '').trim();
 
-      // Auto-sync assigned systems from systems.json ONLY
-      // Main systems: where handledBy === member.id
-      // Backup systems: where backupBy includes member.id
-      var assignedSys = allSystems.filter(function (s) { return s.handledBy === member.id; });
+      // Auto-sync assigned systems from systems.json (excluding hideFromMemberCard: true)
+      var hiddenOnCardNames = {};
+      allSystems.forEach(function (s) {
+        if (s && s.hideFromMemberCard) {
+          if (s.id) hiddenOnCardNames[String(s.id).toLowerCase()] = true;
+          var sn = (s.name && s.name.en) || (typeof s.name === 'string' ? s.name : '');
+          if (sn) hiddenOnCardNames[sn.toLowerCase().trim()] = true;
+        }
+      });
+
+      var assignedSys = allSystems.filter(function (s) {
+        return !s.hideFromMemberCard && s.handledBy === member.id;
+      });
       var backupAssignedSys = allSystems.filter(function (s) {
+        if (s.hideFromMemberCard) return false;
         var bk = s.backupBy || [];
         return bk.indexOf(member.id) !== -1;
       });
@@ -1623,11 +1647,9 @@
       if (backupSys.length === 0 && member.backupSystems && member.backupSystems.length > 0) {
         backupSys = (member.backupSystems || []).filter(function (s) {
           var sl = (s || '').toLowerCase().trim();
-          return sl && sl !== 'erer' && sl.indexOf('test') === -1;
+          return sl && sl !== 'erer' && sl.indexOf('test') === -1 && !hiddenOnCardNames[sl];
         });
       }
-
-      // Display all members regardless of assigned systems count
 
       function buildSysChipHtml(sysName) {
         var foundSys = allSystems.find(function (s) {
@@ -1636,12 +1658,13 @@
           var target = sysName.toLowerCase();
           return sId === target || nEn === target || target.indexOf(nEn) !== -1 || (nEn && nEn.indexOf(target) !== -1);
         });
+        if (foundSys && foundSys.hideFromMemberCard) return '';
 
         var displayName = foundSys ? ((foundSys.name && foundSys.name.en) || foundSys.id) : sysName;
         var href = '#/gallery?q=' + encodeURIComponent(displayName);
         var targetAttr = '';
         var relAttr = '';
-        var badgeIcon = '🔍';
+        var arrowSvg = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>';
         var actionTitle = 'View & highlight in Gallery: ' + displayName;
 
         if (currentTeamClickMode === 'open') {
@@ -1649,15 +1672,20 @@
             href = foundSys.url;
             targetAttr = ' target="_blank"';
             relAttr = ' rel="noopener noreferrer"';
-            badgeIcon = '↗';
+            arrowSvg = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>';
             actionTitle = 'Direct Open: ' + displayName + ' (opens in new tab)';
           }
         }
 
-        return '<a href="' + href + '"' + targetAttr + relAttr + ' class="team-sys-pill" title="' + escapeHtml(actionTitle) + '">' +
-          '<span class="sys-pill-icon">' + getSystemIconEmoji(displayName) + '</span>' +
-          '<span class="sys-pill-name">' + escapeHtml(displayName) + '</span>' +
-          '<small class="sys-pill-arrow">' + badgeIcon + '</small>' +
+        var sysTags = (foundSys && Array.isArray(foundSys.tags)) ? foundSys.tags.map(function (tg) { return String(tg || '').toLowerCase(); }) : [];
+        var dotClass = sysTags.indexOf('qas') !== -1 ? 'is-qas' : (sysTags.indexOf('prd') !== -1 ? 'is-prd' : 'is-neutral');
+
+        return '<a href="' + href + '"' + targetAttr + relAttr + ' class="team-sys-pill ' + dotClass + '" title="' + escapeHtml(actionTitle) + '">' +
+          '<span class="sys-pill-main">' +
+            '<span class="team-sys-dot ' + dotClass + '" aria-hidden="true"></span>' +
+            '<span class="sys-pill-name">' + escapeHtml(displayName) + '</span>' +
+          '</span>' +
+          '<span class="sys-pill-arrow">' + arrowSvg + '</span>' +
           '</a>';
       }
 
@@ -1690,15 +1718,23 @@
 
       html += '<article class="ocp-card team-horizontal-card" style="--member-theme:' + color + ';" data-member-id="' + escapeHtml(member.id) + '">';
 
-      // LEFT COLUMN: Plant Value above photo (centered) + Square Photo Frame + Full Name under photo + Direct Contact Links
+      // LEFT COLUMN: Team Pill Badge above photo + Square Photo Frame + Full Name + Compact Identity (when Show Systems OFF) + Contacts
       html += '  <div class="team-card-left" style="background: linear-gradient(180deg, ' + colorTint + ' 0%, var(--surface-alt) 100%);">';
-      var teamNameVal = member.team || member.plant || 'PCB Team';
-      html += '    <div class="member-team-name" title="' + escapeHtml(teamNameVal) + '">' + escapeHtml(teamNameVal) + '</div>';
+      var teamNameVal = member.team || member.plant || 'BUIT - PCB Team';
+      html += '    <span class="member-team-name" title="' + escapeHtml(teamNameVal) + '">' + escapeHtml(teamNameVal) + '</span>';
       html += '    <div class="member-avatar-box square-frame" data-avatar="' + escapeHtml(avatarSrc) + '" data-name="' + escapeHtml(nickname) + '" data-sub="' + escapeHtml(rawName + ' (' + member.id + ')') + '" title="Click to view full photo">';
       html += '      <img src="' + escapeHtml(avatarSrc) + '" alt="' + escapeHtml(nickname) + '" class="member-avatar-img square-img" onerror="this.src=\'assets/icons/it.png\'">';
-      html += '      <div class="avatar-zoom-badge">🔍</div>';
+      html += '      <div class="avatar-zoom-badge" aria-hidden="true"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/></svg></div>';
       html += '    </div>';
       html += '    <div class="member-fullname-left" title="' + escapeHtml(rawName) + '">' + escapeHtml(rawName) + '</div>';
+      html += '    <div class="team-compact-identity">';
+      html += '      <div class="team-compact-id-row">';
+      html += '        <span class="team-compact-nick" style="color:' + color + ';">' + escapeHtml(nickname) + '</span>';
+      html += memberAreaBadge;
+      html += '        <span class="team-id-chip">(' + escapeHtml(member.id) + ')</span>';
+      html += '      </div>';
+      html += '      <div class="member-flags-strip" title="Spoken Languages">' + flagsHtml + '</div>';
+      html += '    </div>';
 
       // Vertical Contact Links: Merged Extension + Mobile Phone (same phone icon, Ext first)
       html += '    <div class="team-left-contact">';
@@ -1758,7 +1794,7 @@
       html += '      <div class="team-sys-section main-systems-sec">';
       html += '        <div class="team-sys-section-header">';
       html += '          <div class="sys-sec-title-wrap">';
-      html += '            <span class="sys-title-icon">👑</span>';
+      html += '            <span class="sys-title-icon" style="color:' + color + ';"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>';
       html += '            <span class="sys-sec-title" style="color:' + color + ';">' + t('team.mainSystems') + '</span>';
       html += '          </div>';
       html += '        </div>';
@@ -1769,7 +1805,7 @@
       html += '      <div class="team-sys-section backup-systems-sec">';
       html += '        <div class="team-sys-section-header">';
       html += '          <div class="sys-sec-title-wrap">';
-      html += '            <span class="sys-title-icon">👥</span>';
+      html += '            <span class="sys-title-icon"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>';
       html += '            <span class="sys-sec-title">' + t('team.backupSystems') + '</span>';
       html += '          </div>';
       html += '        </div>';
@@ -2198,6 +2234,36 @@
           }
         }, 150);
       }
+    } else if (route === 'feedback') {
+      populateFormSelects();
+      var fbHash = window.location.hash || '';
+      var fbQIdx = fbHash.indexOf('?');
+      var fbParams = fbQIdx !== -1 ? new URLSearchParams(fbHash.slice(fbQIdx)) : null;
+      var fbTab = fbParams ? (fbParams.get('tab') || '').toLowerCase() : '';
+      var fbSysParam = fbParams ? (fbParams.get('system') || '').trim() : '';
+
+      if (window.POUCHEN_FEEDBACK) {
+        if (fbTab === 'propose' || fbTab === 'submit') {
+          window.POUCHEN_FEEDBACK.switchTab('submit');
+        } else {
+          window.POUCHEN_FEEDBACK.switchTab('feedback');
+        }
+        if (window.POUCHEN_FEEDBACK.syncRegionNotice) {
+          window.POUCHEN_FEEDBACK.syncRegionNotice();
+        }
+      }
+
+      var fbSystemSelect = document.getElementById('fbSystem');
+      if (fbSystemSelect && fbSysParam) {
+        var opts = Array.prototype.slice.call(fbSystemSelect.options || []);
+        var targetOpt = opts.find(function (opt) {
+          var oid = (opt.getAttribute('data-sys-id') || '').toLowerCase();
+          var oval = (opt.value || '').toLowerCase();
+          var qLow = fbSysParam.toLowerCase();
+          return oid === qLow || oval === qLow;
+        });
+        if (targetOpt) fbSystemSelect.value = targetOpt.value;
+      }
     } else if (route === 'bookmarks') {
       if (window.POUCHEN_BOOKMARKS && window.POUCHEN_BOOKMARKS.render) {
         window.POUCHEN_BOOKMARKS.render();
@@ -2227,7 +2293,7 @@
       var sysHtml = '<option value="">' + t('feedback.system.none') + '</option>';
       (window.POUCHEN_SYSTEMS || []).forEach(function (s) {
         var name = (s.name && s.name.en) || s.id;
-        sysHtml += '<option value="' + escapeHtml(name) + '">' + escapeHtml(name) + '</option>';
+        sysHtml += '<option value="' + escapeHtml(name) + '" data-sys-id="' + escapeHtml(s.id || '') + '">' + escapeHtml(name) + '</option>';
       });
       fbSystem.innerHTML = sysHtml;
     }
@@ -2262,14 +2328,14 @@
     var statusEl = document.getElementById('reqStatus');
     var submitBtn = document.getElementById('reqSubmitBtn');
 
-    if (!btn || !modal) return;
+    if (!btn) return;
 
-    function openModal() {
-      modal.hidden = false;
-      document.body.style.overflow = 'hidden';
-      var nameInput = document.getElementById('reqSystemName');
-      if (nameInput) setTimeout(function () { nameInput.focus(); }, 50);
-    }
+    // Deep-link Gallery "+ Request URL" directly to #/feedback?tab=propose
+    btn.addEventListener('click', function () {
+      window.location.hash = '#/feedback?tab=propose';
+    });
+
+    if (!modal) return;
 
     function closeModal() {
       modal.hidden = true;
@@ -2278,7 +2344,6 @@
       if (statusEl) { statusEl.hidden = true; statusEl.className = 'req-status'; }
     }
 
-    btn.addEventListener('click', openModal);
     if (closeBtn) closeBtn.addEventListener('click', closeModal);
     if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
     modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
@@ -2693,6 +2758,11 @@
         teamSearchQuery = '';
       }
         renderTeamView();
+      } else if (route === 'feedback') {
+        populateFormSelects();
+        if (window.POUCHEN_FEEDBACK && window.POUCHEN_FEEDBACK.syncRegionNotice) {
+          window.POUCHEN_FEEDBACK.syncRegionNotice();
+        }
       } else if (route === 'bookmarks') {
         if (window.POUCHEN_BOOKMARKS && window.POUCHEN_BOOKMARKS.render) {
           window.POUCHEN_BOOKMARKS.render();

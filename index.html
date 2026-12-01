@@ -8,7 +8,7 @@
   <title>Internal System Gallery · Pouchen Myanmar Adidas</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="css/styles.css?v=20261201f">
+  <link rel="stylesheet" href="css/styles.css?v=20261201g">
   <script>
     /* Theme + language applied before first paint to avoid FOUC */
     (function () {
@@ -300,187 +300,221 @@
 
     <!-- ============ FEEDBACK VIEW ============ -->
     <section class="view" id="view-feedback" data-view="feedback" hidden>
-      <div class="view-head">
-        <h1 data-i18n="feedback.title">Feedback &amp; submissions</h1>
-        <p class="view-sub" data-i18n="feedback.subtitle">Report a problem, suggest an improvement, or propose a system we should add to the gallery.</p>
-      </div>
-
-      <div class="feedback-layout">
-        <div class="tab-bar" role="tablist" aria-label="Submission type">
-          <button type="button" class="tab-btn" id="tabFeedback" role="tab" aria-selected="true"
-                  aria-controls="panelFeedback" data-i18n="feedback.tab.feedback">Send feedback</button>
-          <button type="button" class="tab-btn" id="tabSubmit" role="tab" aria-selected="false"
-                  aria-controls="panelSubmit" data-i18n="feedback.tab.submit">Propose a system</button>
+      <div class="feedback-centered-shell">
+        <div class="view-head">
+          <h1 data-i18n="feedback.title">Feedback &amp; submissions</h1>
+          <p class="view-sub" data-i18n="feedback.subtitle">Report a problem, suggest an improvement, or propose a system we should add to the gallery.</p>
         </div>
 
-        <!-- Panel: feedback -->
-        <div class="panel" id="panelFeedback" role="tabpanel" aria-labelledby="tabFeedback">
-          <form id="feedbackForm" class="form" novalidate>
-            <div class="form-row">
-              <label class="field">
+        <div class="feedback-layout">
+          <div class="tab-bar feedback-segmented-bar" role="tablist" aria-label="Submission type">
+            <button type="button" class="tab-btn active" id="tabFeedback" role="tab" aria-selected="true"
+                    aria-controls="panelFeedback">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              <span data-i18n="feedback.tab.feedback">Send feedback</span>
+            </button>
+            <button type="button" class="tab-btn" id="tabSubmit" role="tab" aria-selected="false"
+                    aria-controls="panelSubmit">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>
+              <span data-i18n="feedback.tab.submit">Propose a system</span>
+            </button>
+          </div>
+
+          <!-- Panel: feedback -->
+          <div class="panel feedback-card-panel" id="panelFeedback" role="tabpanel" aria-labelledby="tabFeedback">
+            <form id="feedbackForm" class="form" novalidate>
+              <div class="field">
                 <span class="field-label"><span data-i18n="feedback.type">Type</span> <abbr title="required">*</abbr></span>
-                <select name="type" id="fbType" required aria-required="true">
-                  <option value="bug" data-i18n="feedback.type.bug">🐞 Bug report</option>
-                  <option value="idea" data-i18n="feedback.type.idea">💡 Idea / improvement</option>
-                  <option value="general" data-i18n="feedback.type.general">💬 General feedback</option>
-                </select>
-              </label>
+                <input type="hidden" name="type" id="fbType" value="bug">
+                <div class="fb-type-pills" id="fbTypePills" role="radiogroup" aria-label="Feedback Type">
+                  <button type="button" class="fb-type-pill active" data-type="bug" aria-pressed="true">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                    <span data-i18n="feedback.type.bug">Bug report</span>
+                  </button>
+                  <button type="button" class="fb-type-pill" data-type="idea" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>
+                    <span data-i18n="feedback.type.idea">Improvement</span>
+                  </button>
+                  <button type="button" class="fb-type-pill" data-type="broken" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18.84 12.25 1.72-1.71h-.02a5.004 5.004 0 0 0-.12-7.07 5.006 5.006 0 0 0-6.95 0l-1.72 1.71"/><path d="m5.17 11.75-1.71 1.71a5.004 5.004 0 0 0 .12 7.07 5.006 5.006 0 0 0 6.95 0l1.71-1.71"/><line x1="8" y1="2" x2="8" y2="5"/><line x1="2" y1="8" x2="5" y2="8"/><line x1="16" y1="19" x2="16" y2="22"/><line x1="19" y1="16" x2="22" y2="16"/></svg>
+                    <span data-i18n="feedback.type.broken">Broken link / Access</span>
+                  </button>
+                  <button type="button" class="fb-type-pill" data-type="other" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+                    <span data-i18n="feedback.type.other">Other</span>
+                  </button>
+                </div>
+              </div>
+
               <label class="field">
                 <span class="field-label" data-i18n="feedback.system">Related system (optional)</span>
                 <select name="system" id="fbSystem">
                   <option value="" data-i18n="feedback.system.none">— None / general —</option>
                 </select>
               </label>
-            </div>
 
-            <label class="field">
-              <span class="field-label"><span data-i18n="feedback.message">Message</span> <abbr title="required">*</abbr></span>
-              <textarea name="message" id="fbMessage" rows="5" required aria-required="true" minlength="10"
-                        data-i18n-attr="placeholder:feedback.message.placeholder"
-                        placeholder="Describe the issue or suggestion…"
-                        aria-describedby="fbMessageErr"></textarea>
-              <span class="field-err" id="fbMessageErr" role="alert"></span>
-            </label>
+              <label class="field">
+                <span class="field-label"><span data-i18n="feedback.message">Message</span> <abbr title="required">*</abbr></span>
+                <textarea name="message" id="fbMessage" rows="5" required aria-required="true" minlength="10" maxlength="1000"
+                          data-i18n-attr="placeholder:feedback.message.placeholder"
+                          placeholder="Describe the issue or suggestion…"
+                          aria-describedby="fbMessageErr fbMessageCounter"></textarea>
+                <div class="field-meta-row">
+                  <span class="field-err" id="fbMessageErr" role="alert"></span>
+                  <span class="char-counter" id="fbMessageCounter">0 / 1000</span>
+                </div>
+              </label>
 
-            <label class="field">
-              <span class="field-label" data-i18n="feedback.contact">Your contact (optional)</span>
-              <input type="text" name="contact" id="fbContact" autocomplete="email"
-                     data-i18n-attr="placeholder:feedback.contact.placeholder"
-                     placeholder="Email or extension, e.g. aung@pouchen.com.mm · Ext. 8-117-2093">
-            </label>
+              <label class="field">
+                <span class="field-label" data-i18n="feedback.contact">Your contact (optional)</span>
+                <input type="text" name="contact" id="fbContact" autocomplete="email"
+                       data-i18n-attr="placeholder:feedback.contact.placeholder"
+                       placeholder="Email or extension, e.g. aung@pouchen.com.mm · Ext. 8-117-2093">
+              </label>
 
-            <!-- Honeypot: hidden from humans, filled by bots -->
-            <div class="hp" aria-hidden="true">
-              <label>Company website<input type="text" name="company_url" tabindex="-1" autocomplete="off"></label>
-            </div>
+              <!-- Honeypot: hidden from humans, filled by bots -->
+              <div class="hp" aria-hidden="true">
+                <label>Company website<input type="text" name="company_url" tabindex="-1" autocomplete="off"></label>
+              </div>
 
-            <div class="form-footer">
-              <button type="submit" class="btn btn-primary" id="fbSubmit">
-                <span class="btn-text" data-i18n="feedback.submit">Submit feedback</span>
-              </button>
-              <p class="form-note" data-i18n="feedback.disclaimer">
-                Submissions are sent to the MM-IT PCB team channel. Do not include passwords or customer data.
-              </p>
-            </div>
-          </form>
+              <div class="form-footer">
+                <button type="submit" class="btn btn-primary" id="fbSubmit">
+                  <span class="btn-text" data-i18n="feedback.submit">Submit feedback</span>
+                </button>
+                <p class="form-note" id="fbChannelNote" data-i18n="feedback.disclaimer">
+                  Submissions are sent to the MM IT team channel. Do not include passwords or customer data.
+                </p>
+              </div>
+            </form>
+          </div>
+
+          <!-- Panel: propose system -->
+          <div class="panel feedback-card-panel" id="panelSubmit" role="tabpanel" aria-labelledby="tabSubmit" hidden>
+            <form id="submitForm" class="form" novalidate>
+              <div class="form-row">
+                <label class="field">
+                  <span class="field-label"><span data-i18n="submit.name">System name</span> <abbr title="required">*</abbr></span>
+                  <input type="text" name="name" id="subName" required aria-required="true" maxlength="80"
+                         data-i18n-attr="placeholder:submit.name.placeholder" placeholder="e.g. SPC Dashboard"
+                         aria-describedby="subNameErr">
+                  <span class="field-err" id="subNameErr" role="alert"></span>
+                </label>
+                <label class="field">
+                  <span class="field-label"><span data-i18n="submit.url">System URL</span> <abbr title="required">*</abbr></span>
+                  <input type="url" name="url" id="subUrl" required aria-required="true" inputmode="url"
+                         data-i18n-attr="placeholder:submit.url.placeholder" placeholder="https://…"
+                         aria-describedby="subUrlErr">
+                  <span class="field-err" id="subUrlErr" role="alert"></span>
+                </label>
+              </div>
+
+              <div class="form-row">
+                <label class="field">
+                  <span class="field-label"><span data-i18n="submit.category">Category</span> <abbr title="required">*</abbr></span>
+                  <select name="category" id="subCategory" required aria-required="true"></select>
+                </label>
+                <label class="field">
+                  <span class="field-label" data-i18n="submit.tags">Tags</span>
+                  <select name="tags" id="subTags" multiple size="4" aria-describedby="subTagsHint"></select>
+                  <span class="field-hint" id="subTagsHint" data-i18n="submit.tagsHint">Hold Ctrl/Cmd to select several</span>
+                </label>
+              </div>
+
+              <label class="field">
+                <span class="field-label" data-i18n="submit.description">Description (optional)</span>
+                <textarea name="description" id="subDesc" rows="3" maxlength="500"
+                          data-i18n-attr="placeholder:submit.description.placeholder"
+                          placeholder="What does this system do, and who uses it?"></textarea>
+              </label>
+
+              <label class="field">
+                <span class="field-label" data-i18n="submit.contact">Your contact (optional)</span>
+                <input type="text" name="contact" id="subContact" autocomplete="email"
+                       data-i18n-attr="placeholder:submit.contact.placeholder"
+                       placeholder="Email or extension">
+              </label>
+
+              <div class="hp" aria-hidden="true">
+                <label>Company website<input type="text" name="company_url" tabindex="-1" autocomplete="off"></label>
+              </div>
+
+              <div class="form-footer">
+                <button type="submit" class="btn btn-primary" id="subSubmitBtn">
+                  <span class="btn-text" data-i18n="submit.submit">Send proposal</span>
+                </button>
+                <p class="form-note" id="subChannelNote" data-i18n="feedback.disclaimer">
+                  Submissions are sent to the MM IT team channel. Do not include passwords or customer data.
+                </p>
+              </div>
+            </form>
+          </div>
+
+          <!-- Status / success confirmation card -->
+          <div class="status-box feedback-card-panel" id="statusBox" role="status" aria-live="polite" hidden></div>
         </div>
-
-        <!-- Panel: propose system -->
-        <div class="panel" id="panelSubmit" role="tabpanel" aria-labelledby="tabSubmit" hidden>
-          <form id="submitForm" class="form" novalidate>
-            <div class="form-row">
-              <label class="field">
-                <span class="field-label"><span data-i18n="submit.name">System name</span> <abbr title="required">*</abbr></span>
-                <input type="text" name="name" id="subName" required aria-required="true" maxlength="80"
-                       data-i18n-attr="placeholder:submit.name.placeholder" placeholder="e.g. SPC Dashboard"
-                       aria-describedby="subNameErr">
-                <span class="field-err" id="subNameErr" role="alert"></span>
-              </label>
-              <label class="field">
-                <span class="field-label"><span data-i18n="submit.url">System URL</span> <abbr title="required">*</abbr></span>
-                <input type="url" name="url" id="subUrl" required aria-required="true" inputmode="url"
-                       data-i18n-attr="placeholder:submit.url.placeholder" placeholder="https://…"
-                       aria-describedby="subUrlErr">
-                <span class="field-err" id="subUrlErr" role="alert"></span>
-              </label>
-            </div>
-
-            <div class="form-row">
-              <label class="field">
-                <span class="field-label"><span data-i18n="submit.category">Category</span> <abbr title="required">*</abbr></span>
-                <select name="category" id="subCategory" required aria-required="true"></select>
-              </label>
-              <label class="field">
-                <span class="field-label" data-i18n="submit.tags">Tags</span>
-                <select name="tags" id="subTags" multiple size="4" aria-describedby="subTagsHint"></select>
-                <span class="field-hint" id="subTagsHint" data-i18n="submit.tagsHint">Hold Ctrl/Cmd to select several</span>
-              </label>
-            </div>
-
-            <label class="field">
-              <span class="field-label" data-i18n="submit.description">Description (optional)</span>
-              <textarea name="description" id="subDesc" rows="3" maxlength="500"
-                        data-i18n-attr="placeholder:submit.description.placeholder"
-                        placeholder="What does this system do, and who uses it?"></textarea>
-            </label>
-
-            <label class="field">
-              <span class="field-label" data-i18n="submit.contact">Your contact</span>
-              <input type="text" name="contact" id="subContact" autocomplete="email"
-                     data-i18n-attr="placeholder:submit.contact.placeholder"
-                     placeholder="Email or extension">
-            </label>
-
-            <div class="hp" aria-hidden="true">
-              <label>Company website<input type="text" name="company_url" tabindex="-1" autocomplete="off"></label>
-            </div>
-
-            <div class="form-footer">
-              <button type="submit" class="btn btn-primary" id="subSubmitBtn">
-                <span class="btn-text" data-i18n="submit.submit">Send proposal</span>
-              </button>
-              <p class="form-note" data-i18n="submit.disclaimer">
-                The team reviews every proposal before it appears in the gallery.
-              </p>
-            </div>
-          </form>
-        </div>
-
-        <!-- Status / success region -->
-        <div class="status-box" id="statusBox" role="status" aria-live="polite" hidden></div>
       </div>
     </section>
 
     <!-- ============ IT TEAM VIEW ============ -->
     <section class="view" id="view-team" data-view="team" hidden>
-      <!-- Prominent Meet Our Team Banner with Integrated Sub-Header Action Panel -->
+      <!-- Team Filter Toolbar -->
       <div class="team-panel-bar">
         <div class="team-banner-sub-bar">
-          <div class="team-count-indicator">
-            <span class="count-dot"></span>
-            <span id="teamMemberCount" class="team-member-count" role="status" aria-live="polite">All members</span>
-          </div>
+          <div class="team-toolbar-row1">
+            <div class="team-count-indicator">
+              <span class="count-dot"></span>
+              <span id="teamMemberCount" class="team-member-count" role="status" aria-live="polite">All members</span>
+            </div>
 
-          <div class="team-plant-filter-wrap">
-            <span class="team-plant-filter-label">Plant:</span>
-            <div class="team-plant-filters" id="teamPlantFilters" role="group" aria-label="Filter by Factory Plant">
-              <!-- Dynamically populated buttons for each plant -->
+            <div class="team-plant-filter-wrap">
+              <span class="team-plant-filter-label" data-i18n="team.filterLabel">TEAM:</span>
+              <div class="team-plant-filters" id="teamPlantFilters" role="group" aria-label="Filter by Team">
+                <!-- Dynamically populated pill buttons -->
+              </div>
             </div>
           </div>
 
-          <!-- Team Member Search Box -->
-          <div class="filter-search-wrap team-search-wrap" id="teamSearchWrap">
-            <svg class="filter-search-icon" viewBox="0 0 24 24" width="15" height="15" fill="none"
-                 stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                 aria-hidden="true">
-              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
-            </svg>
-            <input type="search" id="teamSearchInput" class="filter-search-input" autocomplete="off"
-                   data-i18n-attr="placeholder:team.search.placeholder" placeholder="Search team members…"
-                   aria-label="Search team members">
-            <button type="button" id="teamSearchClear" class="filter-search-clear" hidden aria-label="Clear search">
-              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor"
-                   stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
-                <path d="M18 6 6 18M6 6l12 12"/>
+          <div class="team-toolbar-row2">
+            <!-- Widened Team Member Search Box -->
+            <div class="filter-search-wrap team-search-wrap" id="teamSearchWrap">
+              <svg class="filter-search-icon" viewBox="0 0 24 24" width="14" height="14" fill="none"
+                   stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                   aria-hidden="true">
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
               </svg>
-            </button>
-          </div>
-
-          <div class="team-action-container">
-            <label class="team-show-systems-chk" for="chkTeamShowSystems" title="Show or hide responsible Main &amp; Backup systems">
-              <input type="checkbox" id="chkTeamShowSystems">
-              <span data-i18n="team.showSystems">Show Systems</span>
-            </label>
-            <span class="team-toggle-label" data-i18n="team.clickMode.label">System Click Action:</span>
-            <div class="team-click-toggle" id="teamClickToggle" role="group" aria-label="System click behavior">
-              <button type="button" class="team-mode-btn active" data-mode="open" id="btnModeOpen" title="Directly launch the system URL in a new tab (Default)">
-                <span data-i18n="team.clickMode.direct">Direct Open (↗)</span>
-              </button>
-              <button type="button" class="team-mode-btn" data-mode="gallery" id="btnModeGallery" title="Filter and inspect the system details in the Gallery">
-                <span data-i18n="team.clickMode.gallery">View in Gallery</span>
+              <input type="search" id="teamSearchInput" class="filter-search-input" autocomplete="off"
+                     data-i18n-attr="placeholder:team.search.placeholder" placeholder="Search name, ID, or system…"
+                     aria-label="Search team members">
+              <button type="button" id="teamSearchClear" class="filter-search-clear" hidden aria-label="Clear search">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor"
+                     stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+                  <path d="M18 6 6 18M6 6l12 12"/>
+                </svg>
               </button>
             </div>
+
+            <div class="team-action-container">
+              <label class="toolbar-switch-pill team-show-switch" for="chkTeamShowSystems" title="Show or hide responsible Main &amp; Backup systems">
+                <input type="checkbox" id="chkTeamShowSystems">
+                <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+                <span class="switch-label" data-i18n="team.showSystems">Show Systems</span>
+              </label>
+
+              <div class="team-click-action-group" id="teamClickActionGroup" hidden>
+                <span class="team-toggle-label" data-i18n="team.clickMode.label">System Click Action:</span>
+                <div class="team-click-toggle" id="teamClickToggle" role="group" aria-label="System click behavior">
+                  <button type="button" class="team-mode-btn active" data-mode="open" id="btnModeOpen" title="Directly launch the system URL in a new tab (Default)">
+                    <span data-i18n="team.clickMode.direct">Direct Open ↗</span>
+                  </button>
+                  <button type="button" class="team-mode-btn" data-mode="gallery" id="btnModeGallery" title="Filter and inspect the system details in the Gallery">
+                    <span data-i18n="team.clickMode.gallery">View in Gallery</span>
+                  </button>
                 </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
 
       <!-- Responsive Two-Column Enterprise Grid -->
       <div class="ocp-team-grid" id="teamGrid">

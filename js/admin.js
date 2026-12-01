@@ -990,7 +990,8 @@
         '  <td style="text-align:center;">' + iconDisplay + '</td>' +
         '  <td><span class="admin-mono-badge">' + escapeHtml(sys.id) + '</span>' +
         (sys.crossRegion ? '<br><span class="badge badge-cross-region" style="font-size:0.65rem;margin-top:2px;display:inline-flex;align-items:center;gap:4px;">' + adminSvg('globe', 11) + ' <span>Cross-Region</span></span>' : '') +
-        (sys.hideFromAll ? '<br><span style="color:#f97316;font-size:0.7rem;font-weight:600;">[Hidden in ALL]</span>' : '') + '</td>' +
+        (sys.hideFromAll ? '<br><span style="color:#f97316;font-size:0.7rem;font-weight:600;">[Hidden in ALL]</span>' : '') +
+        (sys.hideFromMemberCard ? '<br><span style="color:#64748b;font-size:0.7rem;font-weight:600;">[Hidden on Member]</span>' : '') + '</td>' +
         '  <td><strong>' + escapeHtml(nameEn) + '</strong><br><span class="admin-text-sub">' + escapeHtml(sys.url) + '</span></td>' +
         '  <td><span class="card-category">' + escapeHtml(sys.category) + '</span></td>' +
         '  <td><span class="badge badge-' + (sys.status || 'active') + '">' + escapeHtml(sys.status || 'active') + '</span></td>' +
@@ -1217,6 +1218,10 @@
       '          <input type="checkbox" id="sysHideFromAll" ' + (sys && sys.hideFromAll ? 'checked' : '') + '>' +
       '          <span>Hide from ALL Categories (Only display when filtered by its tagged TAGs)</span>' +
       '        </label>' +
+      '        <label class="admin-chk-label" style="display:inline-flex;align-items:center;gap:8px;font-weight:700;cursor:pointer;">' +
+      '          <input type="checkbox" id="sysHideFromMemberCard" ' + (sys && sys.hideFromMemberCard ? 'checked' : '') + '>' +
+      '          <span>Hide from Member Card (Do not show this system on member cards in IT Team page)</span>' +
+      '        </label>' +
       '      </div>' +
       '    </fieldset>' +
 
@@ -1380,6 +1385,7 @@
         backupBy: backupBy,
         crossRegion: crossRegion,
         hideFromAll: !!(document.getElementById('sysHideFromAll') && document.getElementById('sysHideFromAll').checked),
+        hideFromMemberCard: !!(document.getElementById('sysHideFromMemberCard') && document.getElementById('sysHideFromMemberCard').checked),
         addedAt: (sys && sys.addedAt) ? sys.addedAt : new Date().toISOString().split('T')[0]
       };
 
