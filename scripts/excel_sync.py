@@ -204,23 +204,17 @@ def export_area(area_code, output_path=None):
     # 4. Members Sheet
     ws_mem = wb.create_sheet(title="Members")
     mem_headers = [
-        'Serial', 'Member ID', 'Full Name', 'Nickname', 'Role (EN)', 'Role (MY)', 'Role (ZH-TW)', 'Role (VI)',
+        'Serial', 'Member ID', 'Full Name', 'Nickname',
         'Plant / Team', 'Extension', 'Mobile', 'Email', 'Teams', 'Website', 'Avatar', 'Color',
         'Languages', 'Main Systems', 'Backup Systems'
     ]
     style_sheet(ws_mem, mem_headers)
     for row_idx, m in enumerate(members_data, 2):
-        r = m.get('role') or {}
-        r_en = r if isinstance(r, str) else r.get('en', '')
-        r_my = '' if isinstance(r, str) else r.get('my', '')
-        r_zh = '' if isinstance(r, str) else r.get('zh-TW', '')
-        r_vi = '' if isinstance(r, str) else r.get('vi', '')
         row_vals = [
             m.get('serial', row_idx - 1),
             m.get('id', ''),
             m.get('name', ''),
             m.get('nickname', ''),
-            r_en, r_my, r_zh, r_vi,
             m.get('plant', ''),
             m.get('extension', ''),
             m.get('mobile', ''),
@@ -425,10 +419,6 @@ def import_area(area_code, input_path=None):
         if not mem_id:
             continue
         serial = parse_serial(r.get('serial') or r.get('seq') or r.get('sort') or r.get('order') or r.get('no'), idx)
-        r_en = r.get('role (en)') or r.get('role') or 'IT Support'
-        r_my = r.get('role (my)') or r_en
-        r_zh = r.get('role (zh-tw)') or r.get('role (zh)') or r_en
-        r_vi = r.get('role (vi)') or r_en
         langs = [l.strip().upper() for l in (r.get('languages') or 'EN').split(',') if l.strip()]
         mains = [m.strip() for m in (r.get('main systems') or '').split(',') if m.strip()]
         backs = [b.strip() for b in (r.get('backup systems') or '').split(',') if b.strip()]
@@ -438,7 +428,6 @@ def import_area(area_code, input_path=None):
             'id': mem_id,
             'name': r.get('full name') or r.get('name') or mem_id,
             'nickname': r.get('nickname') or '',
-            'role': {'en': r_en, 'my': r_my, 'zh-TW': r_zh, 'vi': r_vi},
             'plant': r.get('plant / team') or r.get('plant') or 'IT Team',
             'extension': r.get('extension') or '',
             'mobile': r.get('mobile') or '',

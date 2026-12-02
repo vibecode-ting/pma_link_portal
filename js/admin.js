@@ -2079,7 +2079,6 @@
         color: color,
         avatar: avatar || 'assets/icons/avatar.svg',
         languages: langs,
-        role: member && member.role ? member.role : { en: 'Systems & Support Specialist', my: 'စနစ်နှင့် ပံ့ပိုးကူညီမှု အထူးပြု', 'zh-TW': '系統與技術支援專員' },
         mainSystems: mainLines,
         backupSystems: backupLines
       };

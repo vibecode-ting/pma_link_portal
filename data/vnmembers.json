@@ -8,12 +8,6 @@
       "id": "nguyenminh",
       "name": "Nguyen Van Minh",
       "nickname": "Minh",
-      "role": {
-        "en": "VN Regional Systems & Operations Lead",
-        "my": "VN ဒေသတွင်း စနစ်များနှင့် စီမံခန့်ခွဲမှု ဦးဆောင်",
-        "zh-TW": "越南區系統與維運主管",
-        "vi": "Trưởng nhóm Vận hành & Hệ thống VN"
-      },
       "plant": "Pouchen VN - IT",
       "extension": "Ext: 3012",
       "mobile": "+84 28 3750 0123",
@@ -36,12 +30,6 @@
       "id": "trananh",
       "name": "Tran Tuan Anh",
       "nickname": "Anh",
-      "role": {
-        "en": "VN Production MES & Database Engineer",
-        "my": "VN ထုတ်လုပ်မှု MES နှင့် ဒေတာဘေ့စ် အင်ဂျင်နီယာ",
-        "zh-TW": "越南生產 MES 與資料庫工程師",
-        "vi": "Kỹ sư MES & Cơ sở dữ liệu Sản xuất"
-      },
       "plant": "Pouchen VN - IT",
       "extension": "Ext: 3055",
       "mobile": "+84 28 3750 0155",
@@ -62,12 +50,6 @@
       "id": "lehong",
       "name": "Le Thi Hong",
       "nickname": "Hong",
-      "role": {
-        "en": "VN Infrastructure & End-User Support Specialist",
-        "my": "VN ကွန်ရက် အခြေခံအဆောက်အအုံနှင့် အသုံးပြုသူ ပံ့ပိုးရေး အထူးပြု",
-        "zh-TW": "越南基礎設施與使用者支援工程師",
-        "vi": "Chuyên viên Hạ tầng & Hỗ trợ Người dùng"
-      },
       "plant": "Pouchen VN - IT",
       "extension": "Ext: 3080",
       "mobile": "+84 28 3750 0180",

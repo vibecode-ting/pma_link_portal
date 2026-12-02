@@ -8,12 +8,6 @@
       "id": "tinghah",
       "name": "Htet Aung Hlaing",
       "nickname": "Ting",
-      "role": {
-        "en": "Lead Systems & MES Specialist",
-        "my": "ဦးဆောင် စနစ်များနှင့် MES အထူးပြု",
-        "zh-TW": "資深系統與 MES 專案工程師",
-        "vi": "Lead Systems & MES Specialist"
-      },
       "plant": "BUIT - PCB Team",
       "extension": "Ext: 2093",
       "mobile": "+959 786579514",
@@ -39,12 +33,6 @@
       "id": "harrylihhz",
       "name": "Hein Htet Zaw",
       "nickname": "Henry",
-      "role": {
-        "en": "Sole MES & Integration Engineer",
-        "my": "Sole MES နှင့် စနစ်ချိတ်ဆက်မှု အင်ဂျင်နီယာ",
-        "zh-TW": "底部 MES 與系統整合工程師",
-        "vi": "Sole MES & Integration Engineer"
-      },
       "plant": "BUIT - PCB Team",
       "extension": "Ext: 2056",
       "mobile": "+959 762112723",
@@ -69,12 +57,6 @@
       "id": "sawdayechan",
       "name": "Saw D Aye Chan",
       "nickname": "DD",
-      "role": {
-        "en": "WMS & Quality Systems Specialist",
-        "my": "ဂိုဒေါင်နှင့် အရည်အသွေးထိန်းစနစ် အထူးပြု",
-        "zh-TW": "倉儲物流與品管系統工程師",
-        "vi": "WMS & Quality Systems Specialist"
-      },
       "plant": "BUIT - PCB Team",
       "extension": "Ext: 2007",
       "mobile": "+959 789685963",
@@ -98,12 +80,6 @@
       "id": "lamyatoo",
       "name": "La Myat Oo",
       "nickname": "La Myat",
-      "role": {
-        "en": "Systems & Support Specialist",
-        "my": "စနစ်နှင့် ပံ့ပိုးကူညီမှု အထူးပြု",
-        "zh-TW": "系統與技術支援專員",
-        "vi": "Systems & Support Specialist"
-      },
       "plant": "OAIT - Planning Team",
       "extension": "Ext: 2006",
       "mobile": "+959 751442167",
@@ -124,12 +100,6 @@
       "id": "nyeinlwinoo",
       "name": "Nyein Lwin Oo",
       "nickname": "Nyein",
-      "role": {
-        "en": "Systems & Support Specialist",
-        "my": "စနစ်နှင့် ပံ့ပိုးကူညီမှု အထူးပြု",
-        "zh-TW": "系統與技術支援專員",
-        "vi": "Systems & Support Specialist"
-      },
       "plant": "ACIT - Infra Team",
       "extension": "Ext: 7755",
       "mobile": "+959 123456789",

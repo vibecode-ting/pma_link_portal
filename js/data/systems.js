@@ -1289,6 +1289,9 @@
         if (m && m.id) map[m.id] = m;
       });
       allRegionMembersCache = Object.values(map);
+      try {
+        window.dispatchEvent(new CustomEvent('pouchen:crossregionloaded', { detail: allRegionMembersCache }));
+      } catch (e) {}
       return allRegionMembersCache;
     });
   }

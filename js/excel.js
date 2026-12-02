@@ -449,10 +449,6 @@
       'Member ID',
       'Full Name',
       'Nickname',
-      'Role (EN)',
-      'Role (MY)',
-      'Role (ZH-TW)',
-      'Role (VI)',
       'Plant / Team',
       'Extension',
       'Mobile',
@@ -466,21 +462,11 @@
       'Backup Systems'
     ];
     var memRows = sortBySerial(catalogData.team || [], false).map(function (m, idx) {
-      var r = m.role || {};
-      var roleEn = typeof r === 'string' ? r : (r.en || '');
-      var roleMy = typeof r === 'string' ? '' : (r.my || '');
-      var roleZh = typeof r === 'string' ? '' : (r['zh-TW'] || '');
-      var roleVi = typeof r === 'string' ? '' : (r.vi || '');
-
       return [
         String(parseExcelSerial(m.serial, idx + 1)),
         m.id || '',
         m.name || '',
         m.nickname || '',
-        roleEn,
-        roleMy,
-        roleZh,
-        roleVi,
         m.plant || '',
         m.extension || '',
         m.mobile || '',
@@ -791,10 +777,6 @@
           var id = (o['member id'] || o['id'] || '').trim();
           var serial = parseExcelSerial(o['serial'] || o['seq'] || o['sort'] || o['order'] || o['no'], idx + 1);
           var name = o['full name'] || o['name'] || id;
-          var roleEn = o['role (en)'] || o['role'] || 'IT Support';
-          var roleMy = o['role (my)'] || roleEn;
-          var roleZh = o['role (zh-tw)'] || o['role (zh)'] || roleEn;
-          var roleVi = o['role (vi)'] || roleEn;
           var mainStr = o['main systems'] || o['mainsystems'] || '';
           var backStr = o['backup systems'] || o['backupsystems'] || '';
           var langStr = o['languages'] || o['lang'] || 'EN';
@@ -804,7 +786,6 @@
             id: id,
             name: name,
             nickname: o['nickname'] || '',
-            role: { en: roleEn, my: roleMy, 'zh-TW': roleZh, vi: roleVi },
             plant: o['plant / team'] || o['plant'] || 'IT Team',
             extension: o['extension'] || o['ext'] || '',
             mobile: o['mobile'] || o['phone'] || '',

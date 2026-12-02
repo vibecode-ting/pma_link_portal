@@ -468,13 +468,31 @@
   function resolveMember(mId, localTeam) {
     if (!mId) return null;
     localTeam = localTeam || window.POUCHEN_TEAM || [];
+    var curArea = (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.getCurrentArea)
+      ? window.POUCHEN_DATA_MANAGER.getCurrentArea()
+      : 'MM';
     var found = localTeam.find(function (m) { return m.id === mId; });
-    if (found) return found;
+    if (found) {
+      return found.area ? found : Object.assign({}, found, { area: curArea });
+    }
     if (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.getAllRegionMembers) {
       var all = window.POUCHEN_DATA_MANAGER.getAllRegionMembers();
       return all.find(function (m) { return m.id === mId; }) || null;
     }
     return null;
+  }
+
+  function buildMemberTeamRoute(member, sys) {
+    if (!member || !member.id) return '#/team';
+    var curArea = (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.getCurrentArea)
+      ? String(window.POUCHEN_DATA_MANAGER.getCurrentArea() || 'MM').toUpperCase()
+      : 'MM';
+    var memberArea = String(member.area || curArea).toUpperCase();
+    var useAreaPrefix = !!(sys && sys.crossRegion) || (memberArea !== curArea);
+    if (useAreaPrefix) {
+      return '#/team?member=' + encodeURIComponent(memberArea.toLowerCase()) + '/' + encodeURIComponent(member.id);
+    }
+    return '#/team?member=' + encodeURIComponent(member.id);
   }
 
   function getFilteredSystems() {
@@ -531,7 +549,7 @@
     });
   }
 
-  function buildCardItDetailsHtml(name, allTags, handler, backupItems, isBackFace) {
+  function buildCardItDetailsHtml(name, allTags, handler, backupItems, isBackFace, sys) {
     var html = '';
     html += '    <div class="hover-head' + (isBackFace ? ' card-back-head' : '') + '">';
     html += '      <span class="hover-sys-name">' + escapeHtml(name) + '</span>';
@@ -564,9 +582,10 @@
 
       html += '      <div class="hover-main-block">';
       if (isBackFace && handler.id) {
+        var teamHref = buildMemberTeamRoute(handler, sys);
         html += '        <div class="hover-main-title-row">';
         html += '          <span class="hover-main-title">Main Support IT</span>';
-        html += '          <a href="#/team?member=' + encodeURIComponent(handler.id) + '" class="back-team-link" title="View ' + escapeHtml(hName) + ' in IT Team">Team ↗</a>';
+        html += '          <a href="' + escapeHtml(teamHref) + '" class="back-team-link" title="View ' + escapeHtml(hName) + ' in IT Team">Team ↗</a>';
         html += '        </div>';
       } else {
         html += '        <div class="hover-main-title">Main Support IT</div>';
@@ -823,14 +842,14 @@
 
         // 4. HOVER OVERLAY (Active only when #chkHideItHover is unchecked)
         gridHtml += '      <div class="card-hover-overlay" aria-hidden="true">';
-        gridHtml += buildCardItDetailsHtml(name, allTags, handler, backupItems, false);
+        gridHtml += buildCardItDetailsHtml(name, allTags, handler, backupItems, false, sys);
         gridHtml += '      </div>';
 
         gridHtml += '    </div>'; // End card-front-face
 
         // 5. BACK FACE (Shown when System IT area button is clicked to flip)
         gridHtml += '    <div class="card-face card-back-face" aria-hidden="true">';
-        gridHtml += buildCardItDetailsHtml(name, allTags, handler, backupItems, true);
+        gridHtml += buildCardItDetailsHtml(name, allTags, handler, backupItems, true, sys);
         gridHtml += '    </div>';
 
         gridHtml += '  </div>'; // End system-card-inner
@@ -977,7 +996,8 @@
           var handlerExt = handler.extension ? handler.extension.replace('Ext. ', '').replace('Ext: ', '') : '';
           var itLabel = t('card.systemIt', { name: handlerName });
           if (itLabel === 'card.systemIt') itLabel = 'System IT : ' + handlerName;
-          tableHtml += '<a href="#/team?member=' + encodeURIComponent(handler.id) + '" class="table-handler-pill lead" title="System IT: ' + escapeHtml(handler.name) + '" onclick="event.stopPropagation(); window.location.hash=\'#/team?member=' + encodeURIComponent(handler.id) + '\';">' + escapeHtml(itLabel) + (handlerExt ? ' (' + escapeHtml(handlerExt) + ')' : '') + '</a>';
+          var tableTeamHref = buildMemberTeamRoute(handler, sys);
+          tableHtml += '<a href="' + escapeHtml(tableTeamHref) + '" class="table-handler-pill lead" title="System IT: ' + escapeHtml(handler.name) + '" onclick="event.stopPropagation(); window.location.hash=\'' + escapeHtml(tableTeamHref) + '\';">' + escapeHtml(itLabel) + (handlerExt ? ' (' + escapeHtml(handlerExt) + ')' : '') + '</a>';
         } else {
           tableHtml += '<span style="opacity:0.4; font-size:0.78rem;">—</span>';
         }
@@ -1323,19 +1343,13 @@
     if (ext.indexOf(q) !== -1) return true;
     if (queryDigits.length >= 3 && extDigits.indexOf(queryDigits) !== -1) return true;
 
-    // 6. Role (localized & English)
-    var roleEn = (member.role && member.role.en) ? member.role.en.toLowerCase() : '';
-    var roleMy = (member.role && member.role.my) ? member.role.my.toLowerCase() : '';
-    var roleZh = (member.role && member.role['zh-TW']) ? member.role['zh-TW'].toLowerCase() : '';
-    if (roleEn.indexOf(q) !== -1 || roleMy.indexOf(q) !== -1 || roleZh.indexOf(q) !== -1) return true;
-
-    // 7. Factory / Plant & Website
+    // 6. Factory / Plant & Website
     var plant = (member.plant || '').toLowerCase();
     if (plant.indexOf(q) !== -1) return true;
     var website = (member.website || '').toLowerCase();
     if (website.indexOf(q) !== -1) return true;
 
-    // 8. Systems (Main & Backup — both member metadata and visible systems catalog assignments)
+    // 7. Systems (Main & Backup — both member metadata and visible systems catalog assignments)
     var allSys = (member.mainSystems || []).concat(member.backupSystems || []);
     if (Array.isArray(allSystems)) {
       allSystems.forEach(function (s) {
@@ -2880,6 +2894,11 @@
       renderTagTabs();
       updateGallery();
       populateFormSelects();
+      if (getActiveRoute() === 'team') renderTeamView();
+    });
+
+    window.addEventListener('pouchen:crossregionloaded', function () {
+      if (getActiveRoute() === 'gallery') updateGallery();
       if (getActiveRoute() === 'team') renderTeamView();
     });
   }
