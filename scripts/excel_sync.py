@@ -72,6 +72,33 @@ def auto_fit_columns(ws, max_width=45):
             max_len = max(max_len, len(val_str))
         ws.column_dimensions[col_letter].width = min(max(max_len + 4, 14), max_width)
 
+def parse_serial(val, fallback):
+    if val is None or str(val).strip() == '':
+        return fallback
+    try:
+        num = float(str(val).strip())
+        return int(num) if num.is_integer() else num
+    except (ValueError, TypeError):
+        return fallback
+
+def sort_by_serial(items, keep_all_first=False):
+    indexed = []
+    for idx, item in enumerate(items or []):
+        copy = dict(item)
+        if keep_all_first and copy.get('id') == 'all':
+            copy['serial'] = 0
+        else:
+            copy['serial'] = parse_serial(copy.get('serial'), idx + (0 if keep_all_first else 1))
+        indexed.append((idx, copy))
+
+    def sort_key(pair):
+        idx, obj = pair
+        is_all = 0 if (keep_all_first and obj.get('id') == 'all') else 1
+        return (is_all, float(obj.get('serial', 999999)), idx)
+
+    indexed.sort(key=sort_key)
+    return [pair[1] for pair in indexed]
+
 def export_area(area_code, output_path=None):
     area_code = area_code.upper()
     info = AREAS.get(area_code)
@@ -85,10 +112,10 @@ def export_area(area_code, output_path=None):
     tag_path = os.path.join(DATA_DIR, f"{prefix}tags.json")
     mem_path = os.path.join(DATA_DIR, f"{prefix}members.json")
 
-    systems_data = load_json(sys_path, {'systems': []}).get('systems', [])
-    categories_data = load_json(cat_path, {'categories': []}).get('categories', [])
-    tags_data = load_json(tag_path, {'tags': []}).get('tags', [])
-    members_data = load_json(mem_path, {'members': []}).get('members', [])
+    systems_data = sort_by_serial(load_json(sys_path, {'systems': []}).get('systems', []), False)
+    categories_data = sort_by_serial(load_json(cat_path, {'categories': []}).get('categories', []), True)
+    tags_data = sort_by_serial(load_json(tag_path, {'tags': []}).get('tags', []), False)
+    members_data = sort_by_serial(load_json(mem_path, {'members': []}).get('members', []), False)
 
     wb = openpyxl.Workbook()
 
@@ -96,7 +123,7 @@ def export_area(area_code, output_path=None):
     ws_sys = wb.active
     ws_sys.title = "Systems"
     sys_headers = [
-        'System ID', 'System Name (EN)', 'System Name (MY)', 'System Name (ZH-TW)', 'System Name (VI)',
+        'Serial', 'System ID', 'System Name (EN)', 'System Name (MY)', 'System Name (ZH-TW)', 'System Name (VI)',
         'Category', 'URL', 'Icon', 'Status', 'Tags', 'Handled By', 'Backup By',
         'Hide From ALL', 'Hide From Member Card', 'Cross Region Support', 'Added Date'
     ]
@@ -111,6 +138,7 @@ def export_area(area_code, output_path=None):
         backup_str = ', '.join(sys_obj.get('backupBy') or [])
 
         row_vals = [
+            sys_obj.get('serial', row_idx - 1),
             sys_obj.get('id', ''), n_en, n_my, n_zh, n_vi,
             sys_obj.get('category', 'production'),
             sys_obj.get('url', ''),
@@ -132,11 +160,13 @@ def export_area(area_code, output_path=None):
 
     # 2. Categories Sheet
     ws_cat = wb.create_sheet(title="Categories")
-    cat_headers = ['Category ID', 'Translation Key', 'Label (EN)', 'Label (MY)', 'Label (ZH-TW)', 'Label (VI)']
+    cat_headers = ['Serial', 'Category ID', 'Translation Key', 'Label (EN)', 'Label (MY)', 'Label (ZH-TW)', 'Label (VI)']
     style_sheet(ws_cat, cat_headers)
     for row_idx, cat in enumerate(categories_data, 2):
         lbl = cat.get('label') or {}
+        cat_serial = 0 if cat.get('id') == 'all' else cat.get('serial', row_idx - 2)
         row_vals = [
+            cat_serial,
             cat.get('id', ''),
             cat.get('key', f"category.{cat.get('id', '')}"),
             lbl.get('en', cat.get('id', '')),
@@ -152,11 +182,12 @@ def export_area(area_code, output_path=None):
 
     # 3. Tags Sheet
     ws_tag = wb.create_sheet(title="Tags")
-    tag_headers = ['Tag ID', 'Translation Key', 'Label (EN)', 'Label (MY)', 'Label (ZH-TW)', 'Label (VI)']
+    tag_headers = ['Serial', 'Tag ID', 'Translation Key', 'Label (EN)', 'Label (MY)', 'Label (ZH-TW)', 'Label (VI)']
     style_sheet(ws_tag, tag_headers)
     for row_idx, tag in enumerate(tags_data, 2):
         lbl = tag.get('label') or {}
         row_vals = [
+            tag.get('serial', row_idx - 1),
             tag.get('id', ''),
             tag.get('key', f"tag.{tag.get('id', '')}"),
             lbl.get('en', tag.get('id', '')),
@@ -173,7 +204,7 @@ def export_area(area_code, output_path=None):
     # 4. Members Sheet
     ws_mem = wb.create_sheet(title="Members")
     mem_headers = [
-        'Member ID', 'Full Name', 'Nickname', 'Role (EN)', 'Role (MY)', 'Role (ZH-TW)', 'Role (VI)',
+        'Serial', 'Member ID', 'Full Name', 'Nickname', 'Role (EN)', 'Role (MY)', 'Role (ZH-TW)', 'Role (VI)',
         'Plant / Team', 'Extension', 'Mobile', 'Email', 'Teams', 'Avatar', 'Color',
         'Languages', 'Main Systems', 'Backup Systems'
     ]
@@ -185,6 +216,7 @@ def export_area(area_code, output_path=None):
         r_zh = '' if isinstance(r, str) else r.get('zh-TW', '')
         r_vi = '' if isinstance(r, str) else r.get('vi', '')
         row_vals = [
+            m.get('serial', row_idx - 1),
             m.get('id', ''),
             m.get('name', ''),
             m.get('nickname', ''),
@@ -259,10 +291,11 @@ def import_area(area_code, input_path=None):
     # 1. Systems
     sys_records = get_sheet_rows('systems')
     systems = []
-    for r in sys_records:
+    for idx, r in enumerate(sys_records, 1):
         sys_id = r.get('system id') or r.get('id')
         if not sys_id:
             continue
+        serial = parse_serial(r.get('serial') or r.get('seq') or r.get('sort') or r.get('order') or r.get('no'), idx)
         n_en = r.get('system name (en)') or r.get('name (en)') or r.get('name') or sys_id
         n_my = r.get('system name (my)') or r.get('name (my)') or n_en
         n_zh = r.get('system name (zh-tw)') or r.get('name (zh-tw)') or r.get('name (zh)') or n_en
@@ -274,6 +307,7 @@ def import_area(area_code, input_path=None):
         cross_val = (r.get('cross region support') or r.get('cross region') or r.get('crossregion') or '').lower()
 
         systems.append({
+            'serial': serial,
             'id': sys_id,
             'name': {'en': n_en, 'my': n_my, 'zh-TW': n_zh, 'vi': n_vi},
             'url': r.get('url') or r.get('link') or 'https://',
@@ -288,50 +322,58 @@ def import_area(area_code, input_path=None):
             'crossRegion': cross_val in ['yes', 'true', '1'],
             'addedAt': r.get('added date') or r.get('addedat') or datetime.date.today().isoformat()
         })
+    systems = sort_by_serial(systems, False)
 
     # 2. Categories
     cat_records = get_sheet_rows('categories')
     categories = []
-    for r in cat_records:
+    for idx, r in enumerate(cat_records, 1):
         cat_id = (r.get('category id') or r.get('id') or '').lower()
         if not cat_id:
             continue
+        serial = 0 if cat_id == 'all' else parse_serial(r.get('serial') or r.get('seq') or r.get('sort') or r.get('order') or r.get('no'), idx)
         lbl_en = r.get('label (en)') or r.get('name (en)') or r.get('label') or cat_id
         lbl_my = r.get('label (my)') or r.get('name (my)') or lbl_en
         lbl_zh = r.get('label (zh-tw)') or r.get('name (zh-tw)') or r.get('label (zh)') or lbl_en
         lbl_vi = r.get('label (vi)') or r.get('name (vi)') or lbl_en
         categories.append({
+            'serial': serial,
             'id': cat_id,
             'key': r.get('translation key') or r.get('key') or f"category.{cat_id}",
             'label': {'en': lbl_en, 'my': lbl_my, 'zh-TW': lbl_zh, 'vi': lbl_vi}
         })
     if not any(c['id'] == 'all' for c in categories):
-        categories.insert(0, {'id': 'all', 'key': 'category.all', 'label': {'en': 'All', 'my': 'အားလုံး', 'zh-TW': '全部', 'vi': 'Tất cả'}})
+        categories.insert(0, {'serial': 0, 'id': 'all', 'key': 'category.all', 'label': {'en': 'All', 'my': 'အားလုံး', 'zh-TW': '全部', 'vi': 'Tất cả'}})
+    categories = sort_by_serial(categories, True)
 
     # 3. Tags
     tag_records = get_sheet_rows('tags')
     tags = []
-    for r in tag_records:
+    for idx, r in enumerate(tag_records, 1):
         tag_id = (r.get('tag id') or r.get('id') or '').lower()
         if not tag_id:
             continue
+        serial = parse_serial(r.get('serial') or r.get('seq') or r.get('sort') or r.get('order') or r.get('no'), idx)
         lbl_en = r.get('label (en)') or r.get('name (en)') or r.get('label') or tag_id.upper()
         lbl_my = r.get('label (my)') or r.get('name (my)') or lbl_en
         lbl_zh = r.get('label (zh-tw)') or r.get('name (zh-tw)') or r.get('label (zh)') or lbl_en
         lbl_vi = r.get('label (vi)') or r.get('name (vi)') or lbl_en
         tags.append({
+            'serial': serial,
             'id': tag_id,
             'key': r.get('translation key') or r.get('key') or f"tag.{tag_id}",
             'label': {'en': lbl_en, 'my': lbl_my, 'zh-TW': lbl_zh, 'vi': lbl_vi}
         })
+    tags = sort_by_serial(tags, False)
 
     # 4. Members
     mem_records = get_sheet_rows('members')
     members = []
-    for r in mem_records:
+    for idx, r in enumerate(mem_records, 1):
         mem_id = r.get('member id') or r.get('id')
         if not mem_id:
             continue
+        serial = parse_serial(r.get('serial') or r.get('seq') or r.get('sort') or r.get('order') or r.get('no'), idx)
         r_en = r.get('role (en)') or r.get('role') or 'IT Support'
         r_my = r.get('role (my)') or r_en
         r_zh = r.get('role (zh-tw)') or r.get('role (zh)') or r_en
@@ -341,6 +383,7 @@ def import_area(area_code, input_path=None):
         backs = [b.strip() for b in (r.get('backup systems') or '').split(',') if b.strip()]
 
         members.append({
+            'serial': serial,
             'id': mem_id,
             'name': r.get('full name') or r.get('name') or mem_id,
             'nickname': r.get('nickname') or '',
@@ -356,6 +399,7 @@ def import_area(area_code, input_path=None):
             'mainSystems': mains,
             'backupSystems': backs
         })
+    members = sort_by_serial(members, False)
 
     now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
     meta_path = os.path.join(DATA_DIR, 'meta.json')

@@ -114,28 +114,61 @@
     return '<span class="system-icon-svg">' + svg + '</span>';
   }
 
+  function formatMetaTimestamp(isoStr) {
+    if (!isoStr) return '';
+    try {
+      var d = new Date(isoStr);
+      if (isNaN(d.getTime())) return String(isoStr);
+      var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+      return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
+        ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    } catch (e) {
+      return String(isoStr);
+    }
+  }
+
+  function sortListBySerial(list, keepAllFirst) {
+    return (list || []).map(function (item, idx) {
+      return { item: item, idx: idx };
+    }).sort(function (a, b) {
+      if (keepAllFirst) {
+        if (a.item.id === 'all' && b.item.id !== 'all') return -1;
+        if (b.item.id === 'all' && a.item.id !== 'all') return 1;
+      }
+      var sa = (a.item && a.item.serial !== undefined && a.item.serial !== null && a.item.serial !== '')
+        ? Number(a.item.serial) : (a.idx + (keepAllFirst ? 0 : 1));
+      var sb = (b.item && b.item.serial !== undefined && b.item.serial !== null && b.item.serial !== '')
+        ? Number(b.item.serial) : (b.idx + (keepAllFirst ? 0 : 1));
+      if (!isFinite(sa)) sa = a.idx + 1;
+      if (!isFinite(sb)) sb = b.idx + 1;
+      return (sa - sb) || (a.idx - b.idx);
+    }).map(function (entry) { return entry.item; });
+  }
+
   /* Update Header Version & Last Modified Tooltip from meta.json */
   function syncHeaderMeta() {
     var hv = document.getElementById('headerVersion');
+    var hvb = document.getElementById('headerVersionBtn');
+    var hvt = document.getElementById('headerVersionTooltip');
     var av = document.getElementById('aboutVersionBadge');
-    if (!hv && !av) return;
+    var avVal = document.getElementById('aboutVersionValue');
+    if (!hv && !av && !avVal) return;
     var meta = window.POUCHEN_META || {};
     var ver = meta.version || '1.1.0';
-    var tip = 'Admin Portal (Ctrl+Alt+L)' + (meta.updatedAt ? ' · Updated: ' + meta.updatedAt : '');
-    if (hv) {
-      hv.textContent = 'v' + ver;
-      hv.title = tip;
-    }
-    if (av) {
-      av.title = tip;
-    }
+    var formattedTs = formatMetaTimestamp(meta.updatedAt);
+    var oneLineTip = 'Released Version: v' + ver + (formattedTs ? ' · Last Updated: ' + formattedTs : '');
+    if (hv) hv.textContent = 'Ver : ' + ver;
+    if (hvt) hvt.textContent = oneLineTip;
+    if (hvb) hvb.setAttribute('aria-label', oneLineTip + ' (Admin Portal Ctrl+Alt+L)');
+    if (avVal) avVal.textContent = 'v' + ver;
+    if (av) av.title = oneLineTip + ' · Click for Admin Portal (Ctrl+Alt+L)';
   }
 
   /* Render Category Dropdown (Live from categories.json, EN label + counts) */
   function renderCategoryDropdown() {
     if (!categorySelectEl) categorySelectEl = document.getElementById('categorySelect');
     if (!categorySelectEl) return;
-    var categories = window.POUCHEN_CATEGORIES || [];
+    var categories = sortListBySerial(window.POUCHEN_CATEGORIES || [], true);
     var allSystems = window.POUCHEN_SYSTEMS || [];
     var totalCount = allSystems.filter(function (s) { return !s.hideFromAll; }).length;
     var html = '';
@@ -339,7 +372,7 @@
   function renderTagTabs() {
     if (!tagChipsEl) tagChipsEl = document.getElementById('tagChips');
     if (!tagChipsEl) return;
-    var tags = window.POUCHEN_TAGS || [];
+    var tags = sortListBySerial(window.POUCHEN_TAGS || [], false);
     var isAllActive = activeTags.size === 0;
     var checkSvg = '<svg class="tag-check-icon" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
     var html = '';
@@ -583,7 +616,12 @@
     var teamList = window.POUCHEN_TEAM || [];
     var lang = getLocale();
 
-    var filtered = getFilteredSystems();
+    var filtered = sortListBySerial(getFilteredSystems(), false);
+
+    try {
+      var storedOrder = localStorage.getItem('pouchen.card_order');
+      cardOrder = storedOrder ? JSON.parse(storedOrder) : [];
+    } catch (e) {}
 
     // Apply custom card order (intersect saved order with filtered)
     if (cardOrder.length > 0) {
@@ -1546,12 +1584,13 @@
     }
 
     // Filter out specific dummy/test placeholders only (do not filter out admin created members)
-    var realTeam = team.filter(function (m) {
+    var realTeam = sortListBySerial(team.filter(function (m) {
       var name = (m.name || '').trim();
       var id = (m.id || '').trim();
       if (name === 'TEST NEW EMPLOYEE' || id === 'erer') return false;
       return true;
-    });
+    }), false);
+    allSystems = sortListBySerial(allSystems, false);
 
     // Collect available unique plant values from realTeam
     var plantSet = [];
@@ -2291,7 +2330,7 @@
 
     if (fbSystem) {
       var sysHtml = '<option value="">' + t('feedback.system.none') + '</option>';
-      (window.POUCHEN_SYSTEMS || []).forEach(function (s) {
+      sortListBySerial(window.POUCHEN_SYSTEMS || [], false).forEach(function (s) {
         var name = (s.name && s.name.en) || s.id;
         sysHtml += '<option value="' + escapeHtml(name) + '" data-sys-id="' + escapeHtml(s.id || '') + '">' + escapeHtml(name) + '</option>';
       });
@@ -2300,7 +2339,7 @@
 
     if (subCategory) {
       var catHtml = '<option value="">— Select Category —</option>';
-      (window.POUCHEN_CATEGORIES || []).forEach(function (c) {
+      sortListBySerial(window.POUCHEN_CATEGORIES || [], true).forEach(function (c) {
         if (c.id === 'all') return;
         var label = (c.label && c.label.en) || c.id.toUpperCase();
         catHtml += '<option value="' + c.id + '">' + escapeHtml(label) + '</option>';
@@ -2310,7 +2349,7 @@
 
     if (subTags) {
       var tagHtml = '';
-      (window.POUCHEN_TAGS || []).forEach(function (tg) {
+      sortListBySerial(window.POUCHEN_TAGS || [], false).forEach(function (tg) {
         var label = (tg.label && tg.label.en) || tg.id.toUpperCase();
         tagHtml += '<option value="' + tg.id + '">' + escapeHtml(label) + '</option>';
       });
@@ -3191,9 +3230,9 @@
 
     var ARCH_NODES = {
       client: {
-        badge: 'SPA Presentation Shell',
+        badge: 'Frontend-Only SPA (No Auth / No DB)',
         title: 'Pure HTML5 + CSS3 Design Tokens + Modular Vanilla JS',
-        desc: 'Zero frameworks, zero npm build step, zero external CDN calls. Renders the 5-column responsive card grid, 3D flip IT cards, multi-tag toolbar, and lucide-style inline SVGs directly in browser memory.'
+        desc: '100% client-side SPA with zero backend server, no database, no server-side auth, zero npm build step, and zero external CDN calls. Renders the 5-col grid, 3D flip IT cards, serial sorting, and inline SVGs directly in browser memory.'
       },
       router: {
         badge: 'Region & IP Auto-Router',
@@ -3203,7 +3242,7 @@
       data: {
         badge: 'Multi-Area JSON Repository',
         title: 'Isolated Area Catalogs + Shared Icon Manifest (data/*.json)',
-        desc: 'Loads {mm,tw,vn}systems.json, categories.json, tags.json, and members.json alongside common meta.json and data/icons.json (assets/icons/*) with parallel cross-region lookup cache.'
+        desc: 'Loads serial-sorted {mm,tw,vn}systems.json, categories.json, tags.json, and members.json alongside common meta.json and data/icons.json (assets/icons/*) with parallel cross-region lookup cache.'
       },
       devops: {
         badge: 'GitLab CI/CD Automation',
@@ -3211,9 +3250,9 @@
         desc: 'Commits pushed to main trigger GitLab Runner to publish static assets, JSON catalogs, locales, and runtime config.js directly onto internal GitLab Pages with zero backend servers.'
       },
       admin: {
-        badge: 'Admin Portal & Sync Engine',
-        title: 'Ctrl+Alt+L Workspace + Pure JS XLSX + GitLab API v4 Push',
-        desc: 'Includes full CRUD catalogs, the ICONS asset manager (upload/delete/repo sync), 4-sheet pure-JS .xlsx builder (excel.js), Python CLI sync (excel_sync.py), and direct multi-file GitLab commits.'
+        badge: 'Admin Hub & Sync Engine',
+        title: 'Ctrl+Alt+L Workspace + Pure JS XLSX + Git Diff / Discard',
+        desc: 'Includes serial-sorted CRUD catalogs, ICONS usage manager (across systems & members JSONs), Git Diff inspector, Discard Changes (reload server JSON), 4-sheet .xlsx sync, and GitLab API v4 multi-file commits.'
       }
     };
 

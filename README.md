@@ -1,23 +1,38 @@
-# Pouchen Myanmar Adidas — Internal System Gallery
+# Pouchen Link Portal — Internal System Gallery
 
-Enterprise-grade, backend-free internal system directory and navigation hub for Pouchen Myanmar Adidas factories and the MM-IT PCB Team.
+Enterprise-grade, **frontend-only static Single-Page Application (SPA)** with **no backend server, no database, and no server-side authentication**, built for Pouchen Myanmar (`MM`), Taiwan (`TW`), and Vietnam (`VN`) factories (`MM-IT PCB Team`).
 
 Developed by [ting.hah@pouchen.com.mm](mailto:ting.hah@pouchen.com.mm) (Ext. 8-117-2093) · Group Email: [mpc.erp@pouchen.com.mm](mailto:mpc.erp@pouchen.com.mm)  
 **LIVE URL:** https://pcggit-page.pouchen.com/pmait/link_portal/
 
 ---
 
-## Features
+## Architecture & Tech Stack (Synced with In-App `#/about`)
 
-- **5-Column Grid & List Views:** Compact 5-card grid at 100% zoom, sortable Table/List view, pin/star to top, and drag-and-drop reordering (`localStorage` persisted).
-- **Instant Search & Filtering:** Filter by Category dropdown, multi-select Tag tabs (`PRD`, `QAS`, `B150`, `B160`, etc.), and instant search across names, URLs, tags, and IT handlers. Supports `hideFromAll` systems (visible only when filtered by their tags).
-- **IT Team Directory (`#/team`):** Filter by factory plant, toggle Main & Backup Systems vs. compact ID/Contact cards, and launch systems directly or view in Gallery.
-- **Browser Bookmarks Exporter & SOP (`#/bookmarks`, `#/bookmarks-guide`):** One-click Netscape HTML bookmark export (`PMA` root folder + category subfolders) with a 3-step visual import guide.
-- **Built-in Admin Portal (`#/admin` or `Ctrl+Alt+L`):** Manage Systems, Team Members, Categories, Tags, Webhook/Meta, and push updates directly to GitLab.
-- **Tri-Lingual Localization:** Instant switching between English (`en`), မြန်မာ (`my`), and 繁體中文 (`zh-TW`) with stable non-flickering English fonts for categories, tags, and plant filters.
-- **Dark / Light Theme:** Accessible contrast (WCAG 2.1 AA) in both themes, FOUC-safe, persisted across visits.
-- **Backend-Free Submissions:** Feedback and new system proposals delivered to Microsoft Teams and/or Telegram webhooks with automatic `mailto:` fallback.
-- **Zero External Dependencies:** Pure HTML5, CSS3, and vanilla JS — works offline and on internal factory intranets with zero external CDN requests.
+- **Frontend-Only Static SPA (No Auth, No Database):** Pure client-side web application with zero backend servers, zero databases, and zero server-side login/accounts. Static JSON catalogs (`data/*.json`) serve all data, while browser preferences, pins, custom card order, and Admin drafts persist locally in `localStorage`.
+- **Zero-Dependency Core Stack:** Pure **HTML5**, **CSS3 custom properties** (Light & Dark themes), and modular **ES2019+ Vanilla JavaScript** — zero frameworks, zero npm/bundler build steps, and zero external CDN requests.
+- **OpenXML & Sync Tooling:** Pure JS 4-sheet `.xlsx` parser/exporter (`js/excel.js`) + Python CLI two-way sync (`scripts/excel_sync.py` with `openpyxl`).
+- **Hosting & CI/CD:** Internal **GitLab Pages** static deployment via `.gitlab-ci.yml` + optional direct GitLab API v4 commits from the Admin Hub.
+
+---
+
+## Key Features (Synced with In-App `#/about`)
+
+- **WebRTC IPv4 Regional Auto-Routing & Workspaces:** Detects client LAN subnets on startup (`172.23.x.x` → `MM`, `172.17.x.x` → `TW`, `172.22.x.x` → `VN`), remembers detected area permission, and provides an instant header workspace switcher.
+- **5-Column Grid, List View & Serial Sorting:** 3-row gallery toolbar with Category dropdown, single/multi-tag filtering (`hideFromAll` support), PRD/QAS/Normal border legends, pin-to-top, drag-and-drop card reordering, Admin `serial` sequence sorting across Systems/Categories/Tags/Members, and 3D flip IT support cards (`Hide IT Hover` toggle).
+- **Cross-Region IT Team Directory (`#/team`):** Supports `mm/`, `tw/`, `vn/` prefix lookup, team/plant filters, `Show Systems` toggle (`hideFromMemberCard` aware), `Direct Open` / `View in Gallery` click modes, and cross-region IT assignment (`crossRegion`).
+- **Excel (`.xlsx`) Two-Way Sync, Bookmarks & Icons Manager:** Export/import 4-sheet `.xlsx` workbooks (`Systems`, `Categories`, `Tags`, `Members`, each with a `Serial` sorting column), export Netscape HTML browser bookmarks with a 3-step SOP (`#/bookmarks`, `#/bookmarks-guide`), and inspect icon usage across both `systems.json` and `members.json`.
+- **4-Language i18n & Webhook Delivery:** Instant switching across English (`en`), Burmese (`my`), Traditional Chinese (`zh-TW`), and Vietnamese (`vi`) with font-locked labels, Light/Dark themes, plus Microsoft Teams & Telegram Bot webhook delivery (`mailto:` fallback).
+- **Client-Side Admin Hub (`#/admin` or `Ctrl+Alt+L`):** Full-screen local management UI for Systems, Team Members, Categories, Tags, Icons, and `data/meta.json` Version, with **Pending Git Diff Inspector**, **Discard / Discard Changes** (reload clean server JSONs), and direct GitLab API v4 push.
+
+---
+
+## Preview Locally (One-Click via `test.cmd`)
+
+Because browser `fetch()` requires HTTP (`file://` will not load JSON/locales), simply run **`test.cmd`** in the project root — **no need to start a server manually**:
+
+- Double-click **`test.cmd`** (or run `.\test.cmd` from terminal).
+- `test.cmd` automatically starts a local static HTTP server (Python or Node) and opens **`http://localhost`** in your default browser (automatically falling back to `8080`, `8081`, etc. only if port `80` is already in use).
 
 ---
 
@@ -30,40 +45,27 @@ git clone https://pcggit.pouchen.com/pmait/link_portal.git
 cd link_portal
 ```
 
-### 2. Customize Your Factory Data (`data/*.json`)
+### 2. Customize Your Factory Data (`data/*.json` or `.xlsx`)
 
-Edit the JSON files inside `data/` to match your factory's systems, categories, tags, and IT team:
+Edit the multi-area JSON files inside `data/` (or edit `data/{mm,tw,vn}_catalog_template.xlsx` and sync via Admin Hub / `python scripts/excel_sync.py import ALL`):
 
 | File | Purpose |
 |------|---------|
-| `data/systems.json` | System catalog (`id`, `name`, `url`, `category`, `tags`, `status`, `icon`, `handledBy`, `backupBy`, `hideFromAll`) |
-| `data/categories.json` | Category dropdown options (`id`, `key`, `label`) |
-| `data/tags.json` | Tag filter tabs (`id`, `key`, `label`) |
-| `data/members.json` | IT Team directory (`id`, `name`, `nickname`, `plant`, `team`, `extension`, `mobile`, `email`, `teams`, `avatar`, `languages`) |
-| `data/meta.json` | App `version`, `updatedAt`, `contactEmail`, and default `webhookUrl` |
+| `data/{mm,tw,vn}systems.json` | System catalog (`serial`, `id`, `name`, `url`, `category`, `tags`, `status`, `icon`, `handledBy`, `backupBy`, `crossRegion`, `hideFromAll`, `hideFromMemberCard`) |
+| `data/{mm,tw,vn}categories.json` | Category dropdown options (`serial`, `id`, `key`, `label`) |
+| `data/{mm,tw,vn}tags.json` | Tag filter tabs (`serial`, `id`, `key`, `label`) |
+| `data/{mm,tw,vn}members.json` | IT Team directory (`serial`, `id`, `name`, `nickname`, `plant`, `extension`, `mobile`, `email`, `teams`, `avatar`, `languages`, `mainSystems`, `backupSystems`) |
+| `data/meta.json` | App `version` (shown as `Ver : {version}` in header) and `updatedAt` timestamp |
+| `data/icons.json` | Icon asset manifest synced with `assets/icons/` |
 
-> **Tip:** Place custom system icons and team avatars in `assets/icons/`, and optionally replace `assets/LOGO.png` with your factory logo.
+> **Tip:** Place custom system icons and team avatars in `assets/icons/` (or upload via Admin `ICONS` tab), and optionally replace `assets/LOGO.png` with your factory logo.
 
-### 3. Preview Locally
+### 3. Configure Webhooks (Optional)
 
-Because `fetch()` requires HTTP (`file://` will fail), start a local static server:
+- **Local dev:** Copy `config.example.js` → `config.js` (git-ignored) and set `teamsWebhookUrl` / `telegram` / `contactEmail`.
+- **GitLab Pages:** Add masked CI/CD variables (`SYSTEM_GALLERY_WEBHOOK_URL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`) in **Settings → CI/CD → Variables**. `.gitlab-ci.yml` generates `public/config.js` automatically at build time.
 
-```bash
-# Python 3
-python3 -m http.server 8080
-
-# Or Node.js
-npx serve .
-```
-
-Open `http://localhost:8080` in your browser.
-
-### 4. Configure Webhooks (Optional)
-
-- **Local dev:** Copy `config.example.js` → `config.js` (git-ignored) and set `teamsWebhookUrl` / `contactEmail`.
-- **GitLab Pages:** Add a masked CI/CD variable `SYSTEM_GALLERY_WEBHOOK_URL` in **Settings → CI/CD → Variables**. `.gitlab-ci.yml` injects it into `public/config.js` automatically at build time.
-
-### 5. Deploy to GitLab Pages
+### 4. Deploy to GitLab Pages
 
 1. Create a repository on your internal GitLab and update the `origin` remote.
 2. Push to the default branch (`main`):
@@ -76,5 +78,5 @@ Open `http://localhost:8080` in your browser.
 
 ## Repository Documentation
 
-- [DESIGN.md](DESIGN.md) — Full architectural specifications, UI/UX standards, localization, and deployment details.
-- [CLAUDE.md](CLAUDE.md) / [GEMINI.md](GEMINI.md) — Concise coding-agent rules and session-start guidelines.
+- [DESIGN.md](DESIGN.md) — Architectural specifications, UI/UX standards, localization, and deployment details.
+- [CLAUDE.md](CLAUDE.md) / [GEMINI.md](GEMINI.md) — Coding-agent rules and session-start guidelines.

@@ -169,6 +169,12 @@
         return '<svg ' + attr + '><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>';
       case 'alert-triangle':
         return '<svg ' + attr + '><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg>';
+      case 'grip':
+        return '<svg ' + attr + '><circle cx="9" cy="5" r="1" fill="currentColor"/><circle cx="9" cy="12" r="1" fill="currentColor"/><circle cx="9" cy="19" r="1" fill="currentColor"/><circle cx="15" cy="5" r="1" fill="currentColor"/><circle cx="15" cy="12" r="1" fill="currentColor"/><circle cx="15" cy="19" r="1" fill="currentColor"/></svg>';
+      case 'rotate-ccw':
+        return '<svg ' + attr + '><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>';
+      case 'list-ordered':
+        return '<svg ' + attr + '><line x1="10" x2="21" y1="6" y2="6"/><line x1="10" x2="21" y1="12" y2="12"/><line x1="10" x2="21" y1="18" y2="18"/><path d="M4 6h1v4"/><path d="M4 10h2"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></svg>';
       default:
         return '';
     }
@@ -255,15 +261,37 @@
 
   var exportSubMode = 'json';
 
+  function confirmAndDiscardChanges(onDone) {
+    var dm = window.POUCHEN_DATA_MANAGER;
+    if (!dm || !dm.reloadFromServer) return;
+    if (!confirm(t('admin.export.confirmReload', 'Discard local browser edits and reload live data/*.json files from the server?'))) {
+      return;
+    }
+    dm.reloadFromServer().then(function () {
+      refreshAdminDiffBadge();
+      if (typeof onDone === 'function') onDone();
+      renderStandalone();
+      if (window.showToast) {
+        window.showToast(t('admin.diff.discardedToast', 'Local changes discarded — reloaded server JSON.'));
+      }
+    });
+  }
+
   function refreshAdminDiffBadge() {
     var dm = window.POUCHEN_DATA_MANAGER;
     var diffBtn = document.getElementById('btnAdminGitDiff');
+    var discardBtn = document.getElementById('btnAdminDiscardChanges');
     var countBadge = document.getElementById('adminDiffCountBadge');
-    if (dm && dm.getGitDiffSummary && diffBtn) {
+    if (dm && dm.getGitDiffSummary) {
       var summary = dm.getGitDiffSummary();
-      diffBtn.hidden = !summary.hasChanges;
+      if (diffBtn) {
+        diffBtn.hidden = !summary.hasChanges;
+        diffBtn.title = t('admin.diff.inspectTitle', 'Inspect unpushed Git diff changes') + ' (' + summary.totalFiles + ')';
+      }
+      if (discardBtn) {
+        discardBtn.hidden = !summary.hasChanges;
+      }
       if (countBadge) countBadge.textContent = String(summary.totalFiles);
-      diffBtn.title = t('admin.diff.inspectTitle', 'Inspect unpushed Git diff changes') + ' (' + summary.totalFiles + ')';
     }
     var badgeSys = document.getElementById('badgeCountSystems');
     var badgeTeam = document.getElementById('badgeCountTeam');
@@ -360,6 +388,7 @@
         '  </div>' +
         '  <div class="admin-diff-modal-foot">' +
         '    <button type="button" class="btn btn-secondary btn-sm" id="btnCloseDiffFooter">' + escapeHtml(t('admin.diff.closeBtn', 'Close')) + '</button>' +
+        (summary.hasChanges ? '    <button type="button" class="btn btn-outline-danger btn-sm" id="btnDiffDiscard">' + adminSvg('rotate-ccw', 14) + ' <span>' + escapeHtml(t('admin.diff.discardBtn', 'Discard')) + '</span></button>' : '') +
         (summary.hasChanges ? '    <button type="button" class="btn btn-primary btn-sm" id="btnDiffGoPush">' + adminSvg('rocket', 14) + ' <span>' + escapeHtml(t('admin.diff.goPushBtn', 'Push & Sync to GitLab')) + '</span></button>' : '') +
         '  </div>' +
         '</div>';
@@ -373,6 +402,13 @@
       overlay.addEventListener('click', function (e) {
         if (e.target === overlay) closeModal();
       });
+
+      var discardModalBtn = overlay.querySelector('#btnDiffDiscard');
+      if (discardModalBtn) {
+        discardModalBtn.addEventListener('click', function () {
+          confirmAndDiscardChanges(closeModal);
+        });
+      }
 
       var pushBtn = overlay.querySelector('#btnDiffGoPush');
       if (pushBtn) {
@@ -396,7 +432,21 @@
     renderModalBody();
   }
 
-  function openIconLightbox(iconObj, usedSystemsList) {
+  function groupIconUsagesByFile(usages) {
+    var groups = [];
+    var byFile = {};
+    (usages || []).forEach(function (u) {
+      var f = u.file || 'unknown.json';
+      if (!byFile[f]) {
+        byFile[f] = { file: f, items: [] };
+        groups.push(byFile[f]);
+      }
+      byFile[f].items.push(u);
+    });
+    return groups;
+  }
+
+  function openIconLightbox(iconObj, usagesList) {
     if (!iconObj) return;
     var existing = document.getElementById('adminIconLightbox');
     if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
@@ -407,9 +457,15 @@
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
 
-    var usageHtml = (usedSystemsList && usedSystemsList.length > 0)
-      ? usedSystemsList.map(function (s) { return '<span class="admin-mono-badge">' + escapeHtml((s.name && s.name.en) || s.id) + '</span>'; }).join(' ')
-      : '<span class="admin-text-sub">' + escapeHtml(t('admin.icons.unusedNote', 'Not currently referenced by any system in this workspace.')) + '</span>';
+    var groupedUsages = groupIconUsagesByFile(usagesList);
+    var usageHtml = groupedUsages.length > 0
+      ? '<div class="admin-icon-usage-groups">' + groupedUsages.map(function (grp) {
+          var badges = grp.items.map(function (u) {
+            return '<span class="admin-mono-badge">' + escapeHtml(u.label) + '</span>';
+          }).join(' ');
+          return '<div class="admin-icon-usage-group"><span class="admin-icon-file-chip">' + escapeHtml(grp.file) + '</span>' + badges + '</div>';
+        }).join('') + '</div>'
+      : '<span class="admin-text-sub">' + escapeHtml(t('admin.icons.unusedNote', 'Not currently referenced by any system or member JSON file.')) + '</span>';
 
     overlay.innerHTML =
       '<div class="admin-modal-card admin-icon-lightbox-card">' +
@@ -668,6 +724,12 @@
       '          <span class="admin-diff-count" id="adminDiffCountBadge">0</span>' +
       '        </button>' +
       '' +
+      '        <!-- Discard Local Browser Edits (Shown when local changes exist) -->' +
+      '        <button type="button" class="admin-discard-pill admin-h9" id="btnAdminDiscardChanges" hidden title="' + escapeHtml(t('admin.topbar.discardTitle', 'Discard local browser modifications and reload server JSON')) + '">' +
+      '          ' + adminSvg('rotate-ccw', 14) +
+      '          <span>' + escapeHtml(t('admin.topbar.discardChanges', 'Discard Changes')) + '</span>' +
+      '        </button>' +
+      '' +
       '        <!-- Data / Excel ▾ Dropdown -->' +
       '        <div class="admin-dropdown-wrap" id="adminDataDropdownWrap">' +
       '          <button type="button" class="btn btn-secondary admin-h9" id="adminDataMenuBtn" aria-expanded="false">' +
@@ -871,6 +933,12 @@
         openGitDiffModal();
       });
     }
+    var btnAdminDiscard = wrap.querySelector('#btnAdminDiscardChanges');
+    if (btnAdminDiscard) {
+      btnAdminDiscard.addEventListener('click', function () {
+        confirmAndDiscardChanges();
+      });
+    }
     refreshAdminDiffBadge();
 
     // Quick GitLab Push CTA
@@ -935,11 +1003,181 @@
   }
 
   /* ==========================================================================
+     SHARED ADMIN SORTING & SERIAL REORDER HELPERS
+     ========================================================================== */
+
+  var adminTableSort = {
+    systems: { key: 'serial', dir: 1 },
+    team: { key: 'serial', dir: 1 },
+    categories: { key: 'serial', dir: 1 },
+    tags: { key: 'serial', dir: 1 }
+  };
+
+  function getItemSerialNum(item, fallback) {
+    if (item && item.serial !== undefined && item.serial !== null && item.serial !== '') {
+      var n = Number(item.serial);
+      if (isFinite(n)) return n;
+    }
+    return fallback;
+  }
+
+  function sortRowsForAdminTable(list, tabKey, getterMap, keepAllFirst) {
+    var st = adminTableSort[tabKey] || { key: 'serial', dir: 1 };
+    var getter = getterMap[st.key] || getterMap.serial;
+    return (list || []).map(function (item, idx) {
+      return { item: item, idx: idx };
+    }).sort(function (a, b) {
+      if (keepAllFirst) {
+        if (a.item.id === 'all' && b.item.id !== 'all') return -1;
+        if (b.item.id === 'all' && a.item.id !== 'all') return 1;
+      }
+      var va = getter(a.item, a.idx);
+      var vb = getter(b.item, b.idx);
+      if (typeof va === 'number' && typeof vb === 'number') {
+        var numDiff = (va - vb) * st.dir;
+        return numDiff !== 0 ? numDiff : (a.idx - b.idx);
+      }
+      var strDiff = String(va || '').toLowerCase().localeCompare(String(vb || '').toLowerCase()) * st.dir;
+      return strDiff !== 0 ? strDiff : (a.idx - b.idx);
+    }).map(function (x) { return x.item; });
+  }
+
+  function renderSortTh(tabKey, colKey, label, extraAttr) {
+    var st = adminTableSort[tabKey] || { key: 'serial', dir: 1 };
+    var isAct = st.key === colKey;
+    var arrow = isAct ? (st.dir === 1 ? '▲' : '▼') : '↕';
+    return '<th class="admin-sort-th" data-sort="' + escapeHtml(colKey) + '"' + (extraAttr ? ' ' + extraAttr : '') + '>' +
+      escapeHtml(label) + '<span class="admin-sort-indicator">' + arrow + '</span></th>';
+  }
+
+  function bindTableSortAndSerial(container, tbodySelector, tabKey, dmType, fullList, rerenderFn, keepAllFirst) {
+    var dm = window.POUCHEN_DATA_MANAGER;
+    var st = adminTableSort[tabKey] || { key: 'serial', dir: 1 };
+    var canDrag = (st.key === 'serial' && st.dir === 1);
+
+    container.querySelectorAll('.admin-sort-th[data-sort]').forEach(function (th) {
+      th.addEventListener('click', function () {
+        var col = this.getAttribute('data-sort');
+        if (!col) return;
+        if (st.key === col) {
+          st.dir = st.dir === 1 ? -1 : 1;
+        } else {
+          st.key = col;
+          st.dir = 1;
+        }
+        adminTableSort[tabKey] = st;
+        rerenderFn();
+      });
+    });
+
+    var renumBtn = container.querySelector('#btnRenumberSerials');
+    if (renumBtn && dm && dm.renumberSerials) {
+      renumBtn.addEventListener('click', function () {
+        adminTableSort[tabKey] = { key: 'serial', dir: 1 };
+        dm.renumberSerials(dmType);
+        rerenderFn();
+        if (window.showToast) window.showToast(t('admin.serial.renumberedToast', 'Serial sequence renumbered 1..N.'));
+      });
+    }
+
+    container.querySelectorAll('.admin-serial-input').forEach(function (inp) {
+      function commitSerial() {
+        var id = inp.getAttribute('data-id');
+        var val = Number(inp.value);
+        if (!id || !isFinite(val) || val < 1 || !dm || !dm.updateSerial) {
+          rerenderFn();
+          return;
+        }
+        adminTableSort[tabKey] = { key: 'serial', dir: 1 };
+        dm.updateSerial(dmType, id, val);
+        rerenderFn();
+      }
+      inp.addEventListener('change', commitSerial);
+      inp.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          inp.blur();
+        }
+      });
+      inp.addEventListener('click', function (e) { e.stopPropagation(); });
+    });
+
+    var tbody = container.querySelector(tbodySelector);
+    if (!tbody || !canDrag || !dm || !dm.reorderItems) return;
+
+    var draggedId = null;
+    var rows = tbody.querySelectorAll('tr[data-id]');
+    rows.forEach(function (row) {
+      var rId = row.getAttribute('data-id');
+      if (keepAllFirst && rId === 'all') return;
+      row.setAttribute('draggable', 'true');
+
+      row.addEventListener('dragstart', function (e) {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.closest('button') || e.target.closest('a'))) {
+          e.preventDefault();
+          return;
+        }
+        draggedId = rId;
+        this.classList.add('admin-row-dragging');
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', rId);
+        }
+      });
+
+      row.addEventListener('dragend', function () {
+        this.classList.remove('admin-row-dragging');
+        rows.forEach(function (r) { r.classList.remove('admin-row-drag-over'); });
+        draggedId = null;
+      });
+
+      row.addEventListener('dragover', function (e) {
+        if (!draggedId || draggedId === rId) return;
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+        this.classList.add('admin-row-drag-over');
+      });
+
+      row.addEventListener('dragleave', function () {
+        this.classList.remove('admin-row-drag-over');
+      });
+
+      row.addEventListener('drop', function (e) {
+        e.preventDefault();
+        this.classList.remove('admin-row-drag-over');
+        if (!draggedId || draggedId === rId) return;
+
+        var allIds = (fullList || []).filter(function (x) {
+          return !(keepAllFirst && x.id === 'all');
+        }).map(function (x) { return x.id; });
+
+        var fromIdx = allIds.indexOf(draggedId);
+        var toIdx = allIds.indexOf(rId);
+        if (fromIdx !== -1 && toIdx !== -1) {
+          allIds.splice(fromIdx, 1);
+          allIds.splice(toIdx, 0, draggedId);
+          dm.reorderItems(dmType, allIds);
+          rerenderFn();
+        }
+      });
+    });
+  }
+
+  /* ==========================================================================
      TAB 1: SYSTEMS MANAGEMENT
      ========================================================================== */
 
   function renderSystemsTab(container) {
-    var systems = window.POUCHEN_SYSTEMS || [];
+    var rawSystems = window.POUCHEN_SYSTEMS || [];
+    var systems = sortRowsForAdminTable(rawSystems, 'systems', {
+      serial: function (s, idx) { return getItemSerialNum(s, idx + 1); },
+      id: function (s) { return s.id || ''; },
+      name: function (s) { return (s.name && s.name.en) || s.id || ''; },
+      category: function (s) { return s.category || ''; },
+      status: function (s) { return s.status || 'active'; }
+    }, false);
+    var canDrag = adminTableSort.systems.key === 'serial' && adminTableSort.systems.dir === 1;
+
     var html =
       '<div class="admin-card">' +
       '  <div class="admin-card-toolbar">' +
@@ -951,6 +1189,9 @@
       '      <span class="admin-record-count" id="adminSysCount">' + systems.length + ' systems</span>' +
       '    </div>' +
       '    <div class="admin-toolbar-right">' +
+      '      <button type="button" class="btn btn-secondary admin-h9" id="btnRenumberSerials" title="' + escapeHtml(t('admin.serial.renumberTitle', 'Sort by Serial and renumber 1..N')) + '">' +
+      '        ' + adminSvg('list-ordered', 14) + ' <span>1..N</span>' +
+      '      </button>' +
       '      <button type="button" class="btn btn-primary admin-h9" id="btnAddNewSystem">' +
       '        ' + adminSvg('plus', 14) + ' <span>' + escapeHtml(t('admin.systems.addBtn', 'Add System')) + '</span>' +
       '      </button>' +
@@ -963,19 +1204,21 @@
       '    <table class="admin-table">' +
       '      <thead>' +
       '        <tr>' +
+      renderSortTh('systems', 'serial', t('admin.table.serial', 'Serial'), 'style="width:104px;"') +
       '          <th style="width:48px; text-align:center;">Icon</th>' +
-      '          <th style="width:130px;">ID</th>' +
-      '          <th>System Name &amp; URL</th>' +
-      '          <th style="width:120px;">Category</th>' +
-      '          <th style="width:90px;">Status</th>' +
+      renderSortTh('systems', 'id', t('admin.table.id', 'ID'), 'style="width:130px;"') +
+      renderSortTh('systems', 'name', t('admin.table.nameUrl', 'System Name & URL')) +
+      renderSortTh('systems', 'category', t('admin.table.category', 'Category'), 'style="width:120px;"') +
+      renderSortTh('systems', 'status', t('admin.table.status', 'Status'), 'style="width:90px;"') +
       '          <th>Tags</th>' +
       '          <th class="col-actions" style="width:115px;">Actions</th>' +
       '        </tr>' +
       '      </thead>' +
       '      <tbody id="adminSystemsTbody">';
 
-    systems.forEach(function (sys) {
+    systems.forEach(function (sys, idx) {
       var nameEn = (sys.name && sys.name.en) ? sys.name.en : sys.id;
+      var serialVal = getItemSerialNum(sys, idx + 1);
       var iconDisplay = '';
       if (sys.icon && (sys.icon.indexOf('/') !== -1 || sys.icon.indexOf('.') !== -1)) {
         var resolvedSysIcon = (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.resolveIconSrc)
@@ -986,7 +1229,8 @@
         iconDisplay = '<span class="card-category">' + escapeHtml(sys.icon || 'icon') + '</span>';
       }
 
-      html += '<tr data-id="' + sys.id + '">' +
+      html += '<tr data-id="' + escapeHtml(sys.id) + '">' +
+        '  <td><div class="admin-serial-cell"><span class="admin-drag-handle' + (canDrag ? '' : ' is-disabled') + '" title="' + (canDrag ? 'Drag row to reorder' : 'Sort by Serial ▲ to drag-reorder') + '">' + adminSvg('grip', 14) + '</span><input type="number" min="1" step="1" class="admin-serial-input" data-id="' + escapeHtml(sys.id) + '" value="' + escapeHtml(String(serialVal)) + '" aria-label="Serial"></div></td>' +
         '  <td style="text-align:center;">' + iconDisplay + '</td>' +
         '  <td><span class="admin-mono-badge">' + escapeHtml(sys.id) + '</span>' +
         (sys.crossRegion ? '<br><span class="badge badge-cross-region" style="font-size:0.65rem;margin-top:2px;display:inline-flex;align-items:center;gap:4px;">' + adminSvg('globe', 11) + ' <span>Cross-Region</span></span>' : '') +
@@ -997,9 +1241,9 @@
         '  <td><span class="badge badge-' + (sys.status || 'active') + '">' + escapeHtml(sys.status || 'active') + '</span></td>' +
         '  <td><small>' + escapeHtml((sys.tags || []).join(', ')) + '</small></td>' +
         '  <td class="col-actions">' +
-        '    <button type="button" class="admin-action-btn btn-edit-sys" data-id="' + sys.id + '" title="Edit system">' + adminSvg('edit', 14) + '</button>' +
-        '    <button type="button" class="admin-action-btn btn-clone-sys" data-id="' + sys.id + '" title="Clone this system">' + adminSvg('copy', 14) + '</button>' +
-        '    <button type="button" class="admin-action-btn admin-action-danger btn-del-sys" data-id="' + sys.id + '" title="Delete system">' + adminSvg('trash', 14) + '</button>' +
+        '    <button type="button" class="admin-action-btn btn-edit-sys" data-id="' + escapeHtml(sys.id) + '" title="Edit system">' + adminSvg('edit', 14) + '</button>' +
+        '    <button type="button" class="admin-action-btn btn-clone-sys" data-id="' + escapeHtml(sys.id) + '" title="Clone this system">' + adminSvg('copy', 14) + '</button>' +
+        '    <button type="button" class="admin-action-btn admin-action-danger btn-del-sys" data-id="' + escapeHtml(sys.id) + '" title="Delete system">' + adminSvg('trash', 14) + '</button>' +
         '  </td>' +
         '</tr>';
     });
@@ -1011,6 +1255,10 @@
       '<div id="systemFormModal" class="admin-submodal" hidden></div>';
 
     container.innerHTML = html;
+
+    bindTableSortAndSerial(container, '#adminSystemsTbody', 'systems', 'systems', rawSystems, function () {
+      renderSystemsTab(container);
+    }, false);
 
     container.querySelector('#btnAddNewSystem').addEventListener('click', function () {
       openSystemForm(null);
@@ -1108,6 +1356,8 @@
     var currentHandler = sys ? (sys.handledBy || '') : '';
     var currentBackupBy = sys ? (sys.backupBy || []) : [];
 
+    var defaultSysSerial = sys && sys.serial !== undefined ? sys.serial : ((window.POUCHEN_SYSTEMS || []).length + 1);
+
     var html =
       '<div class="admin-submodal-content">' +
       '  <div class="admin-modal-header">' +
@@ -1117,10 +1367,16 @@
       '  <form id="sysEditForm" class="form admin-form">' +
       '    <div class="form-row">' +
       '      <label class="field">' +
+      '        <span class="field-label">Serial Order (Gallery Sequence)</span>' +
+      '        <input type="number" min="1" step="1" id="sysSerial" required value="' + escapeHtml(String(defaultSysSerial)) + '">' +
+      '      </label>' +
+      '      <label class="field">' +
       '        <span class="field-label">System Slug ID (unique)</span>' +
       '        <input type="text" id="sysId" required value="' + (sys ? escapeHtml(sys.id) : '') + '" placeholder="e.g. spc-dashboard">' +
       '      </label>' +
-      '      <label class="field">' +
+      '    </div>' +
+      '    <div class="form-row">' +
+      '      <label class="field" style="grid-column: 1 / -1;">' +
       '        <span class="field-label">System URL (http/https)</span>' +
       '        <input type="url" id="sysUrl" required value="' + (sys ? escapeHtml(sys.url) : 'https://') + '">' +
       '      </label>' +
@@ -1368,7 +1624,12 @@
       var crossRegion = !!(document.getElementById('sysCrossRegion') && document.getElementById('sysCrossRegion').checked);
       var nameVi = document.getElementById('sysNameVi') ? document.getElementById('sysNameVi').value.trim() : '';
 
+      var sysSerialEl = document.getElementById('sysSerial');
+      var sysSerialVal = sysSerialEl ? Number(sysSerialEl.value) : defaultSysSerial;
+      if (!isFinite(sysSerialVal) || sysSerialVal < 1) sysSerialVal = defaultSysSerial;
+
       var newRecord = {
+        serial: sysSerialVal,
         id: id,
         name: {
           en: document.getElementById('sysNameEn').value.trim() || id,
@@ -1406,7 +1667,16 @@
      ========================================================================== */
 
   function renderTeamTab(container) {
-    var team = window.POUCHEN_TEAM || [];
+    var rawTeam = window.POUCHEN_TEAM || [];
+    var team = sortRowsForAdminTable(rawTeam, 'team', {
+      serial: function (m, idx) { return getItemSerialNum(m, idx + 1); },
+      nickname: function (m) { return m.nickname || m.name || m.id || ''; },
+      name: function (m) { return m.name || m.id || ''; },
+      mainCount: function (m) { return (m.mainSystems || []).length; },
+      backupCount: function (m) { return (m.backupSystems || []).length; }
+    }, false);
+    var canDrag = adminTableSort.team.key === 'serial' && adminTableSort.team.dir === 1;
+
     var html =
       '<div class="admin-card">' +
       '  <div class="admin-card-toolbar">' +
@@ -1418,6 +1688,9 @@
       '      <span class="admin-record-count" id="adminTeamCount">' + team.length + ' members</span>' +
       '    </div>' +
       '    <div class="admin-toolbar-right">' +
+      '      <button type="button" class="btn btn-secondary admin-h9" id="btnRenumberSerials" title="' + escapeHtml(t('admin.serial.renumberTitle', 'Sort by Serial and renumber 1..N')) + '">' +
+      '        ' + adminSvg('list-ordered', 14) + ' <span>1..N</span>' +
+      '      </button>' +
       '      <button type="button" class="btn btn-primary admin-h9" id="btnAddNewMember">' +
       '        ' + adminSvg('plus', 14) + ' <span>' + escapeHtml(t('admin.team.addBtn', 'Add Team Member')) + '</span>' +
       '      </button>' +
@@ -1427,22 +1700,27 @@
       '    <table class="admin-table">' +
       '      <thead>' +
       '        <tr>' +
+      renderSortTh('team', 'serial', t('admin.table.serial', 'Serial'), 'style="width:104px;"') +
       '          <th style="width:48px; text-align:center;">Avatar</th>' +
-      '          <th style="width:120px;">Nickname</th>' +
-      '          <th>Full Name &amp; ID</th>' +
+      renderSortTh('team', 'nickname', t('admin.table.nickname', 'Nickname'), 'style="width:120px;"') +
+      renderSortTh('team', 'name', t('admin.table.fullNameId', 'Full Name & ID')) +
       '          <th>Contacts</th>' +
       '          <th>Languages</th>' +
-      '          <th>Main Systems</th>' +
-      '          <th>Backup Support</th>' +
+      renderSortTh('team', 'mainCount', t('admin.table.mainSystems', 'Main Systems')) +
+      renderSortTh('team', 'backupCount', t('admin.table.backupSupport', 'Backup Support')) +
       '          <th class="col-actions" style="width:100px;">Actions</th>' +
       '        </tr>' +
       '      </thead>' +
       '      <tbody id="adminTeamTbody">';
 
-    team.forEach(function (m) {
+    team.forEach(function (m, idx) {
+      var serialVal = getItemSerialNum(m, idx + 1);
       var color = m.color || '#0b6bcb';
-      var avatarImg = m.avatar
-        ? '<img src="' + escapeHtml(m.avatar) + '" style="width:32px; height:32px; border-radius:50%; border:2px solid ' + color + '; object-fit:contain;" alt="avatar">'
+      var resolvedAvatar = m.avatar && window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.resolveIconSrc
+        ? window.POUCHEN_DATA_MANAGER.resolveIconSrc(m.avatar)
+        : m.avatar;
+      var avatarImg = resolvedAvatar
+        ? '<img src="' + escapeHtml(resolvedAvatar) + '" style="width:32px; height:32px; border-radius:50%; border:2px solid ' + color + '; object-fit:contain;" alt="avatar">'
         : '<span style="display:inline-flex; width:32px; height:32px; border-radius:50%; background:var(--surface-alt); align-items:center; justify-content:center; color:var(--text-muted);">' + adminSvg('users', 16) + '</span>';
 
       var flags = (m.languages || []).map(function (code) {
@@ -1458,6 +1736,7 @@
       var cleanName = (m.name || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
 
       html += '<tr data-id="' + escapeHtml(m.id) + '">' +
+        '  <td><div class="admin-serial-cell"><span class="admin-drag-handle' + (canDrag ? '' : ' is-disabled') + '" title="' + (canDrag ? 'Drag row to reorder' : 'Sort by Serial ▲ to drag-reorder') + '">' + adminSvg('grip', 14) + '</span><input type="number" min="1" step="1" class="admin-serial-input" data-id="' + escapeHtml(m.id) + '" value="' + escapeHtml(String(serialVal)) + '" aria-label="Serial"></div></td>' +
         '  <td style="text-align:center;">' + avatarImg + '</td>' +
         '  <td><strong style="color:' + color + ';">' + escapeHtml(m.nickname || m.name) + '</strong></td>' +
         '  <td><strong>' + escapeHtml(cleanName) + '</strong><br><span class="admin-mono-badge">' + escapeHtml(m.id) + '</span></td>' +
@@ -1486,6 +1765,10 @@
 
     container.innerHTML = html;
 
+    bindTableSortAndSerial(container, '#adminTeamTbody', 'team', 'team', rawTeam, function () {
+      renderTeamTab(container);
+    }, false);
+
     container.querySelector('#btnAddNewMember').addEventListener('click', function () {
       openMemberForm(null);
     });
@@ -1502,7 +1785,7 @@
       btn.addEventListener('click', function () {
         var id = this.getAttribute('data-id');
         if (confirm('Are you sure you want to delete member "' + id + '"?')) {
-          window.POUCHEN_DATA_MANAGER.deleteMember(id);
+          window.POUCHEN_DATA_MANAGER.deleteTeamMember(id);
           renderTeamTab(container);
         }
       });
@@ -1535,6 +1818,7 @@
     var currentBackup = member ? (member.backupSystems || []) : [];
     var currentLangs = member ? (member.languages || ['EN', 'MM']) : ['EN', 'MM'];
     var currentCleanName = member ? (member.name || '').replace(/\s*\([^)]*\)\s*$/, '').trim() : '';
+    var defaultMemSerial = member && member.serial !== undefined ? member.serial : ((window.POUCHEN_TEAM || []).length + 1);
 
     var html =
       '<div class="admin-submodal-content" style="max-width:760px;">' +
@@ -1545,22 +1829,28 @@
       '  <form id="memberEditForm" class="form admin-form">' +
       '    <div class="form-row">' +
       '      <label class="field">' +
-      '        <span class="field-label">Nickname (Display Callout)</span>' +
-      '        <input type="text" id="memNickname" required value="' + (member ? escapeHtml(member.nickname || '') : '') + '" placeholder="e.g. Ting, Henry, DD">' +
+      '        <span class="field-label">Serial Order (Team Directory Sequence)</span>' +
+      '        <input type="number" min="1" step="1" id="memSerial" required value="' + escapeHtml(String(defaultMemSerial)) + '">' +
       '      </label>' +
       '      <label class="field">' +
       '        <span class="field-label">Member ID / Slug (unique)</span>' +
       '        <input type="text" id="memId" required ' + (isEdit ? 'readonly' : '') + ' value="' + (member ? escapeHtml(member.id || '') : '') + '" placeholder="e.g. tinghah, harrylihhz, sawdayechan">' +
       '      </label>' +
       '    </div>' +
-
       '    <div class="form-row">' +
+      '      <label class="field">' +
+      '        <span class="field-label">Nickname (Display Callout)</span>' +
+      '        <input type="text" id="memNickname" required value="' + (member ? escapeHtml(member.nickname || '') : '') + '" placeholder="e.g. Ting, Henry, DD">' +
+      '      </label>' +
       '      <label class="field">' +
       '        <span class="field-label">Full Name (Only Full Name)</span>' +
       '        <input type="text" id="memName" required value="' + escapeHtml(currentCleanName) + '" placeholder="e.g. Htet Aung Hlaing">' +
       '        <span class="field-hint">Note: <code>(id)</code> is taken automatically from Member ID</span>' +
       '      </label>' +
-      '      <label class="field">' +
+      '    </div>' +
+
+      '    <div class="form-row">' +
+      '      <label class="field" style="grid-column: 1 / -1;">' +
       '        <span class="field-label">Email Address (Company Email)</span>' +
       '        <input type="email" id="memEmail" required value="' + (member ? escapeHtml(member.email || '') : '') + '" placeholder="e.g. ting.hah@pouchen.com.mm">' +
       '      </label>' +
@@ -1694,7 +1984,12 @@
       var backupLines = document.getElementById('memBackupSystems').value.split('\n')
         .map(function (s) { return s.trim(); }).filter(Boolean);
 
+      var memSerialEl = document.getElementById('memSerial');
+      var memSerialVal = memSerialEl ? Number(memSerialEl.value) : defaultMemSerial;
+      if (!isFinite(memSerialVal) || memSerialVal < 1) memSerialVal = defaultMemSerial;
+
       var newRecord = {
+        serial: memSerialVal,
         id: id,
         nickname: nickname,
         name: name,
@@ -1727,8 +2022,116 @@
      TAB 2: CATEGORIES MANAGEMENT
      ========================================================================== */
 
+  function openSimpleTaxonomyForm(kind, item, onSaved) {
+    var isCat = kind === 'category';
+    var modalId = isCat ? 'categoryFormModal' : 'tagFormModal';
+    var formModal = document.getElementById(modalId);
+    if (!formModal) return;
+
+    var isEdit = !!item;
+    var list = isCat ? (window.POUCHEN_CATEGORIES || []) : (window.POUCHEN_TAGS || []);
+    var maxSerial = 0;
+    list.forEach(function (x) {
+      if (isCat && x.id === 'all') return;
+      var s = Number(x.serial);
+      if (isFinite(s) && s > maxSerial) maxSerial = s;
+    });
+    var defaultSerial = (item && item.serial !== undefined) ? item.serial : (maxSerial + 1);
+    var lbl = (item && item.label) || {};
+    var defEn = lbl.en || (item ? item.id.toUpperCase() : '');
+
+    formModal.innerHTML =
+      '<div class="admin-submodal-content" style="max-width:560px;">' +
+      '  <div class="admin-modal-header">' +
+      '    <h3>' + (isEdit ? ('Edit ' + (isCat ? 'Category' : 'Tag') + ': ' + escapeHtml(item.id)) : ('Add New ' + (isCat ? 'Category' : 'Tag'))) + '</h3>' +
+      '    <button type="button" class="admin-close-btn" id="closeTaxForm" aria-label="Close">' + adminSvg('x', 16) + '</button>' +
+      '  </div>' +
+      '  <form id="taxEditForm" class="form admin-form">' +
+      '    <div class="form-row">' +
+      '      <label class="field">' +
+      '        <span class="field-label">Serial Order</span>' +
+      '        <input type="number" min="1" step="1" id="taxSerial" required value="' + escapeHtml(String(defaultSerial)) + '">' +
+      '      </label>' +
+      '      <label class="field">' +
+      '        <span class="field-label">' + (isCat ? 'Category ID' : 'Tag ID') + ' (lowercase slug)</span>' +
+      '        <input type="text" id="taxId" required value="' + (item ? escapeHtml(item.id) : '') + '" placeholder="' + (isCat ? 'e.g. logistics' : 'e.g. sap') + '">' +
+      '      </label>' +
+      '    </div>' +
+      '    <div class="form-row">' +
+      '      <label class="field">' +
+      '        <span class="field-label">English Name / Label</span>' +
+      '        <input type="text" id="taxLabelEn" required value="' + escapeHtml(defEn) + '" placeholder="' + (isCat ? 'e.g. LOGISTICS' : 'e.g. SAP') + '">' +
+      '      </label>' +
+      '      <label class="field">' +
+      '        <span class="field-label">Translation Key</span>' +
+      '        <input type="text" id="taxKey" value="' + (item ? escapeHtml(item.key || '') : '') + '" placeholder="Auto: ' + (isCat ? 'category.' : 'tag.') + '{id}">' +
+      '      </label>' +
+      '    </div>' +
+      '    <div class="form-row">' +
+      '      <label class="field"><span class="field-label">Burmese (my)</span><input type="text" id="taxLabelMy" value="' + escapeHtml(lbl.my || '') + '"></label>' +
+      '      <label class="field"><span class="field-label">Traditional Chinese (zh-TW)</span><input type="text" id="taxLabelZh" value="' + escapeHtml(lbl['zh-TW'] || '') + '"></label>' +
+      '      <label class="field"><span class="field-label">Vietnamese (vi)</span><input type="text" id="taxLabelVi" value="' + escapeHtml(lbl.vi || '') + '"></label>' +
+      '    </div>' +
+      '    <div class="form-footer" style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">' +
+      '      <button type="button" class="btn btn-ghost" id="cancelTaxForm">Cancel</button>' +
+      '      <button type="submit" class="btn btn-primary">' + (isEdit ? 'Save Changes' : ('Create ' + (isCat ? 'Category' : 'Tag'))) + '</button>' +
+      '    </div>' +
+      '  </form>' +
+      '</div>';
+
+    formModal.hidden = false;
+    formModal.querySelector('#closeTaxForm').addEventListener('click', function () { formModal.hidden = true; });
+    formModal.querySelector('#cancelTaxForm').addEventListener('click', function () { formModal.hidden = true; });
+
+    formModal.querySelector('#taxEditForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var rawId = formModal.querySelector('#taxId').value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+      if (!rawId || (isCat && rawId === 'all')) {
+        alert('Please enter a valid unique ID.');
+        return;
+      }
+      var dup = list.find(function (x) { return x.id === rawId && (!isEdit || x.id !== item.id); });
+      if (dup) {
+        alert('Duplicate ID "' + rawId + '" already exists.');
+        return;
+      }
+      var sVal = Number(formModal.querySelector('#taxSerial').value);
+      if (!isFinite(sVal) || sVal < 1) sVal = defaultSerial;
+      var enVal = formModal.querySelector('#taxLabelEn').value.trim() || rawId.toUpperCase();
+      var myVal = formModal.querySelector('#taxLabelMy').value.trim() || enVal;
+      var zhVal = formModal.querySelector('#taxLabelZh').value.trim() || enVal;
+      var viVal = formModal.querySelector('#taxLabelVi').value.trim() || enVal;
+      var keyVal = formModal.querySelector('#taxKey').value.trim() || ((isCat ? 'category.' : 'tag.') + rawId);
+
+      var payload = {
+        serial: sVal,
+        id: rawId,
+        key: keyVal,
+        label: { en: enVal, my: myVal, 'zh-TW': zhVal, vi: viVal }
+      };
+
+      var dm = window.POUCHEN_DATA_MANAGER;
+      if (isCat) {
+        if (isEdit) dm.updateCategory(item.id, payload);
+        else dm.addCategory(payload);
+      } else {
+        if (isEdit) dm.updateTag(item.id, payload);
+        else dm.addTag(payload);
+      }
+      formModal.hidden = true;
+      onSaved();
+    });
+  }
+
   function renderCategoriesTab(container) {
-    var categories = window.POUCHEN_CATEGORIES || [];
+    var rawCategories = window.POUCHEN_CATEGORIES || [];
+    var categories = sortRowsForAdminTable(rawCategories, 'categories', {
+      serial: function (c, idx) { return c.id === 'all' ? 0 : getItemSerialNum(c, idx); },
+      id: function (c) { return c.id || ''; },
+      label: function (c) { return (c.label && c.label.en) || c.id || ''; }
+    }, true);
+    var canDrag = adminTableSort.categories.key === 'serial' && adminTableSort.categories.dir === 1;
+
     var html =
       '<div class="admin-card">' +
       '  <div class="admin-card-toolbar">' +
@@ -1740,6 +2143,9 @@
       '      <span class="admin-record-count" id="adminCatCount">' + categories.length + ' categories</span>' +
       '    </div>' +
       '    <div class="admin-toolbar-right">' +
+      '      <button type="button" class="btn btn-secondary admin-h9" id="btnRenumberSerials" title="' + escapeHtml(t('admin.serial.renumberTitle', 'Sort by Serial and renumber 1..N')) + '">' +
+      '        ' + adminSvg('list-ordered', 14) + ' <span>1..N</span>' +
+      '      </button>' +
       '      <button type="button" class="btn btn-primary admin-h9" id="btnAddCat">' +
       '        ' + adminSvg('plus', 14) + ' <span>' + escapeHtml(t('admin.categories.addBtn', 'Add Category')) + '</span>' +
       '      </button>' +
@@ -1750,38 +2156,42 @@
       '  </div>' +
       '  <div class="admin-table-container">' +
       '    <table class="admin-table">' +
-      '      <thead><tr><th style="width:180px;">ID</th><th>Label &amp; Translation Key</th><th class="col-actions" style="width:140px;">Actions</th></tr></thead>' +
+      '      <thead><tr>' +
+      renderSortTh('categories', 'serial', t('admin.table.serial', 'Serial'), 'style="width:104px;"') +
+      renderSortTh('categories', 'id', t('admin.table.id', 'ID'), 'style="width:180px;"') +
+      renderSortTh('categories', 'label', t('admin.table.labelKey', 'Label & Translation Key')) +
+      '<th class="col-actions" style="width:140px;">Actions</th></tr></thead>' +
       '      <tbody id="adminCatsTbody">';
 
-    categories.forEach(function (c) {
+    categories.forEach(function (c, idx) {
       var labelEn = (c.label && c.label.en) || c.id.toUpperCase();
+      var serialVal = c.id === 'all' ? 0 : getItemSerialNum(c, idx);
+      var serialCell = c.id === 'all'
+        ? '<span class="admin-lock-badge" title="Fixed first">0</span>'
+        : '<div class="admin-serial-cell"><span class="admin-drag-handle' + (canDrag ? '' : ' is-disabled') + '" title="' + (canDrag ? 'Drag row to reorder' : 'Sort by Serial ▲ to drag-reorder') + '">' + adminSvg('grip', 14) + '</span><input type="number" min="1" step="1" class="admin-serial-input" data-id="' + escapeHtml(c.id) + '" value="' + escapeHtml(String(serialVal)) + '" aria-label="Serial"></div>';
+
       html += '<tr data-id="' + escapeHtml(c.id) + '">' +
+        '  <td>' + serialCell + '</td>' +
         '  <td><span class="admin-mono-badge">' + escapeHtml(c.id) + '</span></td>' +
         '  <td><strong>' + escapeHtml(labelEn) + '</strong> <span class="admin-text-sub">(' + escapeHtml(c.key || '') + ')</span></td>' +
         '  <td class="col-actions">' +
         (c.id === 'all'
           ? '<span class="admin-lock-badge">' + adminSvg('lock', 12) + ' <span>' + escapeHtml(t('admin.categories.systemDefault', 'System Default')) + '</span></span>'
-          : '<button type="button" class="admin-action-btn btn-edit-cat" data-id="' + c.id + '" title="Edit category">' + adminSvg('edit', 14) + '</button>' +
-            '<button type="button" class="admin-action-btn admin-action-danger btn-del-cat" data-id="' + c.id + '" title="Delete category">' + adminSvg('trash', 14) + '</button>') +
+          : '<button type="button" class="admin-action-btn btn-edit-cat" data-id="' + escapeHtml(c.id) + '" title="Edit category">' + adminSvg('edit', 14) + '</button>' +
+            '<button type="button" class="admin-action-btn admin-action-danger btn-del-cat" data-id="' + escapeHtml(c.id) + '" title="Delete category">' + adminSvg('trash', 14) + '</button>') +
         '  </td>' +
         '</tr>';
     });
 
-    html += '</tbody></table></div></div>';
+    html += '</tbody></table></div></div><div id="categoryFormModal" class="admin-submodal" hidden></div>';
     container.innerHTML = html;
 
+    bindTableSortAndSerial(container, '#adminCatsTbody', 'categories', 'categories', rawCategories, function () {
+      renderCategoriesTab(container);
+    }, true);
+
     container.querySelector('#btnAddCat').addEventListener('click', function () {
-      var id = prompt('Enter new Category ID (lowercase, e.g. logistics):');
-      if (id) {
-        id = id.toLowerCase().replace(/[^a-z0-9_-]/g, '');
-        var label = prompt('Enter English Name / Label for this category:', id.toUpperCase());
-        window.POUCHEN_DATA_MANAGER.addCategory({
-          id: id,
-          key: 'category.' + id,
-          label: { en: label || id.toUpperCase(), my: label || id.toUpperCase(), 'zh-TW': label || id.toUpperCase(), vi: label || id.toUpperCase() }
-        });
-        renderCategoriesTab(container);
-      }
+      openSimpleTaxonomyForm('category', null, function () { renderCategoriesTab(container); });
     });
 
     container.querySelector('#btnDeleteAllCats').addEventListener('click', function () {
@@ -1795,22 +2205,8 @@
     container.querySelectorAll('.btn-edit-cat').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var id = this.getAttribute('data-id');
-        var cat = categories.find(function (c) { return c.id === id; });
-        if (!cat) return;
-        var currentLabel = (cat.label && cat.label.en) || cat.id.toUpperCase();
-        var newLabel = prompt('Edit Category English Name:', currentLabel);
-        if (newLabel === null) return;
-        var newId = prompt('Edit Category ID (lowercase, no spaces):', cat.id);
-        if (newId === null) return;
-        newId = (newId || cat.id).toLowerCase().replace(/[^a-z0-9_-]/g, '');
-        if (!newId) return;
-
-        window.POUCHEN_DATA_MANAGER.updateCategory(id, {
-          id: newId,
-          key: 'category.' + newId,
-          label: { en: newLabel || newId.toUpperCase(), my: newLabel || newId.toUpperCase(), 'zh-TW': newLabel || newId.toUpperCase(), vi: newLabel || newId.toUpperCase() }
-        });
-        renderCategoriesTab(container);
+        var cat = rawCategories.find(function (c) { return c.id === id; });
+        if (cat) openSimpleTaxonomyForm('category', cat, function () { renderCategoriesTab(container); });
       });
     });
 
@@ -1842,7 +2238,14 @@
   }
 
   function renderTagsTab(container) {
-    var tags = window.POUCHEN_TAGS || [];
+    var rawTags = window.POUCHEN_TAGS || [];
+    var tags = sortRowsForAdminTable(rawTags, 'tags', {
+      serial: function (tg, idx) { return getItemSerialNum(tg, idx + 1); },
+      id: function (tg) { return tg.id || ''; },
+      label: function (tg) { return (tg.label && tg.label.en) || tg.id || ''; }
+    }, false);
+    var canDrag = adminTableSort.tags.key === 'serial' && adminTableSort.tags.dir === 1;
+
     var html =
       '<div class="admin-card">' +
       '  <div class="admin-card-toolbar">' +
@@ -1854,6 +2257,9 @@
       '      <span class="admin-record-count" id="adminTagCount">' + tags.length + ' tags</span>' +
       '    </div>' +
       '    <div class="admin-toolbar-right">' +
+      '      <button type="button" class="btn btn-secondary admin-h9" id="btnRenumberSerials" title="' + escapeHtml(t('admin.serial.renumberTitle', 'Sort by Serial and renumber 1..N')) + '">' +
+      '        ' + adminSvg('list-ordered', 14) + ' <span>1..N</span>' +
+      '      </button>' +
       '      <button type="button" class="btn btn-primary admin-h9" id="btnAddTag">' +
       '        ' + adminSvg('plus', 14) + ' <span>' + escapeHtml(t('admin.tags.addBtn', 'Add Tag')) + '</span>' +
       '      </button>' +
@@ -1864,36 +2270,36 @@
       '  </div>' +
       '  <div class="admin-table-container">' +
       '    <table class="admin-table">' +
-      '      <thead><tr><th style="width:180px;">ID</th><th>Label &amp; Translation Key</th><th class="col-actions" style="width:140px;">Actions</th></tr></thead>' +
+      '      <thead><tr>' +
+      renderSortTh('tags', 'serial', t('admin.table.serial', 'Serial'), 'style="width:104px;"') +
+      renderSortTh('tags', 'id', t('admin.table.id', 'ID'), 'style="width:180px;"') +
+      renderSortTh('tags', 'label', t('admin.table.labelKey', 'Label & Translation Key')) +
+      '<th class="col-actions" style="width:140px;">Actions</th></tr></thead>' +
       '      <tbody id="adminTagsTbody">';
 
-    tags.forEach(function (tag) {
+    tags.forEach(function (tag, idx) {
       var labelEn = (tag.label && tag.label.en) || tag.id.toUpperCase();
+      var serialVal = getItemSerialNum(tag, idx + 1);
       html += '<tr data-id="' + escapeHtml(tag.id) + '">' +
+        '  <td><div class="admin-serial-cell"><span class="admin-drag-handle' + (canDrag ? '' : ' is-disabled') + '" title="' + (canDrag ? 'Drag row to reorder' : 'Sort by Serial ▲ to drag-reorder') + '">' + adminSvg('grip', 14) + '</span><input type="number" min="1" step="1" class="admin-serial-input" data-id="' + escapeHtml(tag.id) + '" value="' + escapeHtml(String(serialVal)) + '" aria-label="Serial"></div></td>' +
         '  <td><span class="admin-mono-badge">' + escapeHtml(tag.id) + '</span></td>' +
         '  <td><strong>' + escapeHtml(labelEn) + '</strong> <span class="admin-text-sub">(' + escapeHtml(tag.key || '') + ')</span></td>' +
         '  <td class="col-actions">' +
-        '    <button type="button" class="admin-action-btn btn-edit-tag" data-id="' + tag.id + '" title="Edit tag">' + adminSvg('edit', 14) + '</button>' +
-        '    <button type="button" class="admin-action-btn admin-action-danger btn-del-tag" data-id="' + tag.id + '" title="Delete tag">' + adminSvg('trash', 14) + '</button>' +
+        '    <button type="button" class="admin-action-btn btn-edit-tag" data-id="' + escapeHtml(tag.id) + '" title="Edit tag">' + adminSvg('edit', 14) + '</button>' +
+        '    <button type="button" class="admin-action-btn admin-action-danger btn-del-tag" data-id="' + escapeHtml(tag.id) + '" title="Delete tag">' + adminSvg('trash', 14) + '</button>' +
         '  </td>' +
         '</tr>';
     });
 
-    html += '</tbody></table></div></div>';
+    html += '</tbody></table></div></div><div id="tagFormModal" class="admin-submodal" hidden></div>';
     container.innerHTML = html;
 
+    bindTableSortAndSerial(container, '#adminTagsTbody', 'tags', 'tags', rawTags, function () {
+      renderTagsTab(container);
+    }, false);
+
     container.querySelector('#btnAddTag').addEventListener('click', function () {
-      var id = prompt('Enter new Tag ID (lowercase, e.g. sap):');
-      if (id) {
-        id = id.toLowerCase().replace(/[^a-z0-9_-]/g, '');
-        var label = prompt('Enter English Name / Label for this tag:', id.toUpperCase());
-        window.POUCHEN_DATA_MANAGER.addTag({
-          id: id,
-          key: 'tag.' + id,
-          label: { en: label || id.toUpperCase(), my: label || id.toUpperCase(), 'zh-TW': label || id.toUpperCase(), vi: label || id.toUpperCase() }
-        });
-        renderTagsTab(container);
-      }
+      openSimpleTaxonomyForm('tag', null, function () { renderTagsTab(container); });
     });
 
     container.querySelector('#btnDeleteAllTags').addEventListener('click', function () {
@@ -1907,22 +2313,8 @@
     container.querySelectorAll('.btn-edit-tag').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var id = this.getAttribute('data-id');
-        var tag = tags.find(function (t) { return t.id === id; });
-        if (!tag) return;
-        var currentLabel = (tag.label && tag.label.en) || tag.id.toUpperCase();
-        var newLabel = prompt('Edit Tag English Name:', currentLabel);
-        if (newLabel === null) return;
-        var newId = prompt('Edit Tag ID (lowercase, no spaces):', tag.id);
-        if (newId === null) return;
-        newId = (newId || tag.id).toLowerCase().replace(/[^a-z0-9_-]/g, '');
-        if (!newId) return;
-
-        window.POUCHEN_DATA_MANAGER.updateTag(id, {
-          id: newId,
-          key: 'tag.' + newId,
-          label: { en: newLabel || newId.toUpperCase(), my: newLabel || newId.toUpperCase(), 'zh-TW': newLabel || newId.toUpperCase(), vi: newLabel || newId.toUpperCase() }
-        });
-        renderTagsTab(container);
+        var tag = rawTags.find(function (t) { return t.id === id; });
+        if (tag) openSimpleTaxonomyForm('tag', tag, function () { renderTagsTab(container); });
       });
     });
 
@@ -1953,11 +2345,37 @@
     }
   }
 
+  function getIconUsagesForCard(ic) {
+    var dm = window.POUCHEN_DATA_MANAGER;
+    if (dm && dm.getIconUsages) {
+      return dm.getIconUsages(ic.path || ic.name);
+    }
+    var curArea = (dm && dm.getCurrentArea) ? dm.getCurrentArea().toLowerCase() : 'mm';
+    var list = [];
+    (window.POUCHEN_SYSTEMS || []).forEach(function (s) {
+      if (s && (s.icon === ic.path || s.icon === ic.name)) {
+        list.push({ kind: 'system', file: 'data/' + curArea + 'systems.json', id: s.id, label: (s.name && s.name.en) || s.id });
+      }
+    });
+    (window.POUCHEN_TEAM || []).forEach(function (m) {
+      if (m && (m.avatar === ic.path || m.avatar === ic.name)) {
+        list.push({ kind: 'member', file: 'data/' + curArea + 'members.json', id: m.id, label: m.nickname ? (m.nickname + ' (' + m.id + ')') : (m.name || m.id) });
+      }
+    });
+    return list;
+  }
+
   function renderIconsTab(container) {
     var dm = window.POUCHEN_DATA_MANAGER;
     var icons = (dm && dm.getIcons) ? dm.getIcons() : [];
     var pending = (dm && dm.getPendingIconChanges) ? dm.getPendingIconChanges() : { uploads: [], deletes: [], hasChanges: false };
-    var allSystems = window.POUCHEN_SYSTEMS || [];
+
+    if (dm && !renderIconsTab._crossFetched && dm.fetchAllRegionMembers && dm.fetchAllRegionSystems) {
+      renderIconsTab._crossFetched = true;
+      Promise.all([dm.fetchAllRegionMembers(), dm.fetchAllRegionSystems()]).then(function () {
+        if (currentTab === 'icons') renderIconsTab(container);
+      });
+    }
 
     refreshAdminDiffBadge();
 
@@ -2000,10 +2418,13 @@
       html += '<div class="admin-icons-empty">No icon files found in <code>assets/icons/</code>. Click <strong>Upload Icon</strong> to add one.</div>';
     } else {
       icons.forEach(function (ic) {
-        var usedSystems = allSystems.filter(function (s) {
-          return s.icon === ic.path || s.icon === ic.name;
-        });
-        var usedCount = usedSystems.length;
+        var usages = getIconUsagesForCard(ic);
+        var usedCount = usages.length;
+        var grouped = groupIconUsagesByFile(usages);
+        var fileListText = grouped.map(function (g) { return g.file.split('/').pop(); }).join(', ');
+        var usageTip = grouped.map(function (g) {
+          return g.file + ': ' + g.items.map(function (u) { return u.label; }).join(', ');
+        }).join(' | ');
         var statusTag = ic.status === 'new'
           ? '<span class="admin-icon-status is-new">New (Pending Push)</span>'
           : (ic.status === 'updated' ? '<span class="admin-icon-status is-updated">Updated (Pending Push)</span>' : '<span class="admin-icon-status is-synced">Repo</span>');
@@ -2018,14 +2439,15 @@
           '    <div class="admin-icon-filename" title="' + escapeHtml(ic.name) + '">' + escapeHtml(ic.name) + '</div>' +
           '    <div class="admin-icon-path" title="' + escapeHtml(ic.path) + '">' + escapeHtml(ic.path) + '</div>' +
           '    <div class="admin-icon-foot">' +
-          '      <span class="admin-icon-usage">' + (usedCount > 0 ? ('Used: ' + usedCount) : 'Unused') + '</span>' +
+          '      <span class="admin-icon-usage" title="' + escapeHtml(usageTip || 'Unused') + '">' + (usedCount > 0 ? ('Used: ' + usedCount) : 'Unused') + '</span>' +
           '      ' + statusTag +
           '    </div>' +
+          (fileListText ? '    <div class="admin-icon-files-hint" title="' + escapeHtml(usageTip) + '">' + escapeHtml(fileListText) + '</div>' : '') +
           '  </div>' +
           '  <div class="admin-icon-actions">' +
           '    <button type="button" class="admin-action-btn btn-view-icon-full" data-icon-name="' + escapeHtml(ic.name) + '" title="' + escapeHtml(t('admin.icons.viewFullTitle', 'View full-size image')) + '">' + adminSvg('maximize-2', 14) + '</button>' +
           '    <button type="button" class="admin-action-btn btn-copy-icon-path" data-path="' + escapeHtml(ic.path) + '" title="Copy path: ' + escapeHtml(ic.path) + '">' + adminSvg('copy', 14) + '</button>' +
-          '    <button type="button" class="admin-action-btn admin-action-danger btn-del-icon" data-name="' + escapeHtml(ic.name) + '" data-used="' + usedCount + '" title="Delete icon file">' + adminSvg('trash', 14) + '</button>' +
+          '    <button type="button" class="admin-action-btn admin-action-danger btn-del-icon" data-name="' + escapeHtml(ic.name) + '" data-used="' + usedCount + '" data-files="' + escapeHtml(grouped.map(function (g) { return g.file; }).join(', ')) + '" title="Delete icon file">' + adminSvg('trash', 14) + '</button>' +
           '  </div>' +
           '</div>';
       });
@@ -2057,10 +2479,7 @@
         var name = this.getAttribute('data-icon-name');
         var icObj = icons.find(function (x) { return x.name === name; });
         if (!icObj) return;
-        var used = allSystems.filter(function (s) {
-          return s.icon === icObj.path || s.icon === icObj.name;
-        });
-        openIconLightbox(icObj, used);
+        openIconLightbox(icObj, getIconUsagesForCard(icObj));
       });
     });
 
@@ -2135,8 +2554,9 @@
       btn.addEventListener('click', function () {
         var name = this.getAttribute('data-name');
         var used = parseInt(this.getAttribute('data-used') || '0', 10);
+        var files = this.getAttribute('data-files') || '';
         var msg = 'Delete icon "' + name + '" from assets/icons/?';
-        if (used > 0) msg += '\n\nWarning: ' + used + ' system(s) currently reference this icon.';
+        if (used > 0) msg += '\n\nWarning: ' + used + ' reference(s) currently use this icon' + (files ? (' in:\n' + files) : '.');
         if (confirm(msg)) {
           dm.deleteIconFile(name);
           renderIconsTab(container);
@@ -2902,12 +3322,7 @@
     });
 
     container.querySelector('#btnReloadServerJson').addEventListener('click', function () {
-      if (confirm(t('admin.export.confirmReload', 'Discard local browser edits and reload live data/*.json files from the server?'))) {
-        dm.reloadFromServer().then(function () {
-          refreshAdminDiffBadge();
-          renderStandalone();
-        });
-      }
+      confirmAndDiscardChanges();
     });
 
     container.querySelector('#btnResetDefaults').addEventListener('click', function () {
@@ -2961,6 +3376,7 @@
         });
       }
     }
+    bindVersionClick('headerVersionBtn');
     bindVersionClick('aboutVersionBadge');
     bindVersionClick('footerVersion');
 

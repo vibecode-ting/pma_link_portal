@@ -317,6 +317,30 @@
     });
   }
 
+  function parseExcelSerial(val, fallback) {
+    if (val === null || val === undefined || val === '') return fallback;
+    var n = Number(val);
+    return isFinite(n) ? n : fallback;
+  }
+
+  function sortBySerial(list, keepAllFirst) {
+    var indexed = (list || []).map(function (item, idx) {
+      var serialVal = (keepAllFirst && item.id === 'all')
+        ? 0
+        : parseExcelSerial(item.serial, idx + (keepAllFirst ? 0 : 1));
+      return { item: Object.assign({}, item, { serial: serialVal }), idx: idx };
+    });
+    indexed.sort(function (a, b) {
+      if (keepAllFirst) {
+        if (a.item.id === 'all' && b.item.id !== 'all') return -1;
+        if (b.item.id === 'all' && a.item.id !== 'all') return 1;
+      }
+      var diff = Number(a.item.serial) - Number(b.item.serial);
+      return diff !== 0 ? diff : (a.idx - b.idx);
+    });
+    return indexed.map(function (e) { return e.item; });
+  }
+
   // Generate multi-sheet workbook
   function exportToExcel(area, catalogData) {
     area = (area || 'MM').toUpperCase();
@@ -326,6 +350,7 @@
 
     // 1. Systems Sheet
     var sysHeaders = [
+      'Serial',
       'System ID',
       'System Name (EN)',
       'System Name (MY)',
@@ -343,7 +368,7 @@
       'Cross Region Support',
       'Added Date'
     ];
-    var sysRows = (catalogData.systems || []).map(function (sys) {
+    var sysRows = sortBySerial(catalogData.systems || [], false).map(function (sys, idx) {
       var n = sys.name || {};
       var nameEn = typeof n === 'string' ? n : (n.en || sys.id);
       var nameMy = typeof n === 'string' ? '' : (n.my || '');
@@ -351,6 +376,7 @@
       var nameVi = typeof n === 'string' ? '' : (n.vi || '');
 
       return [
+        String(parseExcelSerial(sys.serial, idx + 1)),
         sys.id || '',
         nameEn,
         nameMy,
@@ -372,6 +398,7 @@
 
     // 2. Categories Sheet
     var catHeaders = [
+      'Serial',
       'Category ID',
       'Translation Key',
       'Label (EN)',
@@ -379,9 +406,11 @@
       'Label (ZH-TW)',
       'Label (VI)'
     ];
-    var catRows = (catalogData.categories || []).map(function (cat) {
+    var catRows = sortBySerial(catalogData.categories || [], true).map(function (cat, idx) {
       var lbl = cat.label || {};
+      var serialVal = cat.id === 'all' ? 0 : parseExcelSerial(cat.serial, idx);
       return [
+        String(serialVal),
         cat.id || '',
         cat.key || ('category.' + cat.id),
         lbl.en || cat.id || '',
@@ -393,6 +422,7 @@
 
     // 3. Tags Sheet
     var tagHeaders = [
+      'Serial',
       'Tag ID',
       'Translation Key',
       'Label (EN)',
@@ -400,9 +430,10 @@
       'Label (ZH-TW)',
       'Label (VI)'
     ];
-    var tagRows = (catalogData.tags || []).map(function (tag) {
+    var tagRows = sortBySerial(catalogData.tags || [], false).map(function (tag, idx) {
       var lbl = tag.label || {};
       return [
+        String(parseExcelSerial(tag.serial, idx + 1)),
         tag.id || '',
         tag.key || ('tag.' + tag.id),
         lbl.en || tag.id || '',
@@ -414,6 +445,7 @@
 
     // 4. Members Sheet
     var memHeaders = [
+      'Serial',
       'Member ID',
       'Full Name',
       'Nickname',
@@ -432,7 +464,7 @@
       'Main Systems',
       'Backup Systems'
     ];
-    var memRows = (catalogData.team || []).map(function (m) {
+    var memRows = sortBySerial(catalogData.team || [], false).map(function (m, idx) {
       var r = m.role || {};
       var roleEn = typeof r === 'string' ? r : (r.en || '');
       var roleMy = typeof r === 'string' ? '' : (r.my || '');
@@ -440,6 +472,7 @@
       var roleVi = typeof r === 'string' ? '' : (r.vi || '');
 
       return [
+        String(parseExcelSerial(m.serial, idx + 1)),
         m.id || '',
         m.name || '',
         m.nickname || '',
@@ -622,8 +655,9 @@
       // 1. Systems
       if (sysRows.length >= 2) {
         var sysObjs = rowsToObjects(sysRows);
-        parsedSystems = sysObjs.map(function (o) {
+        parsedSystems = sortBySerial(sysObjs.map(function (o, idx) {
           var id = o['system id'] || o['id'] || ('sys-' + Date.now());
+          var serial = parseExcelSerial(o['serial'] || o['seq'] || o['sort'] || o['order'] || o['no'], idx + 1);
           var nameEn = o['system name (en)'] || o['name (en)'] || o['name'] || id;
           var nameMy = o['system name (my)'] || o['name (my)'] || nameEn;
           var nameZh = o['system name (zh-tw)'] || o['name (zh-tw)'] || o['name (zh)'] || nameEn;
@@ -638,6 +672,7 @@
           var isCross = crossVal === 'yes' || crossVal === 'true' || crossVal === '1';
 
           return {
+            serial: serial,
             id: id,
             name: { en: nameEn, my: nameMy, 'zh-TW': nameZh, vi: nameVi },
             url: o['url'] || o['link'] || 'https://',
@@ -652,20 +687,22 @@
             crossRegion: isCross,
             addedAt: o['added date'] || o['addedat'] || new Date().toISOString().split('T')[0]
           };
-        }).filter(function (s) { return Boolean(s.id); });
+        }).filter(function (s) { return Boolean(s.id); }), false);
       }
 
       // 2. Categories
       if (catRows.length >= 2) {
         var catObjs = rowsToObjects(catRows);
-        parsedCategories = catObjs.map(function (o) {
+        parsedCategories = catObjs.map(function (o, idx) {
           var id = (o['category id'] || o['id'] || '').toLowerCase().trim();
+          var serial = id === 'all' ? 0 : parseExcelSerial(o['serial'] || o['seq'] || o['sort'] || o['order'] || o['no'], idx + 1);
           var key = o['translation key'] || o['key'] || ('category.' + id);
           var lblEn = o['label (en)'] || o['name (en)'] || o['label'] || id;
           var lblMy = o['label (my)'] || o['name (my)'] || lblEn;
           var lblZh = o['label (zh-tw)'] || o['name (zh-tw)'] || o['label (zh)'] || lblEn;
           var lblVi = o['label (vi)'] || o['name (vi)'] || lblEn;
           return {
+            serial: serial,
             id: id,
             key: key,
             label: { en: lblEn, my: lblMy, 'zh-TW': lblZh, vi: lblVi }
@@ -675,36 +712,41 @@
         // Ensure 'all' category always exists
         if (!parsedCategories.some(function (c) { return c.id === 'all'; })) {
           parsedCategories.unshift({
+            serial: 0,
             id: 'all',
             key: 'category.all',
             label: { en: 'All', my: 'အားလုံး', 'zh-TW': '全部' }
           });
         }
+        parsedCategories = sortBySerial(parsedCategories, true);
       }
 
       // 3. Tags
       if (tagRows.length >= 2) {
         var tagObjs = rowsToObjects(tagRows);
-        parsedTags = tagObjs.map(function (o) {
+        parsedTags = sortBySerial(tagObjs.map(function (o, idx) {
           var id = (o['tag id'] || o['id'] || '').toLowerCase().trim();
+          var serial = parseExcelSerial(o['serial'] || o['seq'] || o['sort'] || o['order'] || o['no'], idx + 1);
           var key = o['translation key'] || o['key'] || ('tag.' + id);
           var lblEn = o['label (en)'] || o['name (en)'] || o['label'] || id.toUpperCase();
           var lblMy = o['label (my)'] || o['name (my)'] || lblEn;
           var lblZh = o['label (zh-tw)'] || o['name (zh-tw)'] || o['label (zh)'] || lblEn;
           var lblVi = o['label (vi)'] || o['name (vi)'] || lblEn;
           return {
+            serial: serial,
             id: id,
             key: key,
             label: { en: lblEn, my: lblMy, 'zh-TW': lblZh, vi: lblVi }
           };
-        }).filter(function (t) { return Boolean(t.id); });
+        }).filter(function (t) { return Boolean(t.id); }), false);
       }
 
       // 4. Members
       if (memRows.length >= 2) {
         var memObjs = rowsToObjects(memRows);
-        parsedTeam = memObjs.map(function (o) {
+        parsedTeam = sortBySerial(memObjs.map(function (o, idx) {
           var id = (o['member id'] || o['id'] || '').trim();
+          var serial = parseExcelSerial(o['serial'] || o['seq'] || o['sort'] || o['order'] || o['no'], idx + 1);
           var name = o['full name'] || o['name'] || id;
           var roleEn = o['role (en)'] || o['role'] || 'IT Support';
           var roleMy = o['role (my)'] || roleEn;
@@ -715,6 +757,7 @@
           var langStr = o['languages'] || o['lang'] || 'EN';
 
           return {
+            serial: serial,
             id: id,
             name: name,
             nickname: o['nickname'] || '',
@@ -730,7 +773,7 @@
             mainSystems: mainStr ? mainStr.split(',').map(function (s) { return s.trim(); }).filter(Boolean) : [],
             backupSystems: backStr ? backStr.split(',').map(function (s) { return s.trim(); }).filter(Boolean) : []
           };
-        }).filter(function (m) { return Boolean(m.id); });
+        }).filter(function (m) { return Boolean(m.id); }), false);
       }
 
       return {

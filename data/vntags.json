@@ -1,6 +1,7 @@
 {
   "tags": [
     {
+      "serial": 1,
       "id": "mes",
       "key": "tag.mes",
       "label": {
@@ -11,6 +12,7 @@
       }
     },
     {
+      "serial": 2,
       "id": "mps",
       "key": "tag.mps",
       "label": {
@@ -21,6 +23,7 @@
       }
     },
     {
+      "serial": 3,
       "id": "prd",
       "key": "tag.prd",
       "label": {
@@ -31,6 +34,7 @@
       }
     },
     {
+      "serial": 4,
       "id": "qas",
       "key": "tag.qas",
       "label": {

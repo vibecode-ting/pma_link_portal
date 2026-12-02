@@ -1,6 +1,7 @@
 {
   "categories": [
     {
+      "serial": 0,
       "id": "all",
       "key": "category.all",
       "label": {
@@ -11,6 +12,7 @@
       }
     },
     {
+      "serial": 1,
       "id": "production",
       "key": "category.production",
       "label": {
@@ -21,6 +23,7 @@
       }
     },
     {
+      "serial": 2,
       "id": "uat-test",
       "key": "category.uat-test",
       "label": {

@@ -1,6 +1,7 @@
 {
   "tags": [
     {
+      "serial": 1,
       "id": "mes",
       "key": "tag.mes",
       "label": {
@@ -11,6 +12,7 @@
       }
     },
     {
+      "serial": 2,
       "id": "mps",
       "key": "tag.mps",
       "label": {
@@ -21,6 +23,7 @@
       }
     },
     {
+      "serial": 3,
       "id": "shoe",
       "key": "tag.shoe",
       "label": {
@@ -31,6 +34,7 @@
       }
     },
     {
+      "serial": 4,
       "id": "sole",
       "key": "tag.sole",
       "label": {
@@ -41,6 +45,7 @@
       }
     },
     {
+      "serial": 5,
       "id": "prd",
       "key": "tag.prd",
       "label": {
@@ -51,6 +56,7 @@
       }
     },
     {
+      "serial": 6,
       "id": "qas",
       "key": "tag.qas",
       "label": {
@@ -61,6 +67,7 @@
       }
     },
     {
+      "serial": 7,
       "id": "reportlegacy",
       "key": "tag.reportlegacy",
       "label": {
@@ -71,6 +78,7 @@
       }
     },
     {
+      "serial": 8,
       "id": "b150",
       "key": "tag.b150",
       "label": {
@@ -81,6 +89,7 @@
       }
     },
     {
+      "serial": 9,
       "id": "b160",
       "key": "tag.b160",
       "label": {
@@ -91,6 +100,7 @@
       }
     },
     {
+      "serial": 10,
       "id": "it",
       "key": "tag.it",
       "label": {

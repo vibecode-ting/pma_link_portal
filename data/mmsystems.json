@@ -3,6 +3,7 @@
   "updatedAt": "2026-12-01T01:09:36.672Z",
   "systems": [
     {
+      "serial": 1,
       "id": "MES-SHOE-PRD",
       "name": {
         "en": "SHOE MES PRD",
@@ -31,6 +32,7 @@
       "hideFromMemberCard": false
     },
     {
+      "serial": 2,
       "id": "MES-SOLE-PRD",
       "name": {
         "en": "SOLE MES PRD",
@@ -59,6 +61,7 @@
       "hideFromMemberCard": false
     },
     {
+      "serial": 3,
       "id": "MES-SHOE-QAS",
       "name": {
         "en": "SHOE MES QAS",
@@ -87,6 +90,7 @@
       "hideFromMemberCard": false
     },
     {
+      "serial": 4,
       "id": "MES-SOLE-QAS",
       "name": {
         "en": "SOLE MES QAS",
@@ -115,6 +119,7 @@
       "hideFromMemberCard": false
     },
     {
+      "serial": 5,
       "id": "MPS-SHOE-PRD",
       "name": {
         "en": "SHOE MPS PRD",
@@ -143,6 +148,7 @@
       "hideFromMemberCard": false
     },
     {
+      "serial": 6,
       "id": "MPS-SHOE-QAS",
       "name": {
         "en": "SHOE MPS QAS",
@@ -171,6 +177,7 @@
       "hideFromMemberCard": false
     },
     {
+      "serial": 7,
       "id": "IT_PCB_WH_Metabase",
       "name": {
         "en": "IT PCB WH Metabase",
@@ -195,6 +202,7 @@
       "hideFromMemberCard": false
     },
     {
+      "serial": 8,
       "id": "ISSUE-LOG",
       "name": {
         "en": "ISSUE LOG",
@@ -221,6 +229,7 @@
       "hideFromMemberCard": false
     },
     {
+      "serial": 9,
       "id": "LEGACY-REPORT-SHOE-PRD",
       "name": {
         "en": "SHOE REPORT LEGACY",
@@ -249,6 +258,7 @@
       "hideFromMemberCard": false
     },
     {
+      "serial": 10,
       "id": "LEGACY-REPORT-SOLE-PRD",
       "name": {
         "en": "SOLE REPORT LEGACY",
@@ -277,6 +287,7 @@
       "hideFromMemberCard": false
     },
     {
+      "serial": 11,
       "id": "LEGACY-REPORT-SHOE-QAS",
       "name": {
         "en": "SHOE REPORT LEGACY",
@@ -305,6 +316,7 @@
       "hideFromMemberCard": false
     },
     {
+      "serial": 12,
       "id": "LEGACY-REPORT-SOLE-QAS",
       "name": {
         "en": "SOLE REPORT LEGACY",
@@ -333,6 +345,7 @@
       "hideFromMemberCard": false
     },
     {
+      "serial": 13,
       "id": "SCH-PRD",
       "name": {
         "en": "PRD-SCHEDULE-TOS",
@@ -355,6 +368,7 @@
       "hideFromMemberCard": false
     },
     {
+      "serial": 14,
       "id": "SCH-QAS",
       "name": {
         "en": "QAS-SCHEDULE-TOS",

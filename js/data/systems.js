@@ -93,6 +93,47 @@
     };
   }
 
+  function formatUpdatedAt(isoStr) {
+    if (!isoStr) return '';
+    try {
+      var d = new Date(isoStr);
+      if (isNaN(d.getTime())) return String(isoStr);
+      var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+      return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
+        ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    } catch (e) {
+      return String(isoStr);
+    }
+  }
+
+  function toValidSerial(val, fallback) {
+    if (val === null || val === undefined || val === '') return fallback;
+    var n = Number(val);
+    return isFinite(n) ? n : fallback;
+  }
+
+  function normalizeSerialList(list, keepAllFirst) {
+    var arr = Array.isArray(list) ? list.slice() : [];
+    var indexed = arr.map(function (item, idx) {
+      var copy = Object.assign({}, item);
+      if (keepAllFirst && copy.id === 'all') {
+        copy.serial = 0;
+      } else {
+        copy.serial = toValidSerial(copy.serial, idx + (keepAllFirst ? 0 : 1));
+      }
+      return { item: copy, idx: idx };
+    });
+    indexed.sort(function (a, b) {
+      if (keepAllFirst) {
+        if (a.item.id === 'all' && b.item.id !== 'all') return -1;
+        if (b.item.id === 'all' && a.item.id !== 'all') return 1;
+      }
+      var diff = Number(a.item.serial) - Number(b.item.serial);
+      return diff !== 0 ? diff : (a.idx - b.idx);
+    });
+    return indexed.map(function (entry) { return entry.item; });
+  }
+
   function syncGlobals() {
     window.POUCHEN_CURRENT_AREA = currentArea;
     window.POUCHEN_CATEGORIES = catalogData.categories || [];
@@ -118,16 +159,19 @@
     }
 
     if (typeof document !== 'undefined') {
+      var ver = catalogData.version || '1.1.0';
+      var formattedTs = formatUpdatedAt(catalogData.updatedAt);
+      var oneLineTip = 'Released Version: v' + ver + (formattedTs ? ' · Last Updated: ' + formattedTs : '');
       var hv = document.getElementById('headerVersion');
+      var hvb = document.getElementById('headerVersionBtn');
+      var hvt = document.getElementById('headerVersionTooltip');
       var av = document.getElementById('aboutVersionBadge');
-      var verTip = 'Admin Portal (Ctrl+Alt+L)' + (catalogData.updatedAt ? ' · Updated: ' + catalogData.updatedAt : '');
-      if (hv) {
-        hv.textContent = 'v' + (catalogData.version || '1.1.0');
-        hv.title = verTip;
-      }
-      if (av) {
-        av.title = verTip;
-      }
+      var avVal = document.getElementById('aboutVersionValue');
+      if (hv) hv.textContent = 'Ver : ' + ver;
+      if (hvt) hvt.textContent = oneLineTip;
+      if (hvb) hvb.setAttribute('aria-label', oneLineTip + ' (Admin Portal Ctrl+Alt+L)');
+      if (avVal) avVal.textContent = 'v' + ver;
+      if (av) av.title = oneLineTip + ' · Click for Admin Portal (Ctrl+Alt+L)';
       var areaSub = document.getElementById('headerAreaSub');
       if (areaSub && AREAS[currentArea]) {
         areaSub.textContent = AREAS[currentArea].org;
@@ -493,26 +537,36 @@
         var metaData = jsons[3] || {};
         var memData = jsons[4] || {};
 
+        var rawCats = catData.categories || [{ id: 'all', serial: 0, key: 'category.all', label: { en: 'All', my: 'အားလုံး', 'zh-TW': '全部' } }];
+        var normCats = normalizeSerialList(rawCats, true);
+        var normTags = normalizeSerialList(tagData.tags || [], false);
+        var normSys = normalizeSerialList(sysData.systems || [], false);
+        var normTeam = normalizeSerialList(memData.members || [], false);
+
         catalogData = {
           version: metaData.version || '1.1.0',
           updatedAt: metaData.updatedAt || '',
           webhookUrl: metaData.webhookUrl || DEFAULT_DATA.webhookUrl,
           contactEmail: metaData.contactEmail || DEFAULT_DATA.contactEmail,
-          categories: catData.categories || [{ id: 'all', key: 'category.all', label: { en: 'All', my: 'အားလုံး', 'zh-TW': '全部' } }],
-          tags: tagData.tags || [],
-          systems: sysData.systems || [],
-          team: memData.members || [],
+          categories: normCats,
+          tags: normTags,
+          systems: normSys,
+          team: normTeam,
           _localDirty: false
         };
         currentArea = targetArea;
         serverBaselineByArea[targetArea] = {
           version: metaData.version || '1.1.0',
           updatedAt: metaData.updatedAt || '',
-          systems: cloneJson(sysData.systems || []),
-          categories: cloneJson(catData.categories || []),
-          tags: cloneJson(tagData.tags || []),
-          members: cloneJson(memData.members || [])
+          systems: cloneJson(normSys),
+          categories: cloneJson(normCats),
+          tags: cloneJson(normTags),
+          members: cloneJson(normTeam)
         };
+        allRegionSystemsByArea[targetArea] = cloneJson(normSys);
+        allRegionMembersByArea[targetArea] = normTeam.map(function (m) {
+          return Object.assign({}, m, { area: targetArea });
+        });
         window.POUCHEN_DATA_LOADED = true;
         syncGlobals();
         return catalogData;
@@ -524,6 +578,15 @@
         syncGlobals();
         return catalogData;
       });
+  }
+
+  function normalizeSavedCatalog(savedData) {
+    if (!savedData || typeof savedData !== 'object') return savedData;
+    savedData.categories = normalizeSerialList(savedData.categories || [], true);
+    savedData.tags = normalizeSerialList(savedData.tags || [], false);
+    savedData.systems = normalizeSerialList(savedData.systems || [], false);
+    savedData.team = normalizeSerialList(savedData.team || [], false);
+    return savedData;
   }
 
   function loadData(explicitArea) {
@@ -540,7 +603,7 @@
       var savedData = null;
       try {
         saved = localStorage.getItem(storageKey);
-        if (saved) savedData = JSON.parse(saved);
+        if (saved) savedData = normalizeSavedCatalog(JSON.parse(saved));
       } catch (e) {
         console.warn('[Data] Failed reading localStorage for ' + currentArea, e);
       }
@@ -617,15 +680,32 @@
     });
   }
 
+  function clearCardOrderCache() {
+    try { localStorage.removeItem('pouchen.card_order'); } catch (e) {}
+  }
+
   function reloadFromServer() {
     var storageKey = getStorageKey(currentArea);
     try {
       localStorage.removeItem(storageKey);
       localStorage.removeItem(WEBHOOK_STORAGE_KEY);
+      localStorage.removeItem(ICONS_STATE_KEY);
+      localStorage.removeItem('pouchen.card_order');
     } catch (e) {}
-    return fetchAllFromServer(currentArea).then(function (data) {
+    iconsState.uploads = {};
+    iconsState.deletes = {};
+    return Promise.all([
+      fetchAllFromServer(currentArea),
+      loadIconsManifest(),
+      fetchAllRegionMembers(),
+      fetchAllRegionSystems()
+    ]).then(function (res) {
+      window.POUCHEN_ICONS = getIcons();
+      try {
+        window.dispatchEvent(new CustomEvent('pouchen:iconschange', { detail: window.POUCHEN_ICONS }));
+      } catch (e) {}
       window.dispatchEvent(new CustomEvent('pouchen:datachange', { detail: catalogData }));
-      return data;
+      return res[0];
     });
   }
 
@@ -652,6 +732,10 @@
     catalogData.updatedAt = new Date().toISOString();
     catalogData._localDirty = true;
     delete catalogData._pushedAt;
+    allRegionSystemsByArea[currentArea] = cloneJson(catalogData.systems || []);
+    allRegionMembersByArea[currentArea] = (catalogData.team || []).map(function (m) {
+      return Object.assign({}, m, { area: currentArea });
+    });
     try {
       localStorage.setItem(getStorageKey(currentArea), JSON.stringify(catalogData, null, 2));
     } catch (e) {
@@ -665,6 +749,7 @@
     try {
       localStorage.removeItem(WEBHOOK_STORAGE_KEY);
       localStorage.removeItem(getStorageKey(currentArea));
+      localStorage.removeItem('pouchen.card_order');
     } catch (e) {}
 
     catalogData = {
@@ -672,7 +757,7 @@
       updatedAt: new Date().toISOString(),
       webhookUrl: catalogData.webhookUrl || '',
       contactEmail: catalogData.contactEmail || DEFAULT_DATA.contactEmail,
-      categories: [{ id: 'all', key: 'category.all', label: { en: 'All', my: 'အားလုံး', 'zh-TW': '全部' } }],
+      categories: [{ id: 'all', serial: 0, key: 'category.all', label: { en: 'All', my: 'အားလုံး', 'zh-TW': '全部' } }],
       tags: [],
       systems: [],
       team: []
@@ -681,12 +766,135 @@
     return Promise.resolve(catalogData);
   }
 
+  function getCollectionKey(type) {
+    if (type === 'members' || type === 'team') return 'team';
+    return type;
+  }
+
+  function getNextSerial(list, keepAllFirst) {
+    var max = 0;
+    (list || []).forEach(function (item) {
+      if (keepAllFirst && item.id === 'all') return;
+      var s = Number(item.serial);
+      if (isFinite(s) && s > max) max = s;
+    });
+    return max + 1;
+  }
+
+  function sortCollection(type, movedId, oldSerial, newSerial) {
+    var key = getCollectionKey(type);
+    var keepAllFirst = key === 'categories';
+    var arr = Array.isArray(catalogData[key]) ? catalogData[key] : [];
+    var indexed = arr.map(function (item, idx) {
+      var copy = Object.assign({}, item);
+      if (keepAllFirst && copy.id === 'all') {
+        copy.serial = 0;
+      } else {
+        copy.serial = toValidSerial(copy.serial, idx + (keepAllFirst ? 0 : 1));
+      }
+      return { item: copy, idx: idx };
+    });
+
+    indexed.sort(function (a, b) {
+      if (keepAllFirst) {
+        if (a.item.id === 'all' && b.item.id !== 'all') return -1;
+        if (b.item.id === 'all' && a.item.id !== 'all') return 1;
+      }
+      var diff = Number(a.item.serial) - Number(b.item.serial);
+      if (diff !== 0) return diff;
+      if (movedId && oldSerial !== undefined && newSerial !== undefined && oldSerial !== newSerial) {
+        if (a.item.id === movedId && b.item.id !== movedId) return newSerial < oldSerial ? -1 : 1;
+        if (b.item.id === movedId && a.item.id !== movedId) return newSerial < oldSerial ? 1 : -1;
+      }
+      return a.idx - b.idx;
+    });
+
+    catalogData[key] = indexed.map(function (e) { return e.item; });
+    if (key === 'systems') clearCardOrderCache();
+  }
+
+  function updateSerial(type, id, nextSerial) {
+    var key = getCollectionKey(type);
+    var list = catalogData[key];
+    if (!Array.isArray(list)) return false;
+    var item = list.find(function (x) { return x.id === id; });
+    if (!item || (key === 'categories' && id === 'all')) return false;
+    var parsed = Number(nextSerial);
+    if (!isFinite(parsed) || parsed < 1) return false;
+    var oldSerial = toValidSerial(item.serial, 1);
+    item.serial = Math.round(parsed * 100) / 100;
+    sortCollection(key, id, oldSerial, item.serial);
+    persistData();
+    return true;
+  }
+
+  function reorderItems(type, orderedIds) {
+    var key = getCollectionKey(type);
+    var keepAllFirst = key === 'categories';
+    var list = catalogData[key];
+    if (!Array.isArray(list) || !Array.isArray(orderedIds)) return false;
+
+    var byId = {};
+    list.forEach(function (item) { byId[item.id] = item; });
+
+    var nextList = [];
+    var seen = {};
+    if (keepAllFirst && byId.all) {
+      byId.all.serial = 0;
+      nextList.push(byId.all);
+      seen.all = true;
+    }
+
+    var seq = 1;
+    orderedIds.forEach(function (id) {
+      if (seen[id] || !byId[id]) return;
+      seen[id] = true;
+      var item = Object.assign({}, byId[id], { serial: seq++ });
+      nextList.push(item);
+    });
+
+    list.forEach(function (item) {
+      if (seen[item.id]) return;
+      seen[item.id] = true;
+      nextList.push(Object.assign({}, item, { serial: seq++ }));
+    });
+
+    catalogData[key] = nextList;
+    if (key === 'systems') clearCardOrderCache();
+    persistData();
+    return true;
+  }
+
+  function renumberSerials(type) {
+    var key = getCollectionKey(type);
+    var keepAllFirst = key === 'categories';
+    sortCollection(key);
+    var seq = 1;
+    catalogData[key] = (catalogData[key] || []).map(function (item) {
+      if (keepAllFirst && item.id === 'all') {
+        return Object.assign({}, item, { serial: 0 });
+      }
+      return Object.assign({}, item, { serial: seq++ });
+    });
+    if (key === 'systems') clearCardOrderCache();
+    persistData();
+  }
+
   function replaceAllData(newData) {
     if (!newData) return;
-    if (Array.isArray(newData.systems)) catalogData.systems = newData.systems;
-    if (Array.isArray(newData.categories)) catalogData.categories = newData.categories;
-    if (Array.isArray(newData.tags)) catalogData.tags = newData.tags;
-    if (Array.isArray(newData.team)) catalogData.team = newData.team;
+    if (Array.isArray(newData.systems)) {
+      catalogData.systems = normalizeSerialList(newData.systems, false);
+      clearCardOrderCache();
+    }
+    if (Array.isArray(newData.categories)) {
+      catalogData.categories = normalizeSerialList(newData.categories, true);
+    }
+    if (Array.isArray(newData.tags)) {
+      catalogData.tags = normalizeSerialList(newData.tags, false);
+    }
+    if (Array.isArray(newData.team)) {
+      catalogData.team = normalizeSerialList(newData.team, false);
+    }
     persistData();
   }
 
@@ -728,7 +936,9 @@
   function addSystem(sys) {
     if (!sys.id) sys.id = 'sys-' + Date.now();
     if (sys && sys.description !== undefined) delete sys.description;
+    sys.serial = toValidSerial(sys.serial, getNextSerial(catalogData.systems, false));
     catalogData.systems.push(sys);
+    sortCollection('systems', sys.id, Number.MAX_SAFE_INTEGER, sys.serial);
     if (sys.handledBy) {
       syncMemberForSystem(sys.id, sys.handledBy, sys.name && (sys.name.en || sys.name));
     }
@@ -738,13 +948,17 @@
   function updateSystem(id, newSys) {
     var idx = catalogData.systems.findIndex(function (s) { return s.id === id; });
     if (idx !== -1) {
-      catalogData.systems[idx] = Object.assign({}, catalogData.systems[idx], newSys);
-      if (catalogData.systems[idx].description !== undefined) {
-        delete catalogData.systems[idx].description;
+      var prev = catalogData.systems[idx];
+      var oldSerial = toValidSerial(prev.serial, idx + 1);
+      var merged = Object.assign({}, prev, newSys);
+      merged.serial = toValidSerial(merged.serial, oldSerial);
+      if (merged.description !== undefined) {
+        delete merged.description;
       }
+      catalogData.systems[idx] = merged;
+      sortCollection('systems', merged.id, oldSerial, merged.serial);
       if (newSys.handledBy !== undefined) {
-        var sObj = catalogData.systems[idx];
-        var sName = sObj.name && (sObj.name.en || sObj.name);
+        var sName = merged.name && (merged.name.en || merged.name);
         syncMemberForSystem(id, newSys.handledBy, sName);
       }
       persistData();
@@ -761,14 +975,21 @@
   function addCategory(cat) {
     if (!cat.id) cat.id = 'cat-' + Date.now();
     if (!cat.key) cat.key = 'category.' + cat.id;
+    cat.serial = cat.id === 'all' ? 0 : toValidSerial(cat.serial, getNextSerial(catalogData.categories, true));
     catalogData.categories.push(cat);
+    sortCollection('categories', cat.id, Number.MAX_SAFE_INTEGER, cat.serial);
     persistData();
   }
 
   function updateCategory(id, cat) {
     var idx = catalogData.categories.findIndex(function (c) { return c.id === id; });
     if (idx !== -1) {
-      catalogData.categories[idx] = Object.assign({}, catalogData.categories[idx], cat);
+      var prev = catalogData.categories[idx];
+      var oldSerial = toValidSerial(prev.serial, idx);
+      var merged = Object.assign({}, prev, cat);
+      merged.serial = merged.id === 'all' ? 0 : toValidSerial(merged.serial, oldSerial);
+      catalogData.categories[idx] = merged;
+      sortCollection('categories', merged.id, oldSerial, merged.serial);
       persistData();
       return true;
     }
@@ -785,14 +1006,21 @@
   function addTag(tag) {
     if (!tag.id) tag.id = 'tag-' + Date.now();
     if (!tag.key) tag.key = 'tag.' + tag.id;
+    tag.serial = toValidSerial(tag.serial, getNextSerial(catalogData.tags, false));
     catalogData.tags.push(tag);
+    sortCollection('tags', tag.id, Number.MAX_SAFE_INTEGER, tag.serial);
     persistData();
   }
 
   function updateTag(id, tag) {
     var idx = catalogData.tags.findIndex(function (t) { return t.id === id; });
     if (idx !== -1) {
-      catalogData.tags[idx] = Object.assign({}, catalogData.tags[idx], tag);
+      var prev = catalogData.tags[idx];
+      var oldSerial = toValidSerial(prev.serial, idx + 1);
+      var merged = Object.assign({}, prev, tag);
+      merged.serial = toValidSerial(merged.serial, oldSerial);
+      catalogData.tags[idx] = merged;
+      sortCollection('tags', merged.id, oldSerial, merged.serial);
       persistData();
       return true;
     }
@@ -808,7 +1036,9 @@
     if (!catalogData.team) catalogData.team = [];
     if (!member.id) member.id = (member.nickname || 'member').toLowerCase().replace(/[^a-z0-9]/g, '') || ('m-' + Date.now());
     if (!member.avatar) member.avatar = 'assets/icons/avatar.svg';
+    member.serial = toValidSerial(member.serial, getNextSerial(catalogData.team, false));
     catalogData.team.push(member);
+    sortCollection('team', member.id, Number.MAX_SAFE_INTEGER, member.serial);
     syncSystemsForMember(member.id, member.mainSystems);
     persistData();
   }
@@ -817,7 +1047,12 @@
     if (!catalogData.team) catalogData.team = [];
     var idx = catalogData.team.findIndex(function (m) { return m.id === id; });
     if (idx !== -1) {
-      catalogData.team[idx] = Object.assign({}, catalogData.team[idx], member);
+      var prev = catalogData.team[idx];
+      var oldSerial = toValidSerial(prev.serial, idx + 1);
+      var merged = Object.assign({}, prev, member);
+      merged.serial = toValidSerial(merged.serial, oldSerial);
+      catalogData.team[idx] = merged;
+      sortCollection('team', merged.id, oldSerial, merged.serial);
       syncSystemsForMember(id, member.mainSystems);
       persistData();
       return true;
@@ -1283,10 +1518,10 @@
       serverBaselineByArea[targetArea] = {
         version: (jsons[3] && jsons[3].version) || '1.1.0',
         updatedAt: (jsons[3] && jsons[3].updatedAt) || '',
-        systems: cloneJson((jsons[0] && jsons[0].systems) || []),
-        categories: cloneJson((jsons[1] && jsons[1].categories) || []),
-        tags: cloneJson((jsons[2] && jsons[2].tags) || []),
-        members: cloneJson((jsons[4] && jsons[4].members) || [])
+        systems: cloneJson(normalizeSerialList((jsons[0] && jsons[0].systems) || [], false)),
+        categories: cloneJson(normalizeSerialList((jsons[1] && jsons[1].categories) || [], true)),
+        tags: cloneJson(normalizeSerialList((jsons[2] && jsons[2].tags) || [], false)),
+        members: cloneJson(normalizeSerialList((jsons[4] && jsons[4].members) || [], false))
       };
       try {
         window.dispatchEvent(new CustomEvent('pouchen:datachange', { detail: catalogData }));
@@ -1526,6 +1761,42 @@
     };
   }
 
+  function normalizeIconMatchKey(val) {
+    var s = String(val || '').trim().replace(/^\.\//, '');
+    if (!s) return '';
+    if (s.indexOf('assets/icons/') === 0) return s.slice('assets/icons/'.length).toLowerCase();
+    if (s.indexOf('/') === -1 && s.indexOf('\\') === -1) return s.toLowerCase();
+    return s.toLowerCase();
+  }
+
+  function getIconUsages(iconPathOrName) {
+    var targetKey = normalizeIconMatchKey(iconPathOrName);
+    if (!targetKey) return [];
+    var usages = [];
+    Object.keys(AREAS).forEach(function (a) {
+      var paths = getAreaFilePaths(a);
+      var sysList = (a === currentArea) ? (catalogData.systems || []) : (allRegionSystemsByArea[a] || []);
+      var memList = (a === currentArea) ? (catalogData.team || []) : (allRegionMembersByArea[a] || []);
+
+      sysList.forEach(function (s) {
+        if (!s) return;
+        if (normalizeIconMatchKey(s.icon) === targetKey) {
+          var sName = (s.name && s.name.en) || (typeof s.name === 'string' ? s.name : '') || s.id;
+          usages.push({ kind: 'system', area: a, file: paths.systems, id: s.id, label: sName });
+        }
+      });
+
+      memList.forEach(function (m) {
+        if (!m) return;
+        if (normalizeIconMatchKey(m.avatar) === targetKey) {
+          var mLabel = m.nickname ? (m.nickname + ' (' + m.id + ')') : (m.name || m.id);
+          usages.push({ kind: 'member', area: a, file: paths.members, id: m.id, label: mLabel });
+        }
+      });
+    });
+    return usages;
+  }
+
   window.POUCHEN_ICONS = getIcons();
 
   window.POUCHEN_DATA_MANAGER = {
@@ -1541,6 +1812,7 @@
     fetchAllRegionSystems: fetchAllRegionSystems,
     loadIconsManifest: loadIconsManifest,
     getIcons: getIcons,
+    getIconUsages: getIconUsages,
     resolveIconSrc: resolveIconSrc,
     uploadIconFiles: uploadIconFiles,
     deleteIconFile: deleteIconFile,
@@ -1555,10 +1827,14 @@
     setClientIp: setClientIp,
     detectLocalIp: detectLocalIp,
     reloadFromServer: reloadFromServer,
+    discardChanges: reloadFromServer,
     markPushed: markPushed,
     persistData: persistData,
     resetToDefaults: resetToDefaults,
     replaceAllData: replaceAllData,
+    updateSerial: updateSerial,
+    reorderItems: reorderItems,
+    renumberSerials: renumberSerials,
     addSystem: addSystem,
     updateSystem: updateSystem,
     deleteSystem: deleteSystem,
@@ -1571,6 +1847,7 @@
     addTeamMember: addTeamMember,
     updateTeamMember: updateTeamMember,
     deleteTeamMember: deleteTeamMember,
+    deleteMember: deleteTeamMember,
     getGitLabConfig: getGitLabConfig,
     setGitLabConfig: setGitLabConfig,
     setWebhookUrl: setWebhookUrl,

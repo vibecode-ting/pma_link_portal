@@ -4,6 +4,7 @@
   "organization": "Pouchen Vietnam · VN-IT Team",
   "members": [
     {
+      "serial": 1,
       "id": "nguyenminh",
       "name": "Nguyen Van Minh",
       "nickname": "Minh",
@@ -30,6 +31,7 @@
       "backupSystems": []
     },
     {
+      "serial": 2,
       "id": "trananh",
       "name": "Tran Tuan Anh",
       "nickname": "Anh",
@@ -54,6 +56,7 @@
       "backupSystems": []
     },
     {
+      "serial": 3,
       "id": "lehong",
       "name": "Le Thi Hong",
       "nickname": "Hong",

@@ -4,6 +4,7 @@
   "organization": "Pouchen Myanmar Adidas · MM-IT PCB Team",
   "members": [
     {
+      "serial": 1,
       "id": "tinghah",
       "name": "Htet Aung Hlaing",
       "nickname": "Ting",
@@ -33,6 +34,7 @@
       "backupSystems": []
     },
     {
+      "serial": 2,
       "id": "harrylihhz",
       "name": "Hein Htet Zaw",
       "nickname": "Henry",
@@ -61,6 +63,7 @@
       "backupSystems": []
     },
     {
+      "serial": 3,
       "id": "sawdayechan",
       "name": "Saw D Aye Chan",
       "nickname": "DD",
@@ -88,6 +91,7 @@
       ]
     },
     {
+      "serial": 4,
       "id": "lamyatoo",
       "name": "La Myat Oo",
       "nickname": "La Myat",
@@ -112,6 +116,7 @@
       "backupSystems": []
     },
     {
+      "serial": 5,
       "id": "nyeinlwinoo",
       "name": "Nyein Lwin Oo",
       "nickname": "Nyein",
