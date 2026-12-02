@@ -1,6 +1,6 @@
 {
-  "version": "1.0.2",
-  "updatedAt": "2026-12-01T01:09:36.672Z",
+  "version": "Beta - TEST",
+  "updatedAt": "2026-12-02T09:09:08.531Z",
   "organization": "Pouchen Myanmar Adidas · MM-IT PCB Team",
   "members": [
     {
@@ -13,12 +13,13 @@
       "mobile": "+959 786579514",
       "email": "ting.hah@pouchen.com.mm",
       "teams": "ting.hah@pouchen.com",
-      "website": "",
+      "website": "https://tinghah.myanmardev.com",
       "avatar": "assets/icons/ting.png",
       "color": "#0b6bcb",
       "languages": [
         "EN",
-        "MM"
+        "MM",
+        "TW"
       ],
       "mainSystems": [
         "SHOE MES PRD",
@@ -43,7 +44,8 @@
       "color": "#16a34a",
       "languages": [
         "EN",
-        "MM"
+        "MM",
+        "TW"
       ],
       "mainSystems": [
         "SOLE MES PRD",
@@ -97,13 +99,93 @@
     },
     {
       "serial": 5,
+      "id": "thetpaing",
+      "name": "Aung Thet Paing Oo",
+      "nickname": "Thet Paing",
+      "plant": "OAIT - Planning Team",
+      "extension": "Ext: 7755",
+      "mobile": "",
+      "email": "",
+      "teams": "",
+      "website": "",
+      "avatar": "assets/icons/paing.png",
+      "color": "#0b6bcb",
+      "languages": [
+        "EN",
+        "MM"
+      ],
+      "mainSystems": [],
+      "backupSystems": []
+    },
+    {
+      "serial": 6,
       "id": "nyeinlwinoo",
       "name": "Nyein Lwin Oo",
       "nickname": "Nyein",
       "plant": "ACIT - Infra Team",
-      "extension": "Ext: 7755",
-      "mobile": "+959 123456789",
+      "extension": "Ext: 7756",
+      "mobile": "",
       "email": "nyeinlwinoo@pouchen.com.mm",
+      "teams": "nyeinlwinoo@pouchen.com",
+      "website": "",
+      "avatar": "assets/icons/avatar.svg",
+      "color": "#0b6bcb",
+      "languages": [
+        "EN",
+        "MM"
+      ],
+      "mainSystems": [],
+      "backupSystems": []
+    },
+    {
+      "serial": 7,
+      "id": "aungkomin",
+      "name": "Aung Ko Min",
+      "nickname": "Aung Ko",
+      "plant": "ACIT - Infra Team",
+      "extension": "Ext: 7619",
+      "mobile": "+959 500766",
+      "email": "aungkomin@pouchen.com.mm",
+      "teams": "hiagkomin@gmail.com",
+      "website": "",
+      "avatar": "assets/icons/avatar.svg",
+      "color": "#0b6bcb",
+      "languages": [
+        "EN",
+        "MM"
+      ],
+      "mainSystems": [],
+      "backupSystems": []
+    },
+    {
+      "serial": 8,
+      "id": "waiyan",
+      "name": "Wai Yan",
+      "nickname": "Wai Yan",
+      "plant": "ACIT - Infra Team",
+      "extension": "Ext: 7753",
+      "mobile": "",
+      "email": "",
+      "teams": "",
+      "website": "",
+      "avatar": "assets/icons/avatar.svg",
+      "color": "#0b6bcb",
+      "languages": [
+        "EN",
+        "MM"
+      ],
+      "mainSystems": [],
+      "backupSystems": []
+    },
+    {
+      "serial": 9,
+      "id": "ngwe",
+      "name": "Ngwe Naing Htun",
+      "nickname": "Ngwe",
+      "plant": "ACIT - Infra Team",
+      "extension": "Ext: 7619",
+      "mobile": "",
+      "email": "",
       "teams": "",
       "website": "",
       "avatar": "assets/icons/avatar.svg",

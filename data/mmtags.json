@@ -109,6 +109,17 @@
         "zh-TW": "IT",
         "vi": "IT"
       }
+    },
+    {
+      "serial": 11,
+      "id": "ga",
+      "key": "tag.ga",
+      "label": {
+        "en": "GA",
+        "my": "GA",
+        "zh-TW": "GA",
+        "vi": "GA"
+      }
     }
   ]
 }
