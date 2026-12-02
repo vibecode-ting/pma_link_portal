@@ -105,7 +105,7 @@
       return '<div class="card-thumb-wrapper">' +
         '<img src="' + escapedSrc + '" class="card-thumb-bg" aria-hidden="true">' +
         '<img src="' + escapedSrc + '" class="card-thumb-img" alt="logo" loading="lazy"' +
-        ' onload="(function(img){var r=img.naturalWidth/img.naturalHeight;var bg=img.previousSibling;if(bg){if(r>=1.7&&r<=2.3){bg.style.display=\'none\';img.style.objectFit=\'cover\';}else{bg.style.display=\'\';img.style.objectFit=\'contain\';}};})(this)"' +
+        ' onload="(function(img){if(img.closest&&img.closest(\'.table-icon-wrap\')){img.style.objectFit=\'contain\';return;}var r=img.naturalWidth/img.naturalHeight;var bg=img.previousSibling;if(bg){if(r>=1.7&&r<=2.3){bg.style.display=\'none\';img.style.objectFit=\'cover\';}else{bg.style.display=\'\';img.style.objectFit=\'contain\';}};})(this)"' +
         ' onerror="this.style.display=\'none\';">' +
         '</div>';
     }
@@ -155,12 +155,13 @@
     if (!hv && !av && !avVal) return;
     var meta = window.POUCHEN_META || {};
     var ver = meta.version || '1.1.0';
+    var displayVer = /^\d/.test(ver) ? ('v' + ver) : ver;
     var formattedTs = formatMetaTimestamp(meta.updatedAt);
-    var oneLineTip = 'Released Version: v' + ver + (formattedTs ? ' · Last Updated: ' + formattedTs : '');
+    var oneLineTip = 'Released Version: ' + displayVer + (formattedTs ? ' · Last Updated: ' + formattedTs : '');
     if (hv) hv.textContent = 'Ver : ' + ver;
     if (hvt) hvt.textContent = oneLineTip;
     if (hvb) hvb.setAttribute('aria-label', oneLineTip + ' (Admin Portal Ctrl+Alt+L)');
-    if (avVal) avVal.textContent = 'v' + ver;
+    if (avVal) avVal.textContent = displayVer;
     if (av) av.title = oneLineTip + ' · Click for Admin Portal (Ctrl+Alt+L)';
   }
 
@@ -977,7 +978,7 @@
 
         tableHtml += '<tr data-id="' + sys.id + '">';
         tableHtml += '  <td class="table-pin-col"><button type="button" class="table-pin-btn' + (isPinned ? ' pinned' : '') + '" data-id="' + sys.id + '" title="' + (isPinned ? 'Unpin' : 'Pin to top') + '">' + (isPinned ? '⭐' : '☆') + '</button></td>';
-        tableHtml += '  <td><div class="table-icon-wrap">' + renderSystemIcon(sys.icon) + '</div></td>';
+        tableHtml += '  <td class="table-icon-cell"><div class="table-icon-wrap">' + renderSystemIcon(sys.icon) + '</div></td>';
         tableHtml += '  <td class="table-name-cell"><div class="table-name-top"><a href="' + escapeHtml(sys.url) + '" target="_blank" rel="noopener noreferrer" class="table-sys-name" title="Open ' + escapeHtml(name) + '">' + escapeHtml(name) + ' ↗</a></div><div class="table-sys-url" title="' + escapeHtml(sys.url) + '"><span class="status-dot status-dot-' + (sys.status || 'active') + '" title="' + t(statusKey) + '"></span><span class="table-url-text">' + escapeHtml(sys.url) + '</span></div></td>';
         tableHtml += '  <td><span class="card-category">' + escapeHtml(catLabel) + '</span>' + (sys.crossRegion ? ' <span class="badge badge-cross-region" style="font-size:0.65rem;" title="Cross Region IT Support">🌐 Region</span>' : '') + '</td>';
         // Description hidden from list view per user request
@@ -1007,6 +1008,23 @@
       });
 
       tableBodyEl.innerHTML = tableHtml;
+
+      // Size each list-view icon container to 80% of its own row's height while keeping full aspect ratio
+      if (tableViewWrapEl && !tableViewWrapEl.hidden && window.requestAnimationFrame) {
+        window.requestAnimationFrame(function () {
+          tableBodyEl.querySelectorAll('tr').forEach(function (tr) {
+            var wrap = tr.querySelector('.table-icon-wrap');
+            if (!wrap) return;
+            wrap.style.height = '28px';
+            var rowH = tr.getBoundingClientRect().height;
+            if (rowH > 0) {
+              wrap.style.height = Math.max(32, Math.round(rowH * 0.8)) + 'px';
+            } else {
+              wrap.style.height = '';
+            }
+          });
+        });
+      }
 
       // Table pin button click handler
       tableBodyEl.querySelectorAll('.table-pin-btn').forEach(function (btn) {

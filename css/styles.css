@@ -2198,23 +2198,59 @@ button, input, select, textarea {
   vertical-align: middle;
 }
 
+.systems-table tbody tr {
+  height: 55px;
+}
+
 .systems-table tbody tr:hover {
   background: var(--surface-hover);
 }
 
+.systems-table td.table-icon-cell {
+  padding: 5px 10px;
+  text-align: center;
+  width: 1%;
+  white-space: nowrap;
+}
+
 .table-icon-wrap {
-  width: 28px;
-  height: 28px;
-  display: flex;
+  height: 44px;
+  min-width: 44px;
+  width: auto;
+  max-width: 112px;
+  margin: 0 auto;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 
+.table-icon-wrap .card-thumb-wrapper {
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  border-radius: 5px;
+  overflow: visible;
+}
+
+.table-icon-wrap .card-thumb-bg {
+  display: none !important;
+}
+
+.table-icon-wrap .card-thumb-img,
 .table-icon-wrap img {
-  width: 26px;
-  height: 26px;
-  object-fit: contain;
+  width: auto !important;
+  max-width: 100% !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  object-fit: contain !important;
   border-radius: 4px;
+  filter: none !important;
+  display: block;
+}
+
+.table-icon-wrap .system-icon-svg svg {
+  width: 36px;
+  height: 36px;
 }
 
 .table-name-cell {

@@ -160,8 +160,9 @@
 
     if (typeof document !== 'undefined') {
       var ver = catalogData.version || '1.1.0';
+      var displayVer = /^\d/.test(ver) ? ('v' + ver) : ver;
       var formattedTs = formatUpdatedAt(catalogData.updatedAt);
-      var oneLineTip = 'Released Version: v' + ver + (formattedTs ? ' · Last Updated: ' + formattedTs : '');
+      var oneLineTip = 'Released Version: ' + displayVer + (formattedTs ? ' · Last Updated: ' + formattedTs : '');
       var hv = document.getElementById('headerVersion');
       var hvb = document.getElementById('headerVersionBtn');
       var hvt = document.getElementById('headerVersionTooltip');
@@ -170,7 +171,7 @@
       if (hv) hv.textContent = 'Ver : ' + ver;
       if (hvt) hvt.textContent = oneLineTip;
       if (hvb) hvb.setAttribute('aria-label', oneLineTip + ' (Admin Portal Ctrl+Alt+L)');
-      if (avVal) avVal.textContent = 'v' + ver;
+      if (avVal) avVal.textContent = displayVer;
       if (av) av.title = oneLineTip + ' · Click for Admin Portal (Ctrl+Alt+L)';
       var areaSub = document.getElementById('headerAreaSub');
       if (areaSub && AREAS[currentArea]) {
