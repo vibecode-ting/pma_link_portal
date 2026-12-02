@@ -8516,6 +8516,48 @@ html[lang="vi"][data-theme="dark"] .version-badge {
   border-color: #60a5fa !important;
 }
 
+/* Header Version Panel: match corner rectangle, height, border & fill of Area/Nav/Tools panels */
+html[lang] .version-badge.header-version-pill,
+.version-badge.header-version-pill,
+#headerVersionBtn {
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 0 12px !important;
+  border-radius: 12px !important;
+  border: 0.5px solid rgba(37, 99, 235, 0.28) !important;
+  background: linear-gradient(135deg, rgba(11, 107, 203, 0.08) 0%, rgba(124, 58, 237, 0.08) 100%) !important;
+  color: var(--accent) !important;
+  font-family: var(--font-mono) !important;
+  font-size: 0.78rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.01em !important;
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.25) !important;
+  box-sizing: border-box !important;
+}
+
+html[lang][data-theme="dark"] .version-badge.header-version-pill,
+[data-theme="dark"] .version-badge.header-version-pill,
+[data-theme="dark"] #headerVersionBtn {
+  border: 0.5px solid rgba(96, 165, 250, 0.32) !important;
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.1) 0%, rgba(167, 139, 250, 0.1) 100%) !important;
+  color: #93c5fd !important;
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.08) !important;
+}
+
+html[lang] .version-badge.header-version-pill:hover,
+#headerVersionBtn:hover {
+  background: rgba(11, 107, 203, 0.18) !important;
+  border-color: var(--accent) !important;
+  color: var(--accent) !important;
+}
+
+html[lang][data-theme="dark"] .version-badge.header-version-pill:hover,
+[data-theme="dark"] #headerVersionBtn:hover {
+  background: rgba(56, 189, 248, 0.2) !important;
+  border-color: #60a5fa !important;
+  color: #ffffff !important;
+}
+
 /* 2. Area Switcher Same Height as Menu + Compact Rectangular Header Tools Panel */
 .header-nav-group {
   gap: 8px !important;
