@@ -1,0 +1,20 @@
+{
+  "version": "1.0.2",
+  "updatedAt": "2026-12-02T11:17:00.000Z",
+  "hashAlgorithm": "PBKDF2-SHA256",
+  "iterations": 10000,
+  "users": [
+    {
+      "serial": 1,
+      "id": "admin",
+      "username": "admin",
+      "displayName": "System Administrator",
+      "role": "superadmin",
+      "active": true,
+      "salt": "7e45ba28f84af0a66bc0a94045198b7b",
+      "passwordHash": "acfc6277c21b406ae1ee326eb50e2a02fc8d0ee246d80bbb74a3738722ff0cea",
+      "createdAt": "2026-12-02T11:17:00.000Z",
+      "updatedAt": "2026-12-02T11:17:00.000Z"
+    }
+  ]
+}

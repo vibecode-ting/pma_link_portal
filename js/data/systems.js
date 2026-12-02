@@ -632,6 +632,7 @@
             fetchAllRegionMembers();
             fetchAllRegionSystems();
             loadIconsManifest();
+            loadUsers();
             return catalogData;
           })
           .catch(function () {
@@ -642,6 +643,7 @@
             fetchAllRegionMembers();
             fetchAllRegionSystems();
             loadIconsManifest();
+            loadUsers();
             return catalogData;
           });
       }
@@ -650,6 +652,7 @@
         fetchAllRegionMembers();
         fetchAllRegionSystems();
         loadIconsManifest();
+        loadUsers();
         return res;
       });
     });
@@ -690,19 +693,26 @@
       localStorage.removeItem(storageKey);
       localStorage.removeItem(WEBHOOK_STORAGE_KEY);
       localStorage.removeItem(ICONS_STATE_KEY);
+      localStorage.removeItem(USERS_STORAGE_KEY);
       localStorage.removeItem('pouchen.card_order');
     } catch (e) {}
     iconsState.uploads = {};
     iconsState.deletes = {};
+    iconsState.manifestDirty = false;
+    usersState.dirty = false;
     return Promise.all([
       fetchAllFromServer(currentArea),
       loadIconsManifest(),
+      loadUsers(true),
       fetchAllRegionMembers(),
       fetchAllRegionSystems()
     ]).then(function (res) {
       window.POUCHEN_ICONS = getIcons();
       try {
         window.dispatchEvent(new CustomEvent('pouchen:iconschange', { detail: window.POUCHEN_ICONS }));
+      } catch (e) {}
+      try {
+        window.dispatchEvent(new CustomEvent('pouchen:userschange', { detail: usersState.users }));
       } catch (e) {}
       window.dispatchEvent(new CustomEvent('pouchen:datachange', { detail: catalogData }));
       return res[0];
@@ -720,6 +730,10 @@
       tags: cloneJson(catalogData.tags || []),
       members: cloneJson(catalogData.team || [])
     };
+    usersState.serverUsers = cloneJson(usersState.users || []);
+    usersState.dirty = false;
+    usersState.inRepo = true;
+    saveUsersLocalState();
     try {
       localStorage.setItem(getStorageKey(currentArea), JSON.stringify(catalogData, null, 2));
     } catch (e) {}
@@ -771,6 +785,31 @@
     return type;
   }
 
+  function getCollectionTarget(type) {
+    if (type === 'users' || type === 'user') {
+      return {
+        container: usersState,
+        key: 'users',
+        keepAllFirst: false,
+        save: function () {
+          usersState.updatedAt = new Date().toISOString();
+          usersState.dirty = true;
+          saveUsersLocalState();
+        }
+      };
+    }
+    var key = getCollectionKey(type);
+    return {
+      container: catalogData,
+      key: key,
+      keepAllFirst: key === 'categories',
+      save: function () {
+        if (key === 'systems') clearCardOrderCache();
+        persistData();
+      }
+    };
+  }
+
   function getNextSerial(list, keepAllFirst) {
     var max = 0;
     (list || []).forEach(function (item) {
@@ -782,9 +821,9 @@
   }
 
   function sortCollection(type, movedId, oldSerial, newSerial) {
-    var key = getCollectionKey(type);
-    var keepAllFirst = key === 'categories';
-    var arr = Array.isArray(catalogData[key]) ? catalogData[key] : [];
+    var target = getCollectionTarget(type);
+    var keepAllFirst = target.keepAllFirst;
+    var arr = Array.isArray(target.container[target.key]) ? target.container[target.key] : [];
     var indexed = arr.map(function (item, idx) {
       var copy = Object.assign({}, item);
       if (keepAllFirst && copy.id === 'all') {
@@ -809,29 +848,29 @@
       return a.idx - b.idx;
     });
 
-    catalogData[key] = indexed.map(function (e) { return e.item; });
-    if (key === 'systems') clearCardOrderCache();
+    target.container[target.key] = indexed.map(function (e) { return e.item; });
+    if (target.key === 'systems') clearCardOrderCache();
   }
 
   function updateSerial(type, id, nextSerial) {
-    var key = getCollectionKey(type);
-    var list = catalogData[key];
+    var target = getCollectionTarget(type);
+    var list = target.container[target.key];
     if (!Array.isArray(list)) return false;
     var item = list.find(function (x) { return x.id === id; });
-    if (!item || (key === 'categories' && id === 'all')) return false;
+    if (!item || (target.keepAllFirst && id === 'all')) return false;
     var parsed = Number(nextSerial);
     if (!isFinite(parsed) || parsed < 1) return false;
     var oldSerial = toValidSerial(item.serial, 1);
     item.serial = Math.round(parsed * 100) / 100;
-    sortCollection(key, id, oldSerial, item.serial);
-    persistData();
+    sortCollection(type, id, oldSerial, item.serial);
+    target.save();
     return true;
   }
 
   function reorderItems(type, orderedIds) {
-    var key = getCollectionKey(type);
-    var keepAllFirst = key === 'categories';
-    var list = catalogData[key];
+    var target = getCollectionTarget(type);
+    var keepAllFirst = target.keepAllFirst;
+    var list = target.container[target.key];
     if (!Array.isArray(list) || !Array.isArray(orderedIds)) return false;
 
     var byId = {};
@@ -859,25 +898,23 @@
       nextList.push(Object.assign({}, item, { serial: seq++ }));
     });
 
-    catalogData[key] = nextList;
-    if (key === 'systems') clearCardOrderCache();
-    persistData();
+    target.container[target.key] = nextList;
+    target.save();
     return true;
   }
 
   function renumberSerials(type) {
-    var key = getCollectionKey(type);
-    var keepAllFirst = key === 'categories';
-    sortCollection(key);
+    var target = getCollectionTarget(type);
+    var keepAllFirst = target.keepAllFirst;
+    sortCollection(type);
     var seq = 1;
-    catalogData[key] = (catalogData[key] || []).map(function (item) {
+    target.container[target.key] = (target.container[target.key] || []).map(function (item) {
       if (keepAllFirst && item.id === 'all') {
         return Object.assign({}, item, { serial: 0 });
       }
       return Object.assign({}, item, { serial: seq++ });
     });
-    if (key === 'systems') clearCardOrderCache();
-    persistData();
+    target.save();
   }
 
   function replaceAllData(newData) {
@@ -894,6 +931,9 @@
     }
     if (Array.isArray(newData.team)) {
       catalogData.team = normalizeSerialList(newData.team, false);
+    }
+    if (Array.isArray(newData.icons) && newData.icons.length > 0 && typeof setIconsFromExcel === 'function') {
+      setIconsFromExcel(newData.icons);
     }
     persistData();
   }
@@ -1280,7 +1320,8 @@
   var iconsState = {
     serverIcons: [], // [{ name, path }]
     uploads: {},     // { name: { name, path, dataUrl, base64 } }
-    deletes: {}      // { name: true }
+    deletes: {},     // { name: true }
+    manifestOverrides: null // null or [{ name, path }] when edited via Excel Icons sheet
   };
 
   function loadIconsLocalState() {
@@ -1294,6 +1335,7 @@
           }
           if (parsed.uploads && typeof parsed.uploads === 'object') iconsState.uploads = parsed.uploads;
           if (parsed.deletes && typeof parsed.deletes === 'object') iconsState.deletes = parsed.deletes;
+          if (Array.isArray(parsed.manifestOverrides)) iconsState.manifestOverrides = parsed.manifestOverrides;
         }
       }
     } catch (e) {}
@@ -1332,14 +1374,16 @@
 
   function getIcons() {
     var map = {};
-    (iconsState.serverIcons || []).forEach(function (ic) {
+    var baseList = Array.isArray(iconsState.manifestOverrides) ? iconsState.manifestOverrides : (iconsState.serverIcons || []);
+    baseList.forEach(function (ic) {
       if (!ic || !ic.name || iconsState.deletes[ic.name]) return;
+      var inRepo = !!(iconsState.serverIcons || []).some(function (s) { return s.name === ic.name; });
       map[ic.name] = {
         name: ic.name,
-        path: 'assets/icons/' + ic.name,
-        previewSrc: 'assets/icons/' + ic.name,
-        status: 'synced',
-        inRepo: true
+        path: ic.path || ('assets/icons/' + ic.name),
+        previewSrc: ic.path || ('assets/icons/' + ic.name),
+        status: inRepo ? 'synced' : 'new',
+        inRepo: inRepo
       };
     });
     Object.keys(iconsState.uploads || {}).forEach(function (name) {
@@ -1437,6 +1481,38 @@
     }, null, 2);
   }
 
+  function hasManifestOverrideDiff() {
+    if (!Array.isArray(iconsState.manifestOverrides)) return false;
+    var normBase = (iconsState.serverIcons || [])
+      .map(function (ic) { return { name: ic.name, path: ic.path || ('assets/icons/' + ic.name) }; })
+      .sort(function (a, b) { return a.name.toLowerCase().localeCompare(b.name.toLowerCase()); });
+    var normOver = iconsState.manifestOverrides
+      .map(function (ic) { return { name: ic.name, path: ic.path || ('assets/icons/' + ic.name) }; })
+      .sort(function (a, b) { return a.name.toLowerCase().localeCompare(b.name.toLowerCase()); });
+    return JSON.stringify(normBase) !== JSON.stringify(normOver);
+  }
+
+  function setIconsFromExcel(importedList) {
+    if (!Array.isArray(importedList) || importedList.length === 0) return;
+    var clean = [];
+    var seen = {};
+    importedList.forEach(function (ic) {
+      if (!ic || !ic.name) return;
+      var n = sanitizeIconFileName(ic.name);
+      if (seen[n]) return;
+      seen[n] = true;
+      clean.push({ name: n, path: (ic.path && String(ic.path).trim()) || ('assets/icons/' + n) });
+    });
+    clean.sort(function (a, b) { return a.name.toLowerCase().localeCompare(b.name.toLowerCase()); });
+    var currentClean = getIcons().map(function (ic) { return { name: ic.name, path: ic.path }; });
+    if (JSON.stringify(clean) === JSON.stringify(currentClean)) return;
+
+    iconsState.manifestOverrides = clean;
+    // Clear obsolete delete flags for icons re-included in Excel
+    clean.forEach(function (ic) { delete iconsState.deletes[ic.name]; });
+    saveIconsLocalState();
+  }
+
   function getPendingIconChanges() {
     var uploads = Object.keys(iconsState.uploads || {}).map(function (name) {
       var u = iconsState.uploads[name];
@@ -1451,10 +1527,12 @@
     var deletes = Object.keys(iconsState.deletes || {}).filter(function (name) {
       return (iconsState.serverIcons || []).some(function (ic) { return ic.name === name; });
     });
+    var manifestChanged = hasManifestOverrideDiff();
     return {
       uploads: uploads,
       deletes: deletes,
-      hasChanges: uploads.length > 0 || deletes.length > 0,
+      manifestChanged: manifestChanged,
+      hasChanges: uploads.length > 0 || deletes.length > 0 || manifestChanged,
       manifestJson: exportIconsManifestJson()
     };
   }
@@ -1466,6 +1544,7 @@
     iconsState.serverIcons = current;
     iconsState.uploads = {};
     iconsState.deletes = {};
+    iconsState.manifestOverrides = null;
     saveIconsLocalState();
   }
 
@@ -1640,6 +1719,399 @@
     return { added: added, removed: removed, lines: finalLines };
   }
 
+  /* ==========================================================================
+     ADMIN USER DIRECTORY & PBKDF2-SHA256 CRYPTO AUTH (data/user.json)
+     ========================================================================== */
+  var USERS_STORAGE_KEY = 'pouchen.admin_users';
+  var USER_HASH_ITERATIONS = 10000;
+  var usersState = {
+    version: '1.0.2',
+    updatedAt: '',
+    iterations: USER_HASH_ITERATIONS,
+    serverUsers: [],
+    users: [],
+    inRepo: false,
+    dirty: false
+  };
+
+  function bytesToHex(bytes) {
+    var out = '';
+    for (var i = 0; i < bytes.length; i++) {
+      var h = bytes[i].toString(16);
+      out += h.length === 1 ? ('0' + h) : h;
+    }
+    return out;
+  }
+
+  function hexToBytes(hex) {
+    var s = String(hex || '').replace(/[^0-9a-f]/gi, '');
+    if (s.length % 2 === 1) s = '0' + s;
+    var arr = new Uint8Array(s.length / 2);
+    for (var i = 0; i < arr.length; i++) {
+      arr[i] = parseInt(s.substr(i * 2, 2), 16) || 0;
+    }
+    return arr;
+  }
+
+  var SHA256_K = [
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+  ];
+
+  function sha256Bytes(msg) {
+    var l = msg.length;
+    var bitLen = l * 8;
+    var padLen = ((l + 9 + 63) >> 6) << 6;
+    var b = new Uint8Array(padLen);
+    b.set(msg);
+    b[l] = 0x80;
+    var dv = new DataView(b.buffer);
+    dv.setUint32(padLen - 4, bitLen >>> 0, false);
+    dv.setUint32(padLen - 8, Math.floor(l / 536870912) >>> 0, false);
+    var h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
+    var h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+    var w = new Uint32Array(64);
+    for (var i = 0; i < padLen; i += 64) {
+      for (var t = 0; t < 16; t++) w[t] = dv.getUint32(i + t * 4, false);
+      for (var t2 = 16; t2 < 64; t2++) {
+        var s0 = ((w[t2 - 15] >>> 7) | (w[t2 - 15] << 25)) ^ ((w[t2 - 15] >>> 18) | (w[t2 - 15] << 14)) ^ (w[t2 - 15] >>> 3);
+        var s1 = ((w[t2 - 2] >>> 17) | (w[t2 - 2] << 15)) ^ ((w[t2 - 2] >>> 19) | (w[t2 - 2] << 13)) ^ (w[t2 - 2] >>> 10);
+        w[t2] = (w[t2 - 16] + s0 + w[t2 - 7] + s1) >>> 0;
+      }
+      var a = h0, bb = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+      for (var r = 0; r < 64; r++) {
+        var S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+        var ch = (e & f) ^ ((~e) & g);
+        var t1 = (h + S1 + ch + SHA256_K[r] + w[r]) >>> 0;
+        var S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+        var maj = (a & bb) ^ (a & c) ^ (bb & c);
+        var t2v = (S0 + maj) >>> 0;
+        h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = bb; bb = a; a = (t1 + t2v) >>> 0;
+      }
+      h0 = (h0 + a) >>> 0; h1 = (h1 + bb) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
+      h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + h) >>> 0;
+    }
+    var out = new Uint8Array(32);
+    var odv = new DataView(out.buffer);
+    [h0, h1, h2, h3, h4, h5, h6, h7].forEach(function (v, idx) { odv.setUint32(idx * 4, v, false); });
+    return out;
+  }
+
+  function hmacSha256Bytes(key, data) {
+    var k = key.length > 64 ? sha256Bytes(key) : key;
+    var ipad = new Uint8Array(64);
+    var opad = new Uint8Array(64);
+    ipad.fill(0x36);
+    opad.fill(0x5c);
+    for (var i = 0; i < k.length; i++) {
+      ipad[i] ^= k[i];
+      opad[i] ^= k[i];
+    }
+    var inner = new Uint8Array(64 + data.length);
+    inner.set(ipad);
+    inner.set(data, 64);
+    var ih = sha256Bytes(inner);
+    var outer = new Uint8Array(96);
+    outer.set(opad);
+    outer.set(ih, 64);
+    return sha256Bytes(outer);
+  }
+
+  function pbkdf2Sha256PureJs(password, saltHex, iterations) {
+    var enc = new TextEncoder();
+    var pwdBytes = enc.encode(String(password || ''));
+    var saltBytes = hexToBytes(saltHex);
+    var iters = Math.max(1, Number(iterations) || USER_HASH_ITERATIONS);
+    var blk = new Uint8Array(saltBytes.length + 4);
+    blk.set(saltBytes);
+    blk[saltBytes.length + 3] = 1;
+    var u = hmacSha256Bytes(pwdBytes, blk);
+    var dk = u.slice();
+    for (var i = 1; i < iters; i++) {
+      u = hmacSha256Bytes(pwdBytes, u);
+      for (var j = 0; j < 32; j++) dk[j] ^= u[j];
+    }
+    return bytesToHex(dk);
+  }
+
+  function derivePasswordHashHex(password, saltHex, iterations) {
+    var iters = Math.max(1, Number(iterations) || USER_HASH_ITERATIONS);
+    if (typeof window !== 'undefined' && window.crypto && window.crypto.subtle && typeof window.crypto.subtle.importKey === 'function') {
+      var enc = new TextEncoder();
+      return window.crypto.subtle.importKey(
+        'raw',
+        enc.encode(String(password || '')),
+        { name: 'PBKDF2' },
+        false,
+        ['deriveBits']
+      ).then(function (key) {
+        return window.crypto.subtle.deriveBits(
+          { name: 'PBKDF2', salt: hexToBytes(saltHex), iterations: iters, hash: 'SHA-256' },
+          key,
+          256
+        );
+      }).then(function (bits) {
+        return bytesToHex(new Uint8Array(bits));
+      }).catch(function () {
+        return pbkdf2Sha256PureJs(password, saltHex, iters);
+      });
+    }
+    return Promise.resolve(pbkdf2Sha256PureJs(password, saltHex, iters));
+  }
+
+  function generateSaltHex(byteLen) {
+    var len = byteLen || 16;
+    var arr = new Uint8Array(len);
+    if (typeof window !== 'undefined' && window.crypto && window.crypto.getRandomValues) {
+      window.crypto.getRandomValues(arr);
+    } else {
+      for (var i = 0; i < len; i++) arr[i] = Math.floor(Math.random() * 256);
+    }
+    return bytesToHex(arr);
+  }
+
+  function constantTimeEqualHex(a, b) {
+    var sa = String(a || '').toLowerCase();
+    var sb = String(b || '').toLowerCase();
+    if (!sa || sa.length !== sb.length) return false;
+    var diff = 0;
+    for (var i = 0; i < sa.length; i++) {
+      diff |= sa.charCodeAt(i) ^ sb.charCodeAt(i);
+    }
+    return diff === 0;
+  }
+
+  function loadUsersLocalState() {
+    try {
+      var raw = localStorage.getItem(USERS_STORAGE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.users)) {
+          usersState.users = normalizeSerialList(parsed.users, false);
+          usersState.updatedAt = parsed.updatedAt || usersState.updatedAt;
+          usersState.dirty = Boolean(parsed.dirty);
+        }
+      }
+    } catch (e) {}
+  }
+  loadUsersLocalState();
+
+  function saveUsersLocalState() {
+    try {
+      localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify({
+        version: usersState.version,
+        updatedAt: usersState.updatedAt,
+        iterations: usersState.iterations,
+        users: usersState.users,
+        dirty: usersState.dirty
+      }));
+    } catch (e) {
+      console.warn('[Users] Failed saving users state to localStorage', e);
+    }
+    window.POUCHEN_USERS = usersState.users;
+    try {
+      window.dispatchEvent(new CustomEvent('pouchen:userschange', { detail: usersState.users }));
+    } catch (e) {}
+    try {
+      window.dispatchEvent(new CustomEvent('pouchen:datachange', { detail: catalogData }));
+    } catch (e) {}
+  }
+
+  function loadUsers(forceReload) {
+    return fetch('data/user.json', { cache: 'no-store' })
+      .then(function (r) {
+        if (!r.ok) return null;
+        return r.json();
+      })
+      .then(function (json) {
+        if (json && Array.isArray(json.users)) {
+          var normServer = normalizeSerialList(json.users, false);
+          usersState.serverUsers = cloneJson(normServer);
+          usersState.inRepo = true;
+          if (json.iterations) usersState.iterations = Number(json.iterations) || USER_HASH_ITERATIONS;
+          if (forceReload || !usersState.dirty || usersState.users.length === 0) {
+            usersState.users = cloneJson(normServer);
+            usersState.updatedAt = json.updatedAt || '';
+            usersState.dirty = false;
+            saveUsersLocalState();
+          } else {
+            window.POUCHEN_USERS = usersState.users;
+          }
+        }
+        return getUsers();
+      })
+      .catch(function () {
+        return getUsers();
+      });
+  }
+
+  function getUsers() {
+    return (usersState.users || []).slice();
+  }
+
+  function isUsersInRepo() {
+    return Boolean(usersState.inRepo);
+  }
+
+  function exportUsersJson() {
+    return JSON.stringify({
+      version: catalogData.version || usersState.version || '1.0.2',
+      updatedAt: usersState.updatedAt || new Date().toISOString(),
+      hashAlgorithm: 'PBKDF2-SHA256',
+      iterations: usersState.iterations || USER_HASH_ITERATIONS,
+      users: usersState.users || []
+    }, null, 2);
+  }
+
+  function verifyAdminLogin(username, password) {
+    var uClean = String(username || '').trim().toLowerCase();
+    var pStr = String(password || '');
+    if (!uClean || !pStr) {
+      return Promise.resolve({ ok: false, reason: 'missing' });
+    }
+    var ensureLoaded = (usersState.users && usersState.users.length > 0) ? Promise.resolve(usersState.users) : loadUsers();
+    return ensureLoaded.then(function () {
+      var user = (usersState.users || []).find(function (item) {
+        return item && String(item.username || '').trim().toLowerCase() === uClean;
+      });
+      if (!user) return { ok: false, reason: 'not_found' };
+      if (user.active === false) return { ok: false, reason: 'disabled' };
+      var salt = user.salt || '';
+      var iters = Number(user.iterations) || usersState.iterations || USER_HASH_ITERATIONS;
+      return derivePasswordHashHex(pStr, salt, iters).then(function (derivedHex) {
+        if (constantTimeEqualHex(derivedHex, user.passwordHash)) {
+          return {
+            ok: true,
+            user: {
+              id: user.id,
+              username: user.username,
+              displayName: user.displayName || user.username,
+              role: user.role || 'admin'
+            }
+          };
+        }
+        return { ok: false, reason: 'mismatch' };
+      });
+    });
+  }
+
+  function addUser(payload) {
+    payload = payload || {};
+    var uname = String(payload.username || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+    var pwd = String(payload.password || '');
+    if (!uname) return Promise.reject(new Error('Username is required (letters, numbers, ., _, -).'));
+    if (!pwd) return Promise.reject(new Error('Password is required when creating a user.'));
+    var dup = (usersState.users || []).find(function (u) {
+      return String(u.username || '').trim().toLowerCase() === uname || u.id === uname;
+    });
+    if (dup) return Promise.reject(new Error('Username "' + uname + '" already exists.'));
+
+    var saltHex = generateSaltHex(16);
+    var iters = usersState.iterations || USER_HASH_ITERATIONS;
+    var nowIso = new Date().toISOString();
+    return derivePasswordHashHex(pwd, saltHex, iters).then(function (hashHex) {
+      var serial = toValidSerial(payload.serial, getNextSerial(usersState.users, false));
+      var rec = {
+        serial: serial,
+        id: uname,
+        username: uname,
+        displayName: String(payload.displayName || uname).trim() || uname,
+        role: payload.role || 'admin',
+        active: payload.active !== false,
+        salt: saltHex,
+        passwordHash: hashHex,
+        createdAt: nowIso,
+        updatedAt: nowIso
+      };
+      usersState.users.push(rec);
+      sortCollection('users', rec.id, Number.MAX_SAFE_INTEGER, rec.serial);
+      usersState.updatedAt = nowIso;
+      usersState.dirty = true;
+      saveUsersLocalState();
+      return rec;
+    });
+  }
+
+  function updateUser(id, payload) {
+    payload = payload || {};
+    var idx = (usersState.users || []).findIndex(function (u) { return u.id === id; });
+    if (idx === -1) return Promise.reject(new Error('User "' + id + '" not found.'));
+    var prev = usersState.users[idx];
+    var nextUname = payload.username !== undefined
+      ? String(payload.username).trim().toLowerCase().replace(/[^a-z0-9._-]/g, '')
+      : prev.username;
+    if (!nextUname) return Promise.reject(new Error('Username cannot be empty.'));
+
+    var dup = (usersState.users || []).find(function (u) {
+      return u.id !== id && (String(u.username || '').trim().toLowerCase() === nextUname);
+    });
+    if (dup) return Promise.reject(new Error('Username "' + nextUname + '" already exists.'));
+
+    var nextActive = payload.active !== undefined ? Boolean(payload.active) : (prev.active !== false);
+    if (!nextActive) {
+      var remainingActive = (usersState.users || []).filter(function (u) {
+        return u.id !== id && u.active !== false;
+      });
+      if (remainingActive.length === 0) {
+        return Promise.reject(new Error('Cannot disable the last active admin account.'));
+      }
+    }
+
+    var newPwd = payload.password ? String(payload.password) : '';
+    var hashPromise;
+    if (newPwd) {
+      var newSalt = generateSaltHex(16);
+      hashPromise = derivePasswordHashHex(newPwd, newSalt, usersState.iterations || USER_HASH_ITERATIONS)
+        .then(function (h) { return { salt: newSalt, hash: h }; });
+    } else {
+      hashPromise = Promise.resolve({ salt: prev.salt, hash: prev.passwordHash });
+    }
+
+    return hashPromise.then(function (creds) {
+      var nowIso = new Date().toISOString();
+      var oldSerial = toValidSerial(prev.serial, idx + 1);
+      var nextSerial = toValidSerial(payload.serial, oldSerial);
+      var updated = Object.assign({}, prev, {
+        serial: nextSerial,
+        username: nextUname,
+        displayName: payload.displayName !== undefined ? (String(payload.displayName).trim() || nextUname) : prev.displayName,
+        role: payload.role || prev.role || 'admin',
+        active: nextActive,
+        salt: creds.salt,
+        passwordHash: creds.hash,
+        updatedAt: nowIso
+      });
+      usersState.users[idx] = updated;
+      sortCollection('users', updated.id, oldSerial, updated.serial);
+      usersState.updatedAt = nowIso;
+      usersState.dirty = true;
+      saveUsersLocalState();
+      return updated;
+    });
+  }
+
+  function deleteUser(id) {
+    var list = usersState.users || [];
+    var target = list.find(function (u) { return u.id === id; });
+    if (!target) return { ok: false, error: 'User not found.' };
+    if (list.length <= 1) {
+      return { ok: false, error: 'Cannot delete the only admin account.' };
+    }
+    var remainingActive = list.filter(function (u) { return u.id !== id && u.active !== false; });
+    if (remainingActive.length === 0) {
+      return { ok: false, error: 'Cannot delete the last active admin account.' };
+    }
+    usersState.users = list.filter(function (u) { return u.id !== id; });
+    renumberSerials('users');
+    return { ok: true };
+  }
+
   function getGitDiffSummary() {
     var cfg = getGitLabConfig();
     var paths = getAreaFilePaths(currentArea);
@@ -1702,6 +2174,22 @@
         lines: [{ type: 'sep', text: 'Local unsaved workspace modifications pending sync to ' + (cfg.branch || 'main') }]
       });
       totalAdded += 1;
+    }
+
+    if (JSON.stringify(usersState.serverUsers || []) !== JSON.stringify(usersState.users || [])) {
+      var oldUsersStr = JSON.stringify({ users: usersState.serverUsers || [] }, null, 2);
+      var newUsersStr = JSON.stringify({ users: usersState.users || [] }, null, 2);
+      var usersDiff = computeLineDiffHunks(oldUsersStr, newUsersStr);
+      files.push({
+        path: 'data/user.json',
+        status: usersState.inRepo ? 'modified' : 'added',
+        kind: 'json',
+        added: usersDiff.added,
+        removed: usersDiff.removed,
+        lines: usersDiff.lines
+      });
+      totalAdded += usersDiff.added;
+      totalRemoved += usersDiff.removed;
     }
 
     var pendingIcons = getPendingIconChanges();
@@ -1820,6 +2308,14 @@
     getPendingIconChanges: getPendingIconChanges,
     clearPendingIconChanges: clearPendingIconChanges,
     syncIconsFromGitLab: syncIconsFromGitLab,
+    loadUsers: loadUsers,
+    getUsers: getUsers,
+    isUsersInRepo: isUsersInRepo,
+    verifyAdminLogin: verifyAdminLogin,
+    addUser: addUser,
+    updateUser: updateUser,
+    deleteUser: deleteUser,
+    exportUsersJson: exportUsersJson,
     getGitDiffSummary: getGitDiffSummary,
     getDefaultIpForArea: getDefaultIpForArea,
     isInternalIpv4: isInternalIpv4,

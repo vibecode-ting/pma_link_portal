@@ -8,7 +8,7 @@
   <title>Internal System Gallery · Pouchen Myanmar Adidas</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="css/styles.css?v=20261202a">
+  <link rel="stylesheet" href="css/styles.css?v=20261202b">
   <script>
     /* Theme + language applied before first paint to avoid FOUC */
     (function () {
@@ -532,9 +532,11 @@
                 <span class="team-toggle-label" data-i18n="team.clickMode.label">System Click Action:</span>
                 <div class="team-click-toggle" id="teamClickToggle" role="group" aria-label="System click behavior">
                   <button type="button" class="team-mode-btn active" data-mode="open" id="btnModeOpen" title="Directly launch the system URL in a new tab (Default)">
-                    <span data-i18n="team.clickMode.direct">Direct Open ↗</span>
+                    <svg class="lucide lucide-external-link" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+                    <span data-i18n="team.clickMode.direct">Direct Open</span>
                   </button>
                   <button type="button" class="team-mode-btn" data-mode="gallery" id="btnModeGallery" title="Filter and inspect the system details in the Gallery">
+                    <svg class="lucide lucide-layout-grid" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
                     <span data-i18n="team.clickMode.gallery">View in Gallery</span>
                   </button>
                 </div>
@@ -677,7 +679,7 @@
               </li>
               <li>
                 <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h2M14 13h2M8 17h2M14 17h2"/></svg>
-                <span data-i18n="about.card3.f4">Pure JS OpenXML (.xlsx) 4-sheet parser/exporter &amp; Python CLI sync (with Serial column), Netscape bookmarks export, and ICONS usage manager</span>
+                <span data-i18n="about.card3.f4">Pure JS OpenXML (.xlsx) 5-sheet parser/exporter &amp; Python CLI sync (Systems, Categories, Tags, Members &amp; Icons), Netscape bookmarks export, and ICONS usage manager</span>
               </li>
               <li>
                 <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
@@ -685,7 +687,7 @@
               </li>
               <li>
                 <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" x2="6" y1="3" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
-                <span data-i18n="about.card3.f6">Client-side Admin Hub (Ctrl+Alt+L) with Git Diff inspector, Discard Changes, and GitLab API v4 multi-file JSON &amp; base64 icon push</span>
+                <span data-i18n="about.card3.f6">Client-side Admin Hub (Ctrl+Alt+L) with PBKDF2-SHA256 hashed user.json accounts, Git Diff inspector, Discard Changes, and GitLab API v4 push</span>
               </li>
             </ul>
           </div>
@@ -995,7 +997,7 @@
           <h2 id="previewMemberName" class="preview-title">Employee Photo</h2>
           <p id="previewMemberSub" class="preview-sub"></p>
         </div>
-        <button type="button" id="previewModalClose" class="modal-close" aria-label="Close">✕</button>
+        <button type="button" id="previewModalClose" class="modal-close" aria-label="Close"><svg class="lucide lucide-x" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </div>
       <div class="avatar-preview-body">
         <img id="previewAvatarImg" src="" alt="Employee Photo" class="preview-large-img">

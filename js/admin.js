@@ -3,13 +3,14 @@
  * Admin Panel & Dynamic Management Controller (Standalone Fullscreen & Modal)
  * Shortcut: Ctrl + Alt + L
  * Route: #/admin
- * Auth: admin / 1@admin
+ * Auth: Verifies PBKDF2-SHA256 salted hashes from data/user.json
  */
 
 (function () {
   'use strict';
 
   var AUTH_KEY = 'pouchen.admin_auth';
+  var AUTH_USER_KEY = 'pouchen.admin_user';
   var loginModal = null;
   var currentTab = 'systems';
 
@@ -49,12 +50,32 @@
     }
   }
 
+  function getCurrentUser() {
+    try {
+      var raw = sessionStorage.getItem(AUTH_USER_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function setCurrentUser(userObj) {
+    try {
+      if (userObj) {
+        sessionStorage.setItem(AUTH_USER_KEY, JSON.stringify(userObj));
+      } else {
+        sessionStorage.removeItem(AUTH_USER_KEY);
+      }
+    } catch (e) {}
+  }
+
   function setAuthenticated(val) {
     try {
       if (val) {
         sessionStorage.setItem(AUTH_KEY, 'true');
       } else {
         sessionStorage.removeItem(AUTH_KEY);
+        sessionStorage.removeItem(AUTH_USER_KEY);
       }
     } catch (e) {}
   }
@@ -175,6 +196,10 @@
         return '<svg ' + attr + '><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>';
       case 'list-ordered':
         return '<svg ' + attr + '><line x1="10" x2="21" y1="6" y2="6"/><line x1="10" x2="21" y1="12" y2="12"/><line x1="10" x2="21" y1="18" y2="18"/><path d="M4 6h1v4"/><path d="M4 10h2"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></svg>';
+      case 'key':
+        return '<svg ' + attr + '><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></svg>';
+      case 'user-check':
+        return '<svg ' + attr + '><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/></svg>';
       default:
         return '';
     }
@@ -199,15 +224,15 @@
       '  <form id="adminLoginForm" class="form admin-form">' +
       '    <label class="field">' +
       '      <span class="field-label">' + escapeHtml(t('admin.login.username', 'Username')) + '</span>' +
-      '      <input type="text" id="adminUser" autocomplete="username" required value="admin">' +
+      '      <input type="text" id="adminUser" autocomplete="username" required value="" placeholder="' + escapeHtml(t('admin.login.usernamePlaceholder', 'Enter username')) + '">' +
       '    </label>' +
       '    <label class="field">' +
       '      <span class="field-label">' + escapeHtml(t('admin.login.password', 'Password')) + '</span>' +
-      '      <input type="password" id="adminPass" autocomplete="current-password" required placeholder="Enter admin password">' +
+      '      <input type="password" id="adminPass" autocomplete="current-password" required placeholder="' + escapeHtml(t('admin.login.passwordPlaceholder', 'Enter admin password')) + '">' +
       '    </label>' +
       '    <div class="field-err" id="loginErr" style="display:none;"></div>' +
       '    <div class="form-footer" style="margin-top:16px;">' +
-      '      <button type="submit" class="btn btn-primary" style="width:100%;">' + escapeHtml(t('admin.login.submitBtn', 'Sign In to Admin Hub')) + '</button>' +
+      '      <button type="submit" id="adminLoginSubmitBtn" class="btn btn-primary" style="width:100%;">' + escapeHtml(t('admin.login.submitBtn', 'Sign In to Admin Hub')) + '</button>' +
       '    </div>' +
       '  </form>' +
       '</div>';
@@ -224,16 +249,41 @@
       var u = document.getElementById('adminUser').value.trim();
       var p = document.getElementById('adminPass').value;
       var errEl = document.getElementById('loginErr');
+      var submitBtn = document.getElementById('adminLoginSubmitBtn');
+      var dm = window.POUCHEN_DATA_MANAGER;
 
-      if (u === 'admin' && p === '1@admin') {
-        setAuthenticated(true);
-        closeLoginModal();
-        window.location.hash = '#/admin';
-        renderStandalone();
-      } else {
+      errEl.style.display = 'none';
+      if (!dm || !dm.verifyAdminLogin) {
         errEl.textContent = t('admin.login.invalidCreds', 'Invalid username or password.');
         errEl.style.display = 'block';
+        return;
       }
+
+      if (submitBtn) submitBtn.disabled = true;
+      dm.verifyAdminLogin(u, p).then(function (result) {
+        if (submitBtn) submitBtn.disabled = false;
+        if (result && result.ok) {
+          setAuthenticated(true);
+          setCurrentUser(result.user);
+          closeLoginModal();
+          window.location.hash = '#/admin';
+          renderStandalone();
+        } else {
+          errEl.textContent = (result && result.reason === 'disabled')
+            ? t('admin.login.accountDisabled', 'This administrator account is disabled.')
+            : t('admin.login.invalidCreds', 'Invalid username or password.');
+          errEl.style.display = 'block';
+          var passInput = document.getElementById('adminPass');
+          if (passInput) {
+            passInput.value = '';
+            passInput.focus();
+          }
+        }
+      }).catch(function () {
+        if (submitBtn) submitBtn.disabled = false;
+        errEl.textContent = t('admin.login.invalidCreds', 'Invalid username or password.');
+        errEl.style.display = 'block';
+      });
     });
 
     loginModal = overlay;
@@ -243,11 +293,13 @@
     createLoginModal();
     var errEl = document.getElementById('loginErr');
     if (errEl) errEl.style.display = 'none';
+    var userEl = document.getElementById('adminUser');
     var passEl = document.getElementById('adminPass');
+    if (userEl) userEl.value = '';
     if (passEl) passEl.value = '';
     loginModal.hidden = false;
     setTimeout(function () {
-      if (passEl) passEl.focus();
+      if (userEl) userEl.focus();
     }, 100);
   }
 
@@ -298,11 +350,13 @@
     var badgeCats = document.getElementById('badgeCountCategories');
     var badgeTags = document.getElementById('badgeCountTags');
     var badgeIcons = document.getElementById('badgeCountIcons');
+    var badgeUsers = document.getElementById('badgeCountUsers');
     if (badgeSys && window.POUCHEN_SYSTEMS) badgeSys.textContent = String(window.POUCHEN_SYSTEMS.length);
     if (badgeTeam && window.POUCHEN_TEAM) badgeTeam.textContent = String(window.POUCHEN_TEAM.length);
     if (badgeCats && window.POUCHEN_CATEGORIES) badgeCats.textContent = String(window.POUCHEN_CATEGORIES.filter(function (c) { return c.id !== 'all'; }).length);
     if (badgeTags && window.POUCHEN_TAGS) badgeTags.textContent = String(window.POUCHEN_TAGS.length);
     if (badgeIcons && dm && dm.getIcons) badgeIcons.textContent = String(dm.getIcons().length);
+    if (badgeUsers && dm && dm.getUsers) badgeUsers.textContent = String(dm.getUsers().length);
   }
 
   function openGitDiffModal(selectedPath) {
@@ -573,6 +627,9 @@
     var catCount = ((window.POUCHEN_CATEGORIES || []).filter(function (c) { return c.id !== 'all'; })).length;
     var tagCount = (window.POUCHEN_TAGS ? window.POUCHEN_TAGS.length : 0);
     var iconCount = (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.getIcons) ? window.POUCHEN_DATA_MANAGER.getIcons().length : (window.POUCHEN_ICONS ? window.POUCHEN_ICONS.length : 0);
+    var userCount = (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.getUsers) ? window.POUCHEN_DATA_MANAGER.getUsers().length : 0;
+    var activeUser = getCurrentUser();
+    var activeUserLabel = (activeUser && activeUser.username) ? activeUser.username : '';
 
     var curArea = window.POUCHEN_DATA_MANAGER ? window.POUCHEN_DATA_MANAGER.getCurrentArea() : 'MM';
     var curLang = window.POUCHEN_I18N ? window.POUCHEN_I18N.getLocale() : 'en';
@@ -589,6 +646,7 @@
       'categories': { group: t('admin.nav.workspace', 'WORKSPACE'), title: t('admin.nav.categories', 'Categories') },
       'tags': { group: t('admin.nav.workspace', 'WORKSPACE'), title: t('admin.nav.tags', 'Tags') },
       'icons': { group: t('admin.nav.workspace', 'WORKSPACE'), title: t('admin.nav.icons', 'Icons') },
+      'users': { group: t('admin.nav.operations', 'OPERATIONS'), title: t('admin.nav.users', 'Admin Users') },
       'gitlab': { group: t('admin.nav.operations', 'OPERATIONS'), title: t('admin.nav.gitlab', 'Git Push & Deploy') },
       'export': { group: t('admin.nav.operations', 'OPERATIONS'), title: t('admin.nav.export', 'Sync & Export JSON') },
       'webhook': { group: t('admin.nav.operations', 'OPERATIONS'), title: t('admin.nav.meta', 'Meta & Version') },
@@ -647,6 +705,11 @@
       '      <!-- Operations Group -->' +
       '      <div class="admin-nav-section">' +
       '        <div class="admin-nav-heading">' + escapeHtml(t('admin.nav.operations', 'OPERATIONS')) + '</div>' +
+      '        <button type="button" class="admin-nav-item ' + (currentTab === 'users' ? 'active' : '') + '" data-tab="users">' +
+      '          <span class="admin-nav-icon">' + adminSvg('user-check', 16) + '</span>' +
+      '          <span class="admin-nav-label">' + escapeHtml(t('admin.nav.users', 'Admin Users')) + '</span>' +
+      '          <span class="admin-nav-badge" id="badgeCountUsers">' + userCount + '</span>' +
+      '        </button>' +
       '        <button type="button" class="admin-nav-item ' + (currentTab === 'gitlab' ? 'active' : '') + '" data-tab="gitlab">' +
       '          <span class="admin-nav-icon">' + adminSvg('rocket', 16) + '</span>' +
       '          <span class="admin-nav-label">' + escapeHtml(t('admin.nav.gitlab', 'Git Push & Deploy')) + '</span>' +
@@ -714,7 +777,7 @@
       '        <!-- Subtle Live Session Status Pill -->' +
       '        <div class="admin-status-pill" title="Live Admin Session">' +
       '          <span class="admin-status-dot"></span>' +
-      '          <span>' + escapeHtml(t('admin.topbar.liveSession', 'Live Session')) + '</span>' +
+      '          <span>' + escapeHtml(t('admin.topbar.liveSession', 'Live Session')) + (activeUserLabel ? (' · @' + escapeHtml(activeUserLabel)) : '') + '</span>' +
       '        </div>' +
       '' +
       '        <!-- Unpushed Git Diff Badge (Shown when local changes exist) -->' +
@@ -902,7 +965,8 @@
                     '\n\n• Systems: ' + result.stats.systems +
                     '\n• Categories: ' + result.stats.categories +
                     '\n• Tags: ' + result.stats.tags +
-                    '\n• Members: ' + result.stats.team + '\n\n' +
+                    '\n• Members: ' + result.stats.team +
+                    '\n• Icons: ' + (result.stats.icons || 0) + '\n\n' +
                     'Click "Push & Sync to GitLab" to deploy to GitLab Pages.');
               renderStandalone();
             }).catch(function (err) {
@@ -998,6 +1062,7 @@
     else if (tab === 'categories') renderCategoriesTab(container);
     else if (tab === 'tags') renderTagsTab(container);
     else if (tab === 'icons') renderIconsTab(container);
+    else if (tab === 'users') renderUsersTab(container);
     else if (tab === 'webhook' || tab === 'meta') renderWebhookTab(container);
     else if (tab === 'export') renderExportTab(container);
   }
@@ -1010,7 +1075,8 @@
     systems: { key: 'serial', dir: 1 },
     team: { key: 'serial', dir: 1 },
     categories: { key: 'serial', dir: 1 },
-    tags: { key: 'serial', dir: 1 }
+    tags: { key: 'serial', dir: 1 },
+    users: { key: 'serial', dir: 1 }
   };
 
   function getItemSerialNum(item, fallback) {
@@ -1744,6 +1810,7 @@
         '    <div style="display:flex; flex-direction:column; gap:2px; font-size:0.78rem;">' +
         '      <span style="display:inline-flex; align-items:center; gap:5px; color:var(--text);">' + adminSvg('mail', 12) + ' ' + escapeHtml(m.email || '—') + '</span>' +
         (m.teams ? '      <span style="display:inline-flex; align-items:center; gap:5px; color:#6366f1;">' + adminSvg('message-square', 12) + ' Teams: ' + escapeHtml(m.teams) + '</span>' : '') +
+        (m.website ? '      <span style="display:inline-flex; align-items:center; gap:5px; color:var(--accent);">' + adminSvg('globe', 12) + ' ' + escapeHtml(m.website) + '</span>' : '') +
         '      <span style="display:inline-flex; align-items:center; gap:5px; color:var(--text-muted);">' + adminSvg('phone', 12) + ' ' + escapeHtml(m.mobile || '—') + (m.extension ? ' (ext ' + escapeHtml(m.extension) + ')' : '') + '</span>' +
         '    </div>' +
         '  </td>' +
@@ -1850,9 +1917,13 @@
       '    </div>' +
 
       '    <div class="form-row">' +
-      '      <label class="field" style="grid-column: 1 / -1;">' +
+      '      <label class="field">' +
       '        <span class="field-label">Email Address (Company Email)</span>' +
       '        <input type="email" id="memEmail" required value="' + (member ? escapeHtml(member.email || '') : '') + '" placeholder="e.g. ting.hah@pouchen.com.mm">' +
+      '      </label>' +
+      '      <label class="field">' +
+      '        <span class="field-label">' + escapeHtml(t('admin.team.websiteUrlLabel', 'Website URL (Optional)')) + '</span>' +
+      '        <input type="url" id="memWebsite" value="' + (member ? escapeHtml(member.website || '') : '') + '" placeholder="https://example.pouchen.com">' +
       '      </label>' +
       '    </div>' +
 
@@ -1896,6 +1967,7 @@
       '        <label class="admin-chk-label"><input type="checkbox" name="memLangChk" value="EN" ' + (currentLangs.indexOf('EN') !== -1 ? 'checked' : '') + '> English (EN)</label>' +
       '        <label class="admin-chk-label"><input type="checkbox" name="memLangChk" value="MM" ' + (currentLangs.indexOf('MM') !== -1 ? 'checked' : '') + '> Burmese (MM)</label>' +
       '        <label class="admin-chk-label"><input type="checkbox" name="memLangChk" value="TW" ' + (currentLangs.indexOf('TW') !== -1 ? 'checked' : '') + '> Traditional Chinese (TW)</label>' +
+      '        <label class="admin-chk-label"><input type="checkbox" name="memLangChk" value="VI" ' + (currentLangs.indexOf('VI') !== -1 ? 'checked' : '') + '> Vietnamese (VI)</label>' +
       '      </div>' +
       '    </div>' +
 
@@ -1967,6 +2039,11 @@
       var nickname = document.getElementById('memNickname').value.trim();
       var name = document.getElementById('memName').value.trim().replace(/\s*\([^)]*\)\s*$/, '').trim();
       var email = document.getElementById('memEmail').value.trim();
+      var rawWebsite = document.getElementById('memWebsite') ? document.getElementById('memWebsite').value.trim() : '';
+      var website = rawWebsite;
+      if (website && !/^https?:\/\//i.test(website)) {
+        website = 'https://' + website.replace(/^\/+/, '');
+      }
       var teams = document.getElementById('memTeams') ? document.getElementById('memTeams').value.trim() : '';
       var mobile = document.getElementById('memMobile').value.trim();
       var extension = document.getElementById('memExtension').value.trim();
@@ -1995,6 +2072,7 @@
         name: name,
         email: email,
         teams: teams || '',
+        website: website || '',
         mobile: mobile,
         extension: extension,
         plant: plant,
@@ -2566,6 +2644,250 @@
     });
   }
 
+  /* ==========================================================================
+     TAB: ADMIN USERS MANAGEMENT (data/user.json)
+     ========================================================================== */
+
+  function renderUsersTab(container) {
+    var dm = window.POUCHEN_DATA_MANAGER;
+    var rawUsers = (dm && dm.getUsers) ? dm.getUsers() : [];
+    var users = sortRowsForAdminTable(rawUsers, 'users', {
+      serial: function (u, idx) { return getItemSerialNum(u, idx + 1); },
+      username: function (u) { return u.username || u.id || ''; },
+      displayName: function (u) { return u.displayName || u.username || ''; },
+      role: function (u) { return u.role || 'admin'; },
+      status: function (u) { return u.active === false ? 'disabled' : 'active'; }
+    }, false);
+    var canDrag = adminTableSort.users.key === 'serial' && adminTableSort.users.dir === 1;
+    var curSessionUser = getCurrentUser();
+
+    var html =
+      '<div class="admin-card">' +
+      '  <div class="admin-card-toolbar">' +
+      '    <div class="admin-toolbar-left">' +
+      '      <div class="admin-search-wrap">' +
+      '        <span class="admin-search-icon">' + adminSvg('search', 14) + '</span>' +
+      '        <input type="search" id="adminUserFilter" class="admin-search-field" placeholder="' + escapeHtml(t('admin.users.searchPlaceholder', 'Search admin users by username, name, or role…')) + '">' +
+      '      </div>' +
+      '      <span class="admin-record-count" id="adminUserCount">' + users.length + ' ' + escapeHtml(t('admin.users.countSuffix', 'users')) + '</span>' +
+      '    </div>' +
+      '    <div class="admin-toolbar-right">' +
+      '      <button type="button" class="btn btn-secondary admin-h9" id="btnRenumberSerials" title="' + escapeHtml(t('admin.serial.renumberTitle', 'Sort by Serial and renumber 1..N')) + '">' +
+      '        ' + adminSvg('list-ordered', 14) + ' <span>1..N</span>' +
+      '      </button>' +
+      '      <button type="button" class="btn btn-primary admin-h9" id="btnAddNewUser">' +
+      '        ' + adminSvg('plus', 14) + ' <span>' + escapeHtml(t('admin.users.addBtn', 'Add Admin User')) + '</span>' +
+      '      </button>' +
+      '    </div>' +
+      '  </div>' +
+      '  <div class="admin-users-security-note">' +
+      '    ' + adminSvg('key', 14) +
+      '    <span>' + escapeHtml(t('admin.users.securityNote', 'Passwords are stored only as salted PBKDF2-SHA256 hashes inside data/user.json — zero plaintext passwords exist in code or JSON. Push data/user.json via Git Push & Deploy so new admins can log in after redeployment.')) + '</span>' +
+      '  </div>' +
+      '  <div class="admin-table-container">' +
+      '    <table class="admin-table">' +
+      '      <thead>' +
+      '        <tr>' +
+      renderSortTh('users', 'serial', t('admin.table.serial', 'Serial'), 'style="width:104px;"') +
+      renderSortTh('users', 'username', t('admin.users.colUsername', 'Username')) +
+      renderSortTh('users', 'displayName', t('admin.users.colDisplayName', 'Display Name')) +
+      renderSortTh('users', 'role', t('admin.users.colRole', 'Role')) +
+      renderSortTh('users', 'status', t('admin.table.status', 'Status')) +
+      '          <th>' + escapeHtml(t('admin.users.colHash', 'Credential Hash')) + '</th>' +
+      '          <th class="col-actions" style="width:100px;">' + escapeHtml(t('admin.table.actions', 'Actions')) + '</th>' +
+      '        </tr>' +
+      '      </thead>' +
+      '      <tbody id="adminUsersTbody">';
+
+    users.forEach(function (u, idx) {
+      var serialVal = getItemSerialNum(u, idx + 1);
+      var isSelf = curSessionUser && curSessionUser.id === u.id;
+      var isActive = u.active !== false;
+      var statusBadge = isActive
+        ? '<span class="badge badge-active">' + escapeHtml(t('admin.users.statusActive', 'Active')) + '</span>'
+        : '<span class="badge badge-deprecated">' + escapeHtml(t('admin.users.statusDisabled', 'Disabled')) + '</span>';
+      var hashPreview = (u.passwordHash || '').slice(0, 14) + '…';
+
+      html +=
+        '<tr data-id="' + escapeHtml(u.id) + '">' +
+        '  <td><div class="admin-serial-cell"><span class="admin-drag-handle' + (canDrag ? '' : ' is-disabled') + '" title="' + (canDrag ? 'Drag row to reorder' : 'Sort by Serial ▲ to drag-reorder') + '">' + adminSvg('grip', 14) + '</span><input type="number" min="1" step="1" class="admin-serial-input" data-id="' + escapeHtml(u.id) + '" value="' + escapeHtml(String(serialVal)) + '" aria-label="Serial"></div></td>' +
+        '  <td><strong class="admin-mono-badge">@' + escapeHtml(u.username || u.id) + '</strong>' + (isSelf ? ' <span class="badge badge-beta" style="font-size:0.68rem;">You</span>' : '') + '</td>' +
+        '  <td><strong>' + escapeHtml(u.displayName || u.username) + '</strong></td>' +
+        '  <td><span class="badge">' + escapeHtml(u.role || 'admin') + '</span></td>' +
+        '  <td>' + statusBadge + '</td>' +
+        '  <td><code class="admin-user-hash-code" title="PBKDF2-SHA256 salted digest">' + adminSvg('lock', 12) + ' ' + escapeHtml(hashPreview) + '</code></td>' +
+        '  <td class="col-actions">' +
+        '    <button type="button" class="admin-action-btn btn-edit-user" data-id="' + escapeHtml(u.id) + '" title="' + escapeHtml(t('admin.actions.edit', 'Edit')) + '">' + adminSvg('edit', 14) + '</button>' +
+        '    <button type="button" class="admin-action-btn admin-action-danger btn-del-user" data-id="' + escapeHtml(u.id) + '" title="' + escapeHtml(t('admin.actions.delete', 'Delete')) + '">' + adminSvg('trash', 14) + '</button>' +
+        '  </td>' +
+        '</tr>';
+    });
+
+    html +=
+      '      </tbody>' +
+      '    </table>' +
+      '  </div>' +
+      '</div>' +
+      '<div id="userFormModal" class="admin-submodal" hidden></div>';
+
+    container.innerHTML = html;
+
+    bindTableSortAndSerial(container, '#adminUsersTbody', 'users', 'users', rawUsers, function () {
+      renderUsersTab(container);
+      refreshAdminDiffBadge();
+    }, false);
+
+    container.querySelector('#btnAddNewUser').addEventListener('click', function () {
+      openUserForm(null);
+    });
+
+    container.querySelectorAll('.btn-edit-user').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = this.getAttribute('data-id');
+        var u = (dm && dm.getUsers ? dm.getUsers() : []).find(function (x) { return x.id === id; });
+        if (u) openUserForm(u);
+      });
+    });
+
+    container.querySelectorAll('.btn-del-user').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = this.getAttribute('data-id');
+        if (!confirm(t('admin.users.confirmDelete', 'Delete administrator account "' + id + '"?'))) return;
+        var res = dm.deleteUser(id);
+        if (!res || !res.ok) {
+          alert((res && res.error) || 'Could not delete user.');
+          return;
+        }
+        renderUsersTab(container);
+        refreshAdminDiffBadge();
+      });
+    });
+
+    var filterInput = container.querySelector('#adminUserFilter');
+    if (filterInput) {
+      filterInput.addEventListener('input', function () {
+        var q = this.value.toLowerCase().trim();
+        var rows = container.querySelectorAll('#adminUsersTbody tr');
+        var matched = 0;
+        rows.forEach(function (row) {
+          var show = !q || row.textContent.toLowerCase().indexOf(q) !== -1;
+          row.style.display = show ? '' : 'none';
+          if (show) matched++;
+        });
+        var countEl = container.querySelector('#adminUserCount');
+        if (countEl) countEl.textContent = q ? (matched + ' of ' + rows.length + ' users') : (rows.length + ' users');
+      });
+    }
+  }
+
+  function openUserForm(userObj) {
+    var dm = window.POUCHEN_DATA_MANAGER;
+    var formModal = document.getElementById('userFormModal');
+    if (!formModal || !dm) return;
+
+    var isEdit = !!userObj;
+    var defaultSerial = (userObj && userObj.serial !== undefined) ? userObj.serial : ((dm.getUsers ? dm.getUsers().length : 0) + 1);
+    var curRole = (userObj && userObj.role) || 'admin';
+    var isActive = userObj ? (userObj.active !== false) : true;
+
+    formModal.innerHTML =
+      '<div class="admin-submodal-content" style="max-width:540px;">' +
+      '  <div class="admin-modal-header">' +
+      '    <h3>' + (isEdit ? (escapeHtml(t('admin.users.editTitle', 'Edit Admin User')) + ': @' + escapeHtml(userObj.username)) : escapeHtml(t('admin.users.addBtn', 'Add Admin User'))) + '</h3>' +
+      '    <button type="button" class="admin-close-btn" id="closeUserForm" aria-label="Close">' + adminSvg('x', 16) + '</button>' +
+      '  </div>' +
+      '  <form id="userEditForm" class="form admin-form">' +
+      '    <div class="form-row">' +
+      '      <label class="field">' +
+      '        <span class="field-label">' + escapeHtml(t('admin.table.serial', 'Serial')) + '</span>' +
+      '        <input type="number" min="1" step="1" id="usrSerial" required value="' + escapeHtml(String(defaultSerial)) + '">' +
+      '      </label>' +
+      '      <label class="field">' +
+      '        <span class="field-label">' + escapeHtml(t('admin.login.username', 'Username')) + '</span>' +
+      '        <input type="text" id="usrUsername" required value="' + (userObj ? escapeHtml(userObj.username || '') : '') + '" placeholder="' + escapeHtml(t('admin.login.usernamePlaceholder', 'Enter username')) + '" autocomplete="off">' +
+      '      </label>' +
+      '    </div>' +
+      '    <div class="form-row">' +
+      '      <label class="field">' +
+      '        <span class="field-label">' + escapeHtml(t('admin.users.colDisplayName', 'Display Name')) + '</span>' +
+      '        <input type="text" id="usrDisplayName" required value="' + (userObj ? escapeHtml(userObj.displayName || '') : '') + '" placeholder="e.g. Ting (PCB Admin)">' +
+      '      </label>' +
+      '      <label class="field">' +
+      '        <span class="field-label">' + escapeHtml(t('admin.users.colRole', 'Role')) + '</span>' +
+      '        <select id="usrRole">' +
+      '          <option value="superadmin" ' + (curRole === 'superadmin' ? 'selected' : '') + '>superadmin</option>' +
+      '          <option value="admin" ' + (curRole === 'admin' ? 'selected' : '') + '>admin</option>' +
+      '          <option value="editor" ' + (curRole === 'editor' ? 'selected' : '') + '>editor</option>' +
+      '        </select>' +
+      '      </label>' +
+      '    </div>' +
+      '    <div class="form-row">' +
+      '      <label class="field">' +
+      '        <span class="field-label">' + escapeHtml(isEdit ? t('admin.users.newPasswordLabel', 'New Password (Optional)') : t('admin.login.password', 'Password')) + '</span>' +
+      '        <input type="password" id="usrPassword" ' + (isEdit ? '' : 'required') + ' autocomplete="new-password" placeholder="' + escapeHtml(isEdit ? t('admin.users.keepPassHint', 'Leave blank to keep current password') : t('admin.login.passwordPlaceholder', 'Enter password')) + '">' +
+      '      </label>' +
+      '      <label class="field">' +
+      '        <span class="field-label">' + escapeHtml(t('admin.users.confirmPasswordLabel', 'Confirm Password')) + '</span>' +
+      '        <input type="password" id="usrPasswordConfirm" ' + (isEdit ? '' : 'required') + ' autocomplete="new-password" placeholder="' + escapeHtml(t('admin.users.confirmPasswordPlaceholder', 'Re-enter password')) + '">' +
+      '      </label>' +
+      '    </div>' +
+      '    <div class="field" style="margin-top:6px;">' +
+      '      <label class="admin-chk-label"><input type="checkbox" id="usrActive" ' + (isActive ? 'checked' : '') + '> ' + escapeHtml(t('admin.users.activeCheckbox', 'Account Enabled (can sign in to Admin Hub)')) + '</label>' +
+      '    </div>' +
+      '    <div class="field-err" id="userFormErr" style="display:none; margin-top:8px;"></div>' +
+      '    <div class="form-footer" style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">' +
+      '      <button type="button" class="btn btn-ghost" id="cancelUserForm">Cancel</button>' +
+      '      <button type="submit" id="saveUserFormBtn" class="btn btn-primary">' + (isEdit ? 'Save User' : 'Create User') + '</button>' +
+      '    </div>' +
+      '  </form>' +
+      '</div>';
+
+    formModal.hidden = false;
+    formModal.querySelector('#closeUserForm').addEventListener('click', function () { formModal.hidden = true; });
+    formModal.querySelector('#cancelUserForm').addEventListener('click', function () { formModal.hidden = true; });
+
+    formModal.querySelector('#userEditForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var errEl = formModal.querySelector('#userFormErr');
+      var saveBtn = formModal.querySelector('#saveUserFormBtn');
+      errEl.style.display = 'none';
+
+      var pwd = document.getElementById('usrPassword').value;
+      var pwd2 = document.getElementById('usrPasswordConfirm').value;
+      if ((pwd || !isEdit) && pwd !== pwd2) {
+        errEl.textContent = t('admin.users.passwordMismatch', 'Passwords do not match.');
+        errEl.style.display = 'block';
+        return;
+      }
+
+      var payload = {
+        serial: Number(document.getElementById('usrSerial').value) || defaultSerial,
+        username: document.getElementById('usrUsername').value.trim(),
+        displayName: document.getElementById('usrDisplayName').value.trim(),
+        role: document.getElementById('usrRole').value,
+        active: !!document.getElementById('usrActive').checked,
+        password: pwd
+      };
+
+      if (saveBtn) saveBtn.disabled = true;
+      var promise = isEdit ? dm.updateUser(userObj.id, payload) : dm.addUser(payload);
+      promise.then(function () {
+        if (saveBtn) saveBtn.disabled = false;
+        formModal.hidden = true;
+        refreshAdminDiffBadge();
+        var target = document.getElementById('standaloneTabContent');
+        if (target) renderUsersTab(target);
+        if (window.showToast) {
+          window.showToast(t('admin.users.savedToast', 'Admin user saved in local workspace. Push to deploy data/user.json.'));
+        }
+      }).catch(function (err) {
+        if (saveBtn) saveBtn.disabled = false;
+        errEl.textContent = (err && err.message) || 'Could not save user.';
+        errEl.style.display = 'block';
+      });
+    });
+  }
+
   function renderGitLabTab(container) {
     var dm = window.POUCHEN_DATA_MANAGER;
     var gitCfg = dm.getGitLabConfig();
@@ -2766,21 +3088,52 @@
         });
       }
 
-      var commitPayload = {
-        branch: cfg.branch,
-        commit_message: 'chore(catalog): auto-update ' + curArea + ' area catalog, team, and icons from Admin Hub',
-        actions: commitActions
-      };
+      var prepareUsersActionPromise;
+      if (changedPaths['data/user.json'] && dm.exportUsersJson) {
+        var userFileCheckUrl = cfg.url.replace(/\/+$/, '') +
+          '/api/v4/projects/' + encodeURIComponent(cfg.projectId) +
+          '/repository/files/' + encodeURIComponent('data/user.json') +
+          '?ref=' + encodeURIComponent(cfg.branch || 'main');
+        prepareUsersActionPromise = fetch(userFileCheckUrl, {
+          headers: { 'PRIVATE-TOKEN': cfg.token },
+          cache: 'no-store'
+        }).then(function (r) {
+          return r.ok ? 'update' : 'create';
+        }).catch(function () {
+          return (dm.isUsersInRepo && dm.isUsersInRepo()) ? 'update' : 'create';
+        }).then(function (act) {
+          commitActions.push({
+            action: act,
+            file_path: 'data/user.json',
+            content: dm.exportUsersJson()
+          });
+        });
+      } else {
+        prepareUsersActionPromise = Promise.resolve();
+      }
 
-      fetch(commitUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'PRIVATE-TOKEN': cfg.token
-        },
-        body: JSON.stringify(commitPayload)
+      prepareUsersActionPromise.then(function () {
+        if (commitActions.length === 0) {
+          appendLog('[OK] Working tree is clean — no changed files to commit.');
+          return null;
+        }
+        var commitPayload = {
+          branch: cfg.branch,
+          commit_message: 'chore(catalog): auto-update ' + curArea + ' area catalog, team, users, and icons from Admin Hub',
+          actions: commitActions
+        };
+
+        return fetch(commitUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'PRIVATE-TOKEN': cfg.token
+          },
+          body: JSON.stringify(commitPayload)
+        });
       })
         .then(function (r) {
+          if (!r) return;
           if (r.ok || r.status === 201 || r.status === 200) {
             if (dm.markPushed) dm.markPushed();
             if (pendingIcons.hasChanges && dm.clearPendingIconChanges) {
@@ -2838,7 +3191,8 @@
         { name: paths.categories.split('/').pop(), content: dm.exportCategoriesJson() },
         { name: paths.tags.split('/').pop(),       content: dm.exportTagsJson() },
         { name: 'meta.json',                       content: dm.exportMetaJson() },
-        { name: 'icons.json',                      content: dm.exportIconsManifestJson ? dm.exportIconsManifestJson() : '{"icons":[]}' }
+        { name: 'icons.json',                      content: dm.exportIconsManifestJson ? dm.exportIconsManifestJson() : '{"icons":[]}' },
+        { name: 'user.json',                       content: dm.exportUsersJson ? dm.exportUsersJson() : '{"users":[]}' }
       ];
       files.forEach(function (f, i) {
         setTimeout(function () {
@@ -2850,7 +3204,7 @@
           document.body.removeChild(a); URL.revokeObjectURL(url);
         }, i * 320);
       });
-      appendLog('[OK] Triggered download for all 6 ' + curArea + ' data/*.json files.');
+      appendLog('[OK] Triggered download for all 7 ' + curArea + ' data/*.json files.');
     });
 
     container.querySelector('#btnCopyGitCli').addEventListener('click', function () {
@@ -3060,6 +3414,7 @@
       if (key === 'members') return dm.exportMembersJson();
       if (key === 'meta') return dm.exportMetaJson();
       if (key === 'icons') return dm.exportIconsManifestJson ? dm.exportIconsManifestJson() : '{"icons":[]}';
+      if (key === 'user') return dm.exportUsersJson ? dm.exportUsersJson() : '{"users":[]}';
       return dm.exportJson();
     }
 
@@ -3121,11 +3476,11 @@
         '  <div class="admin-guide-steps">' +
         '    <div class="admin-guide-step">' +
         '      <span class="guide-step-num">01</span>' +
-        '      <div><strong>' + escapeHtml(t('admin.export.excelStep1Title', 'Export Workspace Workbook')) + '</strong><p>' + escapeHtml(t('admin.export.excelStep1Desc', 'Download the live .xlsx template containing all 4 synchronized sheets for the active area workspace.')) + '</p></div>' +
+        '      <div><strong>' + escapeHtml(t('admin.export.excelStep1Title', 'Export Workspace Workbook')) + '</strong><p>' + escapeHtml(t('admin.export.excelStep1Desc', 'Download the live .xlsx template containing all 5 synchronized sheets for the active area workspace.')) + '</p></div>' +
         '    </div>' +
         '    <div class="admin-guide-step">' +
         '      <span class="guide-step-num">02</span>' +
-        '      <div><strong>' + escapeHtml(t('admin.export.excelStep2Title', 'Edit 4 Standardized Sheets')) + '</strong><p>' + escapeHtml(t('admin.export.excelStep2Desc', 'Update rows cleanly in Excel without altering header names. Keep Slug IDs and URLs unique across systems.')) + '</p></div>' +
+        '      <div><strong>' + escapeHtml(t('admin.export.excelStep2Title', 'Edit 5 Standardized Sheets')) + '</strong><p>' + escapeHtml(t('admin.export.excelStep2Desc', 'Update rows cleanly in Excel without altering header names. Keep Slug IDs and URLs unique across systems.')) + '</p></div>' +
         '    </div>' +
         '    <div class="admin-guide-step">' +
         '      <span class="guide-step-num">03</span>' +
@@ -3138,12 +3493,13 @@
         '  </div>' +
 
         '  <div class="admin-guide-subblock">' +
-        '    <h4>' + adminSvg('book-open', 15) + ' <span>' + escapeHtml(t('admin.export.excelSheetsTitle', 'Workbook Sheet Structure (4 Sheets)')) + '</span></h4>' +
+        '    <h4>' + adminSvg('book-open', 15) + ' <span>' + escapeHtml(t('admin.export.excelSheetsTitle', 'Workbook Sheet Structure (5 Sheets)')) + '</span></h4>' +
         '    <div class="admin-sheet-grid">' +
-        '      <div class="admin-sheet-box"><code>Systems</code><span>' + escapeHtml(t('admin.export.sheetSystemsDesc', 'Slug ID, Multi-language Names, Category, URL, Icon path, Status, Tags, Main/Backup IT, Flags.')) + '</span></div>' +
-        '      <div class="admin-sheet-box"><code>Categories</code><span>' + escapeHtml(t('admin.export.sheetCatsDesc', 'Category ID, translation key, and localized display labels (EN/MY/ZH-TW/VI).')) + '</span></div>' +
-        '      <div class="admin-sheet-box"><code>Tags</code><span>' + escapeHtml(t('admin.export.sheetTagsDesc', 'Filter tag IDs and badge labels such as QAS, PRD, MES, MPS, and plant tags.')) + '</span></div>' +
-        '      <div class="admin-sheet-box"><code>Members</code><span>' + escapeHtml(t('admin.export.sheetMembersDesc', 'IT staff directory: Member ID, Nickname, Name, Email, Teams, Ext/Mobile, Plant, Assigned Systems.')) + '</span></div>' +
+        '      <div class="admin-sheet-box"><code>Systems</code><span>' + escapeHtml(t('admin.export.sheetSystemsDesc', 'Serial, Slug ID, Multi-language Names, Category, URL, Icon path, Status, Tags, Main/Backup IT, Flags.')) + '</span></div>' +
+        '      <div class="admin-sheet-box"><code>Categories</code><span>' + escapeHtml(t('admin.export.sheetCatsDesc', 'Serial, Category ID, translation key, and localized display labels (EN/MY/ZH-TW/VI).')) + '</span></div>' +
+        '      <div class="admin-sheet-box"><code>Tags</code><span>' + escapeHtml(t('admin.export.sheetTagsDesc', 'Serial, Filter tag IDs and badge labels such as QAS, PRD, MES, MPS, and plant tags.')) + '</span></div>' +
+        '      <div class="admin-sheet-box"><code>Members</code><span>' + escapeHtml(t('admin.export.sheetMembersDesc', 'Serial, Member ID, Nickname, Name, Email, Teams, Website, Ext/Mobile, Plant, Assigned Systems.')) + '</span></div>' +
+        '      <div class="admin-sheet-box"><code>Icons</code><span>' + escapeHtml(t('admin.export.sheetIconsDesc', 'Serial, Icon Name, assets/icons/ Path, Repo Status, Used By references, and Used JSON Files.')) + '</span></div>' +
         '    </div>' +
         '  </div>' +
 
@@ -3189,6 +3545,7 @@
         '    <button type="button" class="btn btn-secondary btn-sm" id="btnDownloadMembersJson">' + adminSvg('download', 13) + ' <span>' + escapeHtml(memFile) + '</span></button>' +
         '    <button type="button" class="btn btn-secondary btn-sm" id="btnDownloadMetaJson">' + adminSvg('download', 13) + ' <span>meta.json</span></button>' +
         '    <button type="button" class="btn btn-secondary btn-sm" id="btnDownloadIconsJson">' + adminSvg('download', 13) + ' <span>icons.json</span></button>' +
+        '    <button type="button" class="btn btn-secondary btn-sm" id="btnDownloadUserJson">' + adminSvg('download', 13) + ' <span>user.json</span></button>' +
         '    <span style="flex:1;"></span>' +
         '    <button type="button" class="btn btn-ghost btn-sm" id="btnCopyJson">' + adminSvg('copy', 13) + ' <span>' + escapeHtml(t('admin.export.copyPreviewBtn', 'Copy Preview')) + '</span></button>' +
         '    <button type="button" class="btn btn-ghost btn-sm" id="btnReloadServerJson">' + adminSvg('refresh', 13) + ' <span>' + escapeHtml(t('admin.export.reloadServerBtn', 'Reload Server JSON')) + '</span></button>' +
@@ -3204,6 +3561,7 @@
         '    <button type="button" class="btn btn-sm btn-preview-json" data-file="members">' + escapeHtml(memFile) + '</button>' +
         '    <button type="button" class="btn btn-sm btn-preview-json" data-file="meta">meta.json</button>' +
         '    <button type="button" class="btn btn-sm btn-preview-json" data-file="icons">icons.json</button>' +
+        '    <button type="button" class="btn btn-sm btn-preview-json" data-file="user">user.json</button>' +
         '  </div>' +
         '  <textarea id="adminJsonView" rows="16" class="admin-json-preview-area" readonly>' + escapeHtml(getJsonByKey('systems')) + '</textarea>' +
         '</div>';
@@ -3252,7 +3610,8 @@
                   '\n\n• Systems: ' + result.stats.systems +
                   '\n• Categories: ' + result.stats.categories +
                   '\n• Tags: ' + result.stats.tags +
-                  '\n• Members: ' + result.stats.team);
+                  '\n• Members: ' + result.stats.team +
+                  '\n• Icons: ' + (result.stats.icons || 0));
                 renderExportTab(container);
               }).catch(function (err) {
                 alert(t('admin.export.excelImportFail', 'Excel Import Failed:') + ' ' + err.message);
@@ -3311,6 +3670,9 @@
     container.querySelector('#btnDownloadIconsJson').addEventListener('click', function () {
       triggerDownload('icons.json', dm.exportIconsManifestJson ? dm.exportIconsManifestJson() : '{"icons":[]}');
     });
+    container.querySelector('#btnDownloadUserJson').addEventListener('click', function () {
+      triggerDownload('user.json', dm.exportUsersJson ? dm.exportUsersJson() : '{"users":[]}');
+    });
 
     container.querySelector('#btnCopyJson').addEventListener('click', function () {
       var res = document.getElementById('exportResult');
@@ -3337,6 +3699,7 @@
 
   window.addEventListener('pouchen:datachange', refreshAdminDiffBadge);
   window.addEventListener('pouchen:iconschange', refreshAdminDiffBadge);
+  window.addEventListener('pouchen:userschange', refreshAdminDiffBadge);
 
   /* ==========================================================================
      GLOBAL SHORTCUT LISTENER & INITIALIZATION

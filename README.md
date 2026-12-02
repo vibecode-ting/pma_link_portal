@@ -11,7 +11,7 @@ Developed by [ting.hah@pouchen.com.mm](mailto:ting.hah@pouchen.com.mm) (Ext. 8-1
 
 - **Frontend-Only Static SPA (No Auth, No Database):** Pure client-side web application with zero backend servers, zero databases, and zero server-side login/accounts. Static JSON catalogs (`data/*.json`) serve all data, while browser preferences, pins, custom card order, and Admin drafts persist locally in `localStorage`.
 - **Zero-Dependency Core Stack:** Pure **HTML5**, **CSS3 custom properties** (Light & Dark themes), and modular **ES2019+ Vanilla JavaScript** — zero frameworks, zero npm/bundler build steps, and zero external CDN requests.
-- **OpenXML & Sync Tooling:** Pure JS 4-sheet `.xlsx` parser/exporter (`js/excel.js`) + Python CLI two-way sync (`scripts/excel_sync.py` with `openpyxl`).
+- **OpenXML & Sync Tooling:** Pure JS 5-sheet `.xlsx` parser/exporter (`js/excel.js`) + Python CLI two-way sync (`scripts/excel_sync.py` with `openpyxl`).
 - **Hosting & CI/CD:** Internal **GitLab Pages** static deployment via `.gitlab-ci.yml` + optional direct GitLab API v4 commits from the Admin Hub.
 
 ---
@@ -19,11 +19,11 @@ Developed by [ting.hah@pouchen.com.mm](mailto:ting.hah@pouchen.com.mm) (Ext. 8-1
 ## Key Features (Synced with In-App `#/about`)
 
 - **WebRTC IPv4 Regional Auto-Routing & Workspaces:** Detects client LAN subnets on startup (`172.23.x.x` → `MM`, `172.17.x.x` → `TW`, `172.22.x.x` → `VN`), remembers detected area permission, and provides an instant header workspace switcher.
-- **5-Column Grid, List View & Serial Sorting:** 3-row gallery toolbar with Category dropdown, single/multi-tag filtering (`hideFromAll` support), PRD/QAS/Normal border legends, pin-to-top, drag-and-drop card reordering, Admin `serial` sequence sorting across Systems/Categories/Tags/Members, and 3D flip IT support cards (`Hide IT Hover` toggle).
-- **Cross-Region IT Team Directory (`#/team`):** Supports `mm/`, `tw/`, `vn/` prefix lookup, team/plant filters, `Show Systems` toggle (`hideFromMemberCard` aware), `Direct Open` / `View in Gallery` click modes, and cross-region IT assignment (`crossRegion`).
-- **Excel (`.xlsx`) Two-Way Sync, Bookmarks & Icons Manager:** Export/import 4-sheet `.xlsx` workbooks (`Systems`, `Categories`, `Tags`, `Members`, each with a `Serial` sorting column), export Netscape HTML browser bookmarks with a 3-step SOP (`#/bookmarks`, `#/bookmarks-guide`), and inspect icon usage across both `systems.json` and `members.json`.
+- **5-Column Grid, List View & Serial Sorting:** 3-row gallery toolbar with Category dropdown, single/multi-tag filtering (`hideFromAll` support), PRD/QAS/Normal border legends, pin-to-top, drag-and-drop card reordering, Admin `serial` sequence sorting across Systems/Categories/Tags/Members/Users, and 3D flip IT support cards (`Hide IT Hover` toggle).
+- **Cross-Region IT Team Directory (`#/team`):** Supports `mm/`, `tw/`, `vn/` prefix lookup, team/plant filters, `Show Systems` toggle (`hideFromMemberCard` aware), `Direct Open` / `View in Gallery` click modes, member website links, and cross-region IT assignment (`crossRegion`).
+- **Excel (`.xlsx`) Two-Way Sync, Bookmarks & Icons Manager:** Export/import 5-sheet `.xlsx` workbooks (`Systems`, `Categories`, `Tags`, `Members` with Website column, and `Icons`, each with a `Serial` column), export Netscape HTML browser bookmarks with a 3-step SOP (`#/bookmarks`, `#/bookmarks-guide`), and inspect icon usage across both `systems.json` and `members.json`.
 - **4-Language i18n & Webhook Delivery:** Instant switching across English (`en`), Burmese (`my`), Traditional Chinese (`zh-TW`), and Vietnamese (`vi`) with font-locked labels, Light/Dark themes, plus Microsoft Teams & Telegram Bot webhook delivery (`mailto:` fallback).
-- **Client-Side Admin Hub (`#/admin` or `Ctrl+Alt+L`):** Full-screen local management UI for Systems, Team Members, Categories, Tags, Icons, and `data/meta.json` Version, with **Pending Git Diff Inspector**, **Discard / Discard Changes** (reload clean server JSONs), and direct GitLab API v4 push.
+- **Client-Side Admin Hub (`#/admin` or `Ctrl+Alt+L`):** Full-screen local management UI for Systems, Team Members, Categories, Tags, Icons, PBKDF2-SHA256 hashed Admin Users (`data/user.json`), and `data/meta.json` Version, with **Pending Git Diff Inspector**, **Discard Changes** (reload clean server JSONs), and direct GitLab API v4 push.
 
 ---
 
@@ -54,9 +54,10 @@ Edit the multi-area JSON files inside `data/` (or edit `data/{mm,tw,vn}_catalog_
 | `data/{mm,tw,vn}systems.json` | System catalog (`serial`, `id`, `name`, `url`, `category`, `tags`, `status`, `icon`, `handledBy`, `backupBy`, `crossRegion`, `hideFromAll`, `hideFromMemberCard`) |
 | `data/{mm,tw,vn}categories.json` | Category dropdown options (`serial`, `id`, `key`, `label`) |
 | `data/{mm,tw,vn}tags.json` | Tag filter tabs (`serial`, `id`, `key`, `label`) |
-| `data/{mm,tw,vn}members.json` | IT Team directory (`serial`, `id`, `name`, `nickname`, `plant`, `extension`, `mobile`, `email`, `teams`, `avatar`, `languages`, `mainSystems`, `backupSystems`) |
+| `data/{mm,tw,vn}members.json` | IT Team directory (`serial`, `id`, `name`, `nickname`, `plant`, `extension`, `mobile`, `email`, `teams`, `website`, `avatar`, `languages`, `mainSystems`, `backupSystems`) |
 | `data/meta.json` | App `version` (shown as `Ver : {version}` in header) and `updatedAt` timestamp |
 | `data/icons.json` | Icon asset manifest synced with `assets/icons/` |
+| `data/user.json` | Admin Hub accounts with PBKDF2-SHA256 salted password hashes (no plaintext passwords) |
 
 > **Tip:** Place custom system icons and team avatars in `assets/icons/` (or upload via Admin `ICONS` tab), and optionally replace `assets/LOGO.png` with your factory logo.
 

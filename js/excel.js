@@ -346,7 +346,7 @@
     area = (area || 'MM').toUpperCase();
     catalogData = catalogData || {};
 
-    var sheetNames = ['Systems', 'Categories', 'Tags', 'Members'];
+    var sheetNames = ['Systems', 'Categories', 'Tags', 'Members', 'Icons'];
 
     // 1. Systems Sheet
     var sysHeaders = [
@@ -458,6 +458,7 @@
       'Mobile',
       'Email',
       'Teams',
+      'Website',
       'Avatar',
       'Color',
       'Languages',
@@ -485,11 +486,50 @@
         m.mobile || '',
         m.email || '',
         m.teams || '',
+        m.website || '',
         m.avatar || '',
         m.color || '',
         (m.languages || []).join(', '),
         (m.mainSystems || []).join(', '),
         (m.backupSystems || []).join(', ')
+      ];
+    });
+
+    // 5. Icons Sheet
+    var dm = (typeof window !== 'undefined' && window.POUCHEN_DATA_MANAGER) ? window.POUCHEN_DATA_MANAGER : null;
+    var iconsList = Array.isArray(catalogData.icons)
+      ? catalogData.icons
+      : (dm && dm.getIcons ? dm.getIcons() : []);
+    var iconHeaders = [
+      'Serial',
+      'Icon Name',
+      'Path',
+      'Status',
+      'Used By',
+      'Used Files'
+    ];
+    var iconRows = iconsList.map(function (ic, idx) {
+      var icName = typeof ic === 'string' ? ic.split('/').pop() : (ic.name || '');
+      var icPath = typeof ic === 'string' ? ic : (ic.path || ('assets/icons/' + icName));
+      var usages = (dm && dm.getIconUsages) ? dm.getIconUsages(icPath || icName) : [];
+      var fileSeen = {};
+      var usedFiles = [];
+      var usedByList = usages.map(function (u) {
+        var baseFile = (u.file || '').split('/').pop();
+        if (baseFile && !fileSeen[baseFile]) {
+          fileSeen[baseFile] = true;
+          usedFiles.push(baseFile);
+        }
+        return (u.label || u.id || '') + (baseFile ? ' [' + fileFileLabel(baseFile) + ']' : '');
+      });
+      function fileFileLabel(f) { return f; }
+      return [
+        String(parseExcelSerial(ic.serial, idx + 1)),
+        icName,
+        icPath,
+        ic.status || 'synced',
+        usedByList.join(', '),
+        usedFiles.join(', ')
       ];
     });
 
@@ -502,7 +542,8 @@
       { name: 'xl/worksheets/sheet1.xml', data: buildSheetXml(sysHeaders, sysRows) },
       { name: 'xl/worksheets/sheet2.xml', data: buildSheetXml(catHeaders, catRows) },
       { name: 'xl/worksheets/sheet3.xml', data: buildSheetXml(tagHeaders, tagRows) },
-      { name: 'xl/worksheets/sheet4.xml', data: buildSheetXml(memHeaders, memRows) }
+      { name: 'xl/worksheets/sheet4.xml', data: buildSheetXml(memHeaders, memRows) },
+      { name: 'xl/worksheets/sheet5.xml', data: buildSheetXml(iconHeaders, iconRows) }
     ];
 
     var zipBytes = createZip(files);
@@ -646,11 +687,13 @@
       var catRows = getSheetRows('categories');
       var tagRows = getSheetRows('tags');
       var memRows = getSheetRows('members');
+      var iconRows = getSheetRows('icons');
 
       var parsedSystems = null;
       var parsedCategories = null;
       var parsedTags = null;
       var parsedTeam = null;
+      var parsedIcons = null;
 
       // 1. Systems
       if (sysRows.length >= 2) {
@@ -767,6 +810,7 @@
             mobile: o['mobile'] || o['phone'] || '',
             email: o['email'] || '',
             teams: o['teams'] || '',
+            website: o['website'] || o['website url'] || o['web'] || '',
             avatar: o['avatar'] || 'assets/icons/avatar.svg',
             color: o['color'] || '#0b6bcb',
             languages: langStr ? langStr.split(',').map(function (s) { return s.trim().toUpperCase(); }).filter(Boolean) : ['EN'],
@@ -776,16 +820,34 @@
         }).filter(function (m) { return Boolean(m.id); }), false);
       }
 
+      // 5. Icons
+      if (iconRows.length >= 2) {
+        var iconObjs = rowsToObjects(iconRows);
+        parsedIcons = sortBySerial(iconObjs.map(function (o, idx) {
+          var rawName = (o['icon name'] || o['name'] || o['filename'] || '').trim();
+          var rawPath = (o['path'] || o['icon path'] || '').trim();
+          var name = rawName || (rawPath ? rawPath.split('/').pop() : '');
+          if (!name) return null;
+          return {
+            serial: parseExcelSerial(o['serial'] || o['seq'] || o['sort'] || o['order'] || o['no'], idx + 1),
+            name: name,
+            path: rawPath || ('assets/icons/' + name)
+          };
+        }).filter(Boolean), false);
+      }
+
       return {
         systems: parsedSystems,
         categories: parsedCategories,
         tags: parsedTags,
         team: parsedTeam,
+        icons: parsedIcons,
         stats: {
           systems: parsedSystems ? parsedSystems.length : 0,
           categories: parsedCategories ? parsedCategories.length : 0,
           tags: parsedTags ? parsedTags.length : 0,
-          team: parsedTeam ? parsedTeam.length : 0
+          team: parsedTeam ? parsedTeam.length : 0,
+          icons: parsedIcons ? parsedIcons.length : 0
         }
       };
     });

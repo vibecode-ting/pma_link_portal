@@ -2525,6 +2525,7 @@ body.admin-mode-active #view-admin {
   flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
+  text-align: left;
 }
 
 .admin-nav-badge {
@@ -2572,6 +2573,7 @@ body.admin-mode-active #view-admin {
 .admin-sidebar-foot-btn {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 10px;
   width: 100%;
   height: 36px;
@@ -2580,8 +2582,10 @@ body.admin-mode-active #view-admin {
   border: 1px solid transparent;
   background: transparent;
   color: var(--text-muted);
+  font-family: inherit;
   font-size: 0.83rem;
   font-weight: 500;
+  text-align: left;
   cursor: pointer;
   text-decoration: none;
   white-space: nowrap;
@@ -4870,11 +4874,12 @@ body.admin-mode-active #view-admin {
 }
 
 .member-flags-strip {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  flex-wrap: wrap;
+  gap: 4px;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
 }
 
 .member-flags-strip .ocp-flag-badge {
@@ -4884,6 +4889,8 @@ body.admin-mode-active #view-admin {
 }
 
 .member-flags-strip .flag-svg {
+  width: 20px;
+  height: 13px;
   border-radius: 2px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
   display: block;
@@ -4977,23 +4984,29 @@ body.admin-mode-active #view-admin {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
+  gap: 10px;
+  flex-wrap: nowrap;
+  min-width: 0;
 }
 
 .team-name-row {
   display: flex;
   align-items: center;
-  gap: 8px 10px;
-  flex-wrap: wrap;
+  gap: 6px;
+  flex-wrap: nowrap;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .team-member-name {
-  font-size: 1.38rem;
+  font-size: 1.32rem;
   font-weight: 800;
   margin: 0;
   line-height: 1.2;
   letter-spacing: -0.015em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .team-member-fullname {
@@ -11241,6 +11254,9 @@ html[lang="vi"][data-theme="dark"] .tag-tab.active {
 }
 
 .team-panel-bar .team-mode-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
   padding: 5px 11px !important;
   border-radius: 6px !important;
   border: none !important;
@@ -11306,8 +11322,8 @@ html[lang="vi"][data-theme="dark"] .tag-tab.active {
   justify-content: center !important;
   width: auto !important;
   max-width: 100%;
-  padding: 3px 11px !important;
-  border-radius: 9999px !important;
+  padding: 4px 12px !important;
+  border-radius: 0 !important;
   font-size: 0.72rem !important;
   font-weight: 700 !important;
   line-height: 1.3 !important;
@@ -11325,12 +11341,16 @@ html[lang="vi"][data-theme="dark"] .tag-tab.active {
 
 .team-compact-identity {
   display: none;
-  flex-direction: column;
+  flex-direction: row;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
+  gap: 6px;
   width: 100%;
-  padding: 4px 0 8px;
+  padding: 5px 0 8px;
   border-bottom: 1px solid #e2e8f0;
+  white-space: nowrap;
+  overflow: hidden;
 }
 
 [data-theme="dark"] .team-compact-identity {
@@ -11345,13 +11365,69 @@ html[lang="vi"][data-theme="dark"] .tag-tab.active {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  flex-wrap: wrap;
+  gap: 4px;
+  flex-wrap: nowrap;
+  min-width: 0;
 }
 
 .team-compact-nick {
-  font-size: 0.98rem;
+  font-size: 0.92rem;
   font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.team-nick-sep {
+  font-weight: 700;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.team-compact-identity .team-id-chip,
+.team-identity-bar .team-id-chip {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.team-compact-identity .team-id-chip {
+  font-size: 0.68rem;
+  padding: 1px 5px;
+}
+
+.website-item .website-svg {
+  color: var(--accent, #0b6bcb);
+}
+
+.website-item .website-link {
+  color: var(--accent, #0b6bcb);
+}
+
+.admin-users-security-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  background: var(--accent-tint);
+  border: 1px solid rgba(37, 99, 235, 0.22);
+  color: var(--text);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.admin-user-hash-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
 }
 
 /* System Chips inside Main Systems & Backup Support */

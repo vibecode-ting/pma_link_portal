@@ -1329,9 +1329,11 @@
     var roleZh = (member.role && member.role['zh-TW']) ? member.role['zh-TW'].toLowerCase() : '';
     if (roleEn.indexOf(q) !== -1 || roleMy.indexOf(q) !== -1 || roleZh.indexOf(q) !== -1) return true;
 
-    // 7. Factory / Plant
+    // 7. Factory / Plant & Website
     var plant = (member.plant || '').toLowerCase();
     if (plant.indexOf(q) !== -1) return true;
+    var website = (member.website || '').toLowerCase();
+    if (website.indexOf(q) !== -1) return true;
 
     // 8. Systems (Main & Backup — both member metadata and visible systems catalog assignments)
     var allSys = (member.mainSystems || []).concat(member.backupSystems || []);
@@ -1409,7 +1411,7 @@
     var c = (code || '').toUpperCase();
     if (c === 'EN') {
       return '<span class="ocp-flag-badge" title="English">' +
-        '<svg class="flag-svg" viewBox="0 0 60 30" width="24" height="15" aria-hidden="true">' +
+        '<svg class="flag-svg" viewBox="0 0 60 30" width="22" height="14" aria-hidden="true">' +
         '<clipPath id="uk-clip"><path d="M0 0v30h60V0z"/></clipPath>' +
         '<g clip-path="url(#uk-clip)">' +
         '<path d="M0 0v30h60V0z" fill="#012169"/>' +
@@ -1422,7 +1424,7 @@
     }
     if (c === 'MM') {
       return '<span class="ocp-flag-badge" title="Burmese (Myanmar)">' +
-        '<svg class="flag-svg" viewBox="0 0 60 36" width="24" height="15" aria-hidden="true">' +
+        '<svg class="flag-svg" viewBox="0 0 60 36" width="22" height="14" aria-hidden="true">' +
         '<rect width="60" height="12" fill="#FECB00"/>' +
         '<rect y="12" width="60" height="12" fill="#34B233"/>' +
         '<rect y="24" width="60" height="12" fill="#EA2839"/>' +
@@ -1430,9 +1432,9 @@
         '</svg>' +
         '</span>';
     }
-    if (c === 'TW') {
+    if (c === 'TW' || c === 'ZH') {
       return '<span class="ocp-flag-badge" title="Traditional Chinese (Taiwan)">' +
-        '<svg class="flag-svg" viewBox="0 0 60 40" width="24" height="15" aria-hidden="true">' +
+        '<svg class="flag-svg" viewBox="0 0 60 40" width="22" height="14" aria-hidden="true">' +
         '<rect width="60" height="40" fill="#FE0000"/>' +
         '<rect width="30" height="20" fill="#000095"/>' +
         '<circle cx="15" cy="10" r="4.5" fill="#fff"/>' +
@@ -1441,7 +1443,57 @@
         '</svg>' +
         '</span>';
     }
+    if (c === 'VI' || c === 'VN') {
+      return '<span class="ocp-flag-badge" title="Vietnamese">' +
+        '<svg class="flag-svg" viewBox="0 0 60 40" width="22" height="14" aria-hidden="true">' +
+        '<rect width="60" height="40" fill="#DA251D"/>' +
+        '<polygon points="30,8 33.5,18.8 44.8,18.8 35.6,25.4 39.1,36.2 30,29.5 20.9,36.2 24.4,25.4 15.2,18.8 26.5,18.8" fill="#FFFF00"/>' +
+        '</svg>' +
+        '</span>';
+    }
     return '';
+  }
+
+  /* Lucide Icons Helper (Exact lucide-react SVG geometry & attributes) */
+  function lucideIcon(name, size, extraClass) {
+    var sz = size || 14;
+    var cls = 'lucide lucide-' + name + (extraClass ? ' ' + extraClass : '');
+    var attr = 'xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="' + sz + '" height="' + sz + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="' + cls + '" aria-hidden="true"';
+    switch (name) {
+      case 'phone':
+        return '<svg ' + attr + '><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>';
+      case 'mail':
+        return '<svg ' + attr + '><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>';
+      case 'message-square':
+        return '<svg ' + attr + '><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+      case 'globe':
+        return '<svg ' + attr + '><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>';
+      case 'shield':
+        return '<svg ' + attr + '><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>';
+      case 'users':
+        return '<svg ' + attr + '><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>';
+      case 'search':
+        return '<svg ' + attr + '><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>';
+      case 'arrow-up-right':
+        return '<svg ' + attr + '><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>';
+      case 'maximize-2':
+        return '<svg ' + attr + '><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/></svg>';
+      default:
+        return '';
+    }
+  }
+
+  function normalizeWebsiteUrl(rawUrl) {
+    var s = String(rawUrl || '').trim();
+    if (!s || /^javascript:/i.test(s) || /^data:/i.test(s)) return '';
+    if (!/^https?:\/\//i.test(s)) {
+      s = 'https://' + s.replace(/^\/+/, '');
+    }
+    return s;
+  }
+
+  function formatWebsiteLabel(href) {
+    return String(href || '').replace(/^https?:\/\//i, '').replace(/\/+$/, '');
   }
 
   function adjustColorBrightness(hex, percent) {
@@ -1703,7 +1755,7 @@
         var href = '#/gallery?q=' + encodeURIComponent(displayName);
         var targetAttr = '';
         var relAttr = '';
-        var arrowSvg = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>';
+        var arrowSvg = lucideIcon('search', 13);
         var actionTitle = 'View & highlight in Gallery: ' + displayName;
 
         if (currentTeamClickMode === 'open') {
@@ -1711,7 +1763,7 @@
             href = foundSys.url;
             targetAttr = ' target="_blank"';
             relAttr = ' rel="noopener noreferrer"';
-            arrowSvg = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>';
+            arrowSvg = lucideIcon('arrow-up-right', 13);
             actionTitle = 'Direct Open: ' + displayName + ' (opens in new tab)';
           }
         }
@@ -1747,6 +1799,8 @@
       }
 
       var teamsMail = (member.teams || '').trim();
+      var websiteHref = normalizeWebsiteUrl(member.website);
+      var websiteLabel = formatWebsiteLabel(websiteHref);
       var fullPlant = (member.plant || 'B150 ( PMA ) | PCB IT Team · F2 Software Team').trim();
       var plantDisplay = member.plant ? member.plant.split('|')[0].trim() : 'PMA';
 
@@ -1757,31 +1811,32 @@
 
       html += '<article class="ocp-card team-horizontal-card" style="--member-theme:' + color + ';" data-member-id="' + escapeHtml(member.id) + '">';
 
-      // LEFT COLUMN: Team Pill Badge above photo + Square Photo Frame + Full Name + Compact Identity (when Show Systems OFF) + Contacts
+      // LEFT COLUMN: Rectangular Team Badge above photo + Square Photo Frame + Full Name + Single-Line Identity (when Show Systems OFF) + Contacts
       html += '  <div class="team-card-left" style="background: linear-gradient(180deg, ' + colorTint + ' 0%, var(--surface-alt) 100%);">';
       var teamNameVal = member.team || member.plant || 'BUIT - PCB Team';
       html += '    <span class="member-team-name" title="' + escapeHtml(teamNameVal) + '">' + escapeHtml(teamNameVal) + '</span>';
       html += '    <div class="member-avatar-box square-frame" data-avatar="' + escapeHtml(avatarSrc) + '" data-name="' + escapeHtml(nickname) + '" data-sub="' + escapeHtml(rawName + ' (' + member.id + ')') + '" title="Click to view full photo">';
       html += '      <img src="' + escapeHtml(avatarSrc) + '" alt="' + escapeHtml(nickname) + '" class="member-avatar-img square-img" onerror="this.src=\'assets/icons/it.png\'">';
-      html += '      <div class="avatar-zoom-badge" aria-hidden="true"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/></svg></div>';
+      html += '      <div class="avatar-zoom-badge" aria-hidden="true">' + lucideIcon('maximize-2', 13) + '</div>';
       html += '    </div>';
       html += '    <div class="member-fullname-left" title="' + escapeHtml(rawName) + '">' + escapeHtml(rawName) + '</div>';
       html += '    <div class="team-compact-identity">';
       html += '      <div class="team-compact-id-row">';
-      html += '        <span class="team-compact-nick" style="color:' + color + ';">' + escapeHtml(nickname) + '</span>';
+      html += '        <span class="team-compact-nick" style="color:' + color + ';" title="' + escapeHtml(nickname) + '">' + escapeHtml(nickname) + '</span>';
+      html += '        <span class="team-nick-sep" aria-hidden="true">-</span>';
       html += memberAreaBadge;
       html += '        <span class="team-id-chip">(' + escapeHtml(member.id) + ')</span>';
       html += '      </div>';
       html += '      <div class="member-flags-strip" title="Spoken Languages">' + flagsHtml + '</div>';
       html += '    </div>';
 
-      // Vertical Contact Links: Merged Extension + Mobile Phone (same phone icon, Ext first)
+      // Vertical Contact Links: Extension + Mobile Phone, Email, Microsoft Teams, Website URL (All Lucide SVG icons)
       html += '    <div class="team-left-contact">';
       var extClean = member.extension ? member.extension.replace('Ext. ', '').replace('Ext: ', '').trim() : '';
       var mobileClean = member.mobile ? member.mobile.trim() : '';
       if (extClean || mobileClean) {
         html += '      <div class="left-contact-item phone-item" title="Phone Contacts">';
-        html += '        <svg class="contact-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>';
+        html += '        ' + lucideIcon('phone', 14, 'contact-svg');
         html += '        <div class="left-contact-phone-wrap">';
         if (extClean) {
           html += '          <span class="contact-ext-badge">Ext: ' + escapeHtml(extClean) + '</span>';
@@ -1798,25 +1853,33 @@
 
       if (member.email) {
         html += '      <div class="left-contact-item" title="Send Email: ' + escapeHtml(member.email) + '">';
-        html += '        <svg class="contact-svg" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>';
+        html += '        ' + lucideIcon('mail', 14, 'contact-svg');
         html += '        <a href="mailto:' + escapeHtml(member.email) + '" class="left-contact-link email-link" title="' + escapeHtml(member.email) + '">' + escapeHtml(member.email) + '</a>';
         html += '      </div>';
       }
 
       if (teamsMail) {
         html += '      <div class="left-contact-item teams-item" title="Chat on Microsoft Teams: ' + escapeHtml(teamsMail) + '">';
-        html += '        <svg class="contact-svg teams-svg" viewBox="0 0 24 24" width="14" height="14" fill="#6264a7"><path d="M19.5 7.5a2.5 2.5 0 0 1 2.5 2.5v7a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 17v-7a2.5 2.5 0 0 1 2.5-2.5h15zm-6 2.5h-5a.5.5 0 0 0-.5.5v1.5a.5.5 0 0 0 .5.5h1.75v5a.5.5 0 0 0 .5.5h1.5a.5.5 0 0 0 .5-.5v-5H13.5a.5.5 0 0 0 .5-.5V10.5a.5.5 0 0 0-.5-.5z"/></svg>';
+        html += '        ' + lucideIcon('message-square', 14, 'contact-svg teams-svg');
         html += '        <a href="https://teams.microsoft.com/l/chat/0/0?users=' + encodeURIComponent(teamsMail) + '" target="_blank" rel="noopener noreferrer" class="left-contact-link teams-link" title="Open Teams chat: ' + escapeHtml(teamsMail) + '">' + escapeHtml(teamsMail) + '</a>';
+        html += '      </div>';
+      }
+
+      if (websiteHref) {
+        html += '      <div class="left-contact-item website-item" title="Visit Website: ' + escapeHtml(websiteHref) + '">';
+        html += '        ' + lucideIcon('globe', 14, 'contact-svg website-svg');
+        html += '        <a href="' + escapeHtml(websiteHref) + '" target="_blank" rel="noopener noreferrer" class="left-contact-link website-link" title="' + escapeHtml(websiteHref) + '">' + escapeHtml(websiteLabel) + '</a>';
         html += '      </div>';
       }
       html += '    </div>';
       html += '  </div>';
 
-      // RIGHT COLUMN: Nickname + ID on left, Flags + Bigger Download Icon on right, Two Columns Systems
+      // RIGHT COLUMN: Single-Line Nickname - (id) + Flags, Two Columns Systems
       html += '  <div class="team-card-right">';
       html += '    <div class="team-identity-bar">';
       html += '      <div class="team-name-row">';
-      html += '        <h2 class="team-member-name" style="color:' + color + ';">' + escapeHtml(nickname) + '</h2>';
+      html += '        <h2 class="team-member-name" style="color:' + color + ';" title="' + escapeHtml(nickname) + '">' + escapeHtml(nickname) + '</h2>';
+      html += '        <span class="team-nick-sep" aria-hidden="true">-</span>';
       html += memberAreaBadge;
       html += '        <span class="team-id-chip" title="Unique Employee ID">(' + escapeHtml(member.id) + ')</span>';
       html += '      </div>';
@@ -1833,7 +1896,7 @@
       html += '      <div class="team-sys-section main-systems-sec">';
       html += '        <div class="team-sys-section-header">';
       html += '          <div class="sys-sec-title-wrap">';
-      html += '            <span class="sys-title-icon" style="color:' + color + ';"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>';
+      html += '            <span class="sys-title-icon" style="color:' + color + ';">' + lucideIcon('shield', 14) + '</span>';
       html += '            <span class="sys-sec-title" style="color:' + color + ';">' + t('team.mainSystems') + '</span>';
       html += '          </div>';
       html += '        </div>';
@@ -1844,7 +1907,7 @@
       html += '      <div class="team-sys-section backup-systems-sec">';
       html += '        <div class="team-sys-section-header">';
       html += '          <div class="sys-sec-title-wrap">';
-      html += '            <span class="sys-title-icon"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>';
+      html += '            <span class="sys-title-icon">' + lucideIcon('users', 14) + '</span>';
       html += '            <span class="sys-sec-title">' + t('team.backupSystems') + '</span>';
       html += '          </div>';
       html += '        </div>';

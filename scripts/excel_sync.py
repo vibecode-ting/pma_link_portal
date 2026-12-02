@@ -205,7 +205,7 @@ def export_area(area_code, output_path=None):
     ws_mem = wb.create_sheet(title="Members")
     mem_headers = [
         'Serial', 'Member ID', 'Full Name', 'Nickname', 'Role (EN)', 'Role (MY)', 'Role (ZH-TW)', 'Role (VI)',
-        'Plant / Team', 'Extension', 'Mobile', 'Email', 'Teams', 'Avatar', 'Color',
+        'Plant / Team', 'Extension', 'Mobile', 'Email', 'Teams', 'Website', 'Avatar', 'Color',
         'Languages', 'Main Systems', 'Backup Systems'
     ]
     style_sheet(ws_mem, mem_headers)
@@ -226,6 +226,7 @@ def export_area(area_code, output_path=None):
             m.get('mobile', ''),
             m.get('email', ''),
             m.get('teams', ''),
+            m.get('website', ''),
             m.get('avatar', ''),
             m.get('color', ''),
             ', '.join(m.get('languages') or []),
@@ -238,11 +239,61 @@ def export_area(area_code, output_path=None):
             cell.border = THIN_BORDER
     auto_fit_columns(ws_mem)
 
+    # 5. Icons Sheet
+    icons_path = os.path.join(DATA_DIR, 'icons.json')
+    icons_data = sort_by_serial(load_json(icons_path, {'icons': []}).get('icons', []), False)
+
+    def normalize_icon_key(val):
+        s = str(val or '').strip().lstrip('./')
+        if s.startswith('assets/icons/'):
+            return s[len('assets/icons/'):].lower()
+        return s.lower()
+
+    usage_map = {}
+    for a_info in AREAS.values():
+        a_pref = a_info['prefix']
+        a_sys_file = f"{a_pref}systems.json"
+        a_mem_file = f"{a_pref}members.json"
+        for s_item in load_json(os.path.join(DATA_DIR, a_sys_file), {'systems': []}).get('systems', []):
+            key = normalize_icon_key(s_item.get('icon', ''))
+            if key:
+                s_name = (s_item.get('name') or {}).get('en') if isinstance(s_item.get('name'), dict) else s_item.get('id', '')
+                usage_map.setdefault(key, []).append((s_name or s_item.get('id', ''), a_sys_file))
+        for m_item in load_json(os.path.join(DATA_DIR, a_mem_file), {'members': []}).get('members', []):
+            key = normalize_icon_key(m_item.get('avatar', ''))
+            if key:
+                m_lbl = f"{m_item.get('nickname')} ({m_item.get('id')})" if m_item.get('nickname') else (m_item.get('name') or m_item.get('id', ''))
+                usage_map.setdefault(key, []).append((m_lbl, a_mem_file))
+
+    ws_icons = wb.create_sheet(title="Icons")
+    icon_headers = ['Serial', 'Icon Name', 'Path', 'Status', 'Used By', 'Used Files']
+    style_sheet(ws_icons, icon_headers)
+    for row_idx, ic in enumerate(icons_data, 2):
+        ic_name = ic if isinstance(ic, str) else ic.get('name', '')
+        ic_path = ic if isinstance(ic, str) else ic.get('path', f"assets/icons/{ic_name}")
+        key = normalize_icon_key(ic_path or ic_name)
+        refs = usage_map.get(key, [])
+        used_by_str = ', '.join([f"{lbl} [{fn}]" for lbl, fn in refs])
+        used_files_str = ', '.join(dict.fromkeys([fn for _, fn in refs]))
+        row_vals = [
+            ic.get('serial', row_idx - 1) if isinstance(ic, dict) else row_idx - 1,
+            ic_name,
+            ic_path,
+            'synced',
+            used_by_str,
+            used_files_str
+        ]
+        for c_idx, val in enumerate(row_vals, 1):
+            cell = ws_icons.cell(row=row_idx, column=c_idx, value=val)
+            cell.font = REGULAR_FONT
+            cell.border = THIN_BORDER
+    auto_fit_columns(ws_icons)
+
     if not output_path:
         output_path = os.path.join(DATA_DIR, f"{prefix}_catalog_template.xlsx")
 
     wb.save(output_path)
-    print(f"✓ Exported {area_code} ({info['name']}) catalog ({len(systems_data)} systems, {len(categories_data)} categories, {len(tags_data)} tags, {len(members_data)} members)")
+    print(f"✓ Exported {area_code} ({info['name']}) catalog ({len(systems_data)} systems, {len(categories_data)} categories, {len(tags_data)} tags, {len(members_data)} members, {len(icons_data)} icons)")
     print(f"  → File: {os.path.relpath(output_path, BASE_DIR)}")
 
 def import_area(area_code, input_path=None):
@@ -393,6 +444,7 @@ def import_area(area_code, input_path=None):
             'mobile': r.get('mobile') or '',
             'email': r.get('email') or '',
             'teams': r.get('teams') or '',
+            'website': r.get('website') or r.get('website url') or r.get('web') or '',
             'avatar': r.get('avatar') or 'assets/icons/avatar.svg',
             'color': r.get('color') or '#0b6bcb',
             'languages': langs if langs else ['EN'],
@@ -400,6 +452,25 @@ def import_area(area_code, input_path=None):
             'backupSystems': backs
         })
     members = sort_by_serial(members, False)
+
+    # 5. Icons
+    icon_records = get_sheet_rows('icons')
+    icons_path = os.path.join(DATA_DIR, 'icons.json')
+    existing_icons_json = load_json(icons_path, {'icons': []})
+    imported_icons = []
+    for idx, r in enumerate(icon_records, 1):
+        ic_name = (r.get('icon name') or r.get('name') or r.get('filename') or '').strip()
+        ic_path = (r.get('path') or r.get('icon path') or '').strip()
+        if not ic_name and ic_path:
+            ic_name = ic_path.split('/')[-1]
+        if not ic_name:
+            continue
+        imported_icons.append({
+            'serial': parse_serial(r.get('serial') or r.get('seq') or r.get('sort') or r.get('order') or r.get('no'), idx),
+            'name': ic_name,
+            'path': ic_path or f"assets/icons/{ic_name}"
+        })
+    imported_icons = sort_by_serial(imported_icons, False)
 
     now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
     meta_path = os.path.join(DATA_DIR, 'meta.json')
@@ -410,6 +481,11 @@ def import_area(area_code, input_path=None):
     save_json(os.path.join(DATA_DIR, f"{prefix}categories.json"), {'categories': categories})
     save_json(os.path.join(DATA_DIR, f"{prefix}tags.json"), {'tags': tags})
     save_json(os.path.join(DATA_DIR, f"{prefix}members.json"), {'version': meta_obj.get('version', '1.0.1'), 'updatedAt': now_iso, 'organization': info['org'], 'members': members})
+    if imported_icons:
+        old_pairs = [(ic.get('name'), ic.get('path')) for ic in existing_icons_json.get('icons', []) if isinstance(ic, dict)]
+        new_pairs = [(ic['name'], ic['path']) for ic in imported_icons]
+        if old_pairs != new_pairs:
+            save_json(icons_path, {'updatedAt': now_iso, 'icons': [{'name': ic['name'], 'path': ic['path']} for ic in imported_icons]})
     save_json(meta_path, meta_obj)
 
     print(f"✓ Imported {area_code} from {os.path.relpath(input_path, BASE_DIR)}:")
@@ -417,6 +493,8 @@ def import_area(area_code, input_path=None):
     print(f"  • Categories: {len(categories)}")
     print(f"  • Tags: {len(tags)}")
     print(f"  • Members: {len(members)}")
+    if imported_icons:
+        print(f"  • Icons: {len(imported_icons)}")
 
 def main():
     if len(sys.argv) < 2:
