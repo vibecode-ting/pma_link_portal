@@ -6,10 +6,8 @@
 (function () {
   'use strict';
 
-  var activeCategory = 'production';
+  var activeCategory = 'all';
   function getDefaultCategory() {
-    var cats = window.POUCHEN_CATEGORIES || [];
-    if (cats.some(function (c) { return c.id === 'production'; })) return 'production';
     return 'all';
   }
 
@@ -1248,6 +1246,8 @@
   }
 
   function readUrlState() {
+    activeTags.clear();
+    searchQuery = '';
     var rawHash = window.location.hash || '#/gallery';
     var qIndex = rawHash.indexOf('?');
     if (qIndex === -1) {
@@ -2642,6 +2642,8 @@
 
   /* App Initialization */
   function init() {
+    initLiveReleaseSync();
+
     var dataPromise = (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.loadData)
       ? window.POUCHEN_DATA_MANAGER.loadData()
       : Promise.resolve();
@@ -2649,6 +2651,16 @@
     dataPromise.then(function () {
       if (!window.location.hash || window.location.hash === '#' || window.location.hash === '#/') {
         window.location.hash = '#/gallery';
+      }
+      if (getActiveRoute() === 'gallery') {
+        activeCategory = 'all';
+        activeTags.clear();
+        searchQuery = '';
+        if (searchInput) searchInput.value = '';
+        if (searchClear) searchClear.hidden = true;
+        if ((window.location.hash || '').indexOf('?') !== -1) {
+          try { history.replaceState(null, '', '#/gallery'); } catch (e) { window.location.hash = '#/gallery'; }
+        }
       }
       readUrlState();
       syncHeaderMeta();
@@ -3195,6 +3207,315 @@
     }
   }
 
+  /* =========================================================
+     Live Release Sync & Force Reload (Pinned Tabs / Cache Bust)
+     ========================================================= */
+  var RELOAD_GUARD_KEY = 'pouchen.reload_guard';
+  var UPDATE_POLL_INTERVAL_MS = 120000;
+  var UPDATE_CHECK_THROTTLE_MS = 15000;
+  var initialServerMetaKey = null;
+  var lastUpdateCheckAt = 0;
+  var updateCheckInFlight = null;
+  var pendingReleaseInfo = null;
+  var dismissedUpdateKey = null;
+  var liveReleaseSyncInitialized = false;
+
+  function getClientBuildId() {
+    try {
+      var meta = document.querySelector('meta[name="app-build"]');
+      return (meta && meta.getAttribute('content') ? meta.getAttribute('content') : 'dev').trim() || 'dev';
+    } catch (e) {
+      return 'dev';
+    }
+  }
+
+  function hasUnsavedFormDraft() {
+    var ids = ['fbMessage', 'subName', 'subUrl', 'subDesc', 'reqSystemName', 'reqSystemUrl'];
+    for (var i = 0; i < ids.length; i++) {
+      var el = document.getElementById(ids[i]);
+      if (el && String(el.value || '').trim().length > 0) return true;
+    }
+    return false;
+  }
+
+  function canAutoReloadSafely(isStartup) {
+    if (isStartup) return true;
+    if (getActiveRoute() === 'admin') return false;
+    var dm = window.POUCHEN_DATA_MANAGER;
+    if (dm && dm.getGitDiffSummary) {
+      try {
+        var diff = dm.getGitDiffSummary();
+        if (diff && diff.files && diff.files.length > 0) return false;
+      } catch (e) {}
+    }
+    if (hasUnsavedFormDraft()) return false;
+    return true;
+  }
+
+  function clearNonDirtyCatalogCaches() {
+    ['mm', 'tw', 'vn'].forEach(function (areaCode) {
+      try {
+        var k = 'pouchen.catalog_data.' + areaCode;
+        var raw = localStorage.getItem(k);
+        if (!raw) return;
+        var parsed = JSON.parse(raw);
+        if (!parsed || !parsed._localDirty) {
+          localStorage.removeItem(k);
+        }
+      } catch (e) {}
+    });
+  }
+
+  function forceHardReload(targetKey, options) {
+    options = options || {};
+    var bypassGuard = !!options.bypassGuard;
+    var clearCatalogCache = options.clearCatalogCache !== false;
+
+    if (!bypassGuard && targetKey) {
+      try {
+        var rawGuard = sessionStorage.getItem(RELOAD_GUARD_KEY);
+        if (rawGuard) {
+          var guard = JSON.parse(rawGuard);
+          if (guard && guard.target === targetKey) {
+            var age = Date.now() - (guard.at || 0);
+            if (age < 15000 || (guard.count || 0) >= 2) {
+              return false;
+            }
+          }
+        }
+      } catch (e) {}
+    }
+
+    try {
+      var prev = null;
+      try { prev = JSON.parse(sessionStorage.getItem(RELOAD_GUARD_KEY) || 'null'); } catch (e) {}
+      var nextCount = (prev && prev.target === targetKey) ? ((prev.count || 0) + 1) : 1;
+      sessionStorage.setItem(RELOAD_GUARD_KEY, JSON.stringify({
+        target: targetKey || ('manual-' + Date.now()),
+        at: Date.now(),
+        count: nextCount
+      }));
+    } catch (e) {}
+
+    if (clearCatalogCache) {
+      clearNonDirtyCatalogCaches();
+    }
+
+    var tasks = [];
+    if (window.caches && typeof window.caches.keys === 'function') {
+      tasks.push(
+        window.caches.keys().then(function (keys) {
+          return Promise.all(keys.map(function (k) { return window.caches.delete(k); }));
+        }).catch(function () {})
+      );
+    }
+    if (navigator.serviceWorker && typeof navigator.serviceWorker.getRegistrations === 'function') {
+      tasks.push(
+        navigator.serviceWorker.getRegistrations().then(function (regs) {
+          return Promise.all(regs.map(function (r) { return r.update().catch(function () {}); }));
+        }).catch(function () {})
+      );
+    }
+    try {
+      var cleanPathUrl = window.location.origin + window.location.pathname;
+      tasks.push(fetch(cleanPathUrl, { cache: 'reload' }).catch(function () {}));
+      var indexUrl = new URL('index.html', window.location.href).href;
+      if (indexUrl !== cleanPathUrl) {
+        tasks.push(fetch(indexUrl, { cache: 'reload' }).catch(function () {}));
+      }
+    } catch (e) {}
+
+    var timeoutPromise = new Promise(function (resolve) { setTimeout(resolve, 1200); });
+    Promise.race([Promise.all(tasks), timeoutPromise]).then(function () {
+      try {
+        var nextUrl = new URL(window.location.href);
+        nextUrl.searchParams.set('_r', Date.now().toString(36));
+        window.location.replace(nextUrl.toString());
+      } catch (e) {
+        window.location.reload();
+      }
+    });
+    return true;
+  }
+
+  function setReloadBtnPendingState(hasUpdate) {
+    var btn = document.getElementById('forceReloadBtn');
+    if (btn) btn.classList.toggle('has-update', !!hasUpdate);
+  }
+
+  function showUpdateBanner(releaseInfo) {
+    pendingReleaseInfo = releaseInfo || pendingReleaseInfo;
+    if (!pendingReleaseInfo) return;
+    setReloadBtnPendingState(true);
+    if (dismissedUpdateKey && dismissedUpdateKey === pendingReleaseInfo.key) return;
+
+    var existing = document.getElementById('appUpdateBanner');
+    if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+
+    var banner = document.createElement('div');
+    banner.id = 'appUpdateBanner';
+    banner.className = 'app-update-banner';
+    banner.setAttribute('role', 'status');
+    banner.setAttribute('aria-live', 'polite');
+
+    var verText = pendingReleaseInfo.version ? String(pendingReleaseInfo.version).trim() : '';
+    var descText = verText ? t('update.desc', { version: verText }) : t('update.descSimple');
+
+    banner.innerHTML =
+      '<div class="app-update-top">' +
+      '  <div class="app-update-icon" aria-hidden="true">' +
+      '    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+      '      <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>' +
+      '      <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>' +
+      '    </svg>' +
+      '  </div>' +
+      '  <div>' +
+      '    <h4 class="app-update-title">' + escapeHtml(t('update.title')) + '</h4>' +
+      '    <p class="app-update-desc">' + escapeHtml(descText) + '</p>' +
+      '  </div>' +
+      '</div>' +
+      '<div class="app-update-actions">' +
+      '  <button type="button" class="btn btn-sm btn-ghost" id="btnUpdateLater">' + escapeHtml(t('update.later')) + '</button>' +
+      '  <button type="button" class="btn btn-sm btn-primary" id="btnUpdateReloadNow">' + escapeHtml(t('update.reloadNow')) + '</button>' +
+      '</div>';
+
+    document.body.appendChild(banner);
+
+    banner.querySelector('#btnUpdateLater').addEventListener('click', function () {
+      dismissedUpdateKey = pendingReleaseInfo ? pendingReleaseInfo.key : null;
+      if (banner.parentNode) banner.parentNode.removeChild(banner);
+    });
+
+    banner.querySelector('#btnUpdateReloadNow').addEventListener('click', function () {
+      var btn = this;
+      btn.disabled = true;
+      forceHardReload(pendingReleaseInfo ? pendingReleaseInfo.key : null, { bypassGuard: true, clearCatalogCache: true });
+    });
+  }
+
+  function fetchReleaseJsonNoCache(path) {
+    var ts = Date.now();
+    return fetch(path + '?_ts=' + ts, { cache: 'no-store' })
+      .then(function (res) {
+        if (!res.ok) return null;
+        return res.json().catch(function () { return null; });
+      })
+      .catch(function () { return null; });
+  }
+
+  function checkForAppUpdate(options) {
+    options = options || {};
+    var isStartup = !!options.isStartup;
+    var force = !!options.force;
+    var now = Date.now();
+
+    if (!isStartup && !force && (now - lastUpdateCheckAt) < UPDATE_CHECK_THROTTLE_MS) {
+      return Promise.resolve(false);
+    }
+    if (updateCheckInFlight) return updateCheckInFlight;
+
+    lastUpdateCheckAt = now;
+    updateCheckInFlight = Promise.all([
+      fetchReleaseJsonNoCache('version.json'),
+      fetchReleaseJsonNoCache('data/meta.json')
+    ]).then(function (results) {
+      updateCheckInFlight = null;
+      var verData = results[0];
+      var metaData = results[1];
+      if (!verData && !metaData) return false;
+
+      var clientBuild = getClientBuildId();
+      var serverBuild = (verData && typeof verData.buildId === 'string') ? verData.buildId.trim() : '';
+      var serverVersion = (metaData && metaData.version) || (verData && verData.version) || '';
+      var serverUpdated = (metaData && metaData.updatedAt) || (verData && verData.updatedAt) || '';
+      var serverMetaKey = (serverVersion || serverUpdated) ? (serverVersion + '|' + serverUpdated) : '';
+
+      if (!initialServerMetaKey && serverMetaKey) {
+        initialServerMetaKey = serverMetaKey;
+      }
+
+      var hasNewBuild = Boolean(serverBuild && serverBuild !== 'dev' && serverBuild !== clientBuild);
+      var hasNewMeta = Boolean(!isStartup && initialServerMetaKey && serverMetaKey && serverMetaKey !== initialServerMetaKey);
+
+      if (!hasNewBuild && !hasNewMeta) {
+        return false;
+      }
+
+      var releaseKey = (serverBuild && serverBuild !== 'dev') ? serverBuild : serverMetaKey;
+      var info = { key: releaseKey, version: serverVersion, buildId: serverBuild };
+
+      if (canAutoReloadSafely(isStartup)) {
+        if (forceHardReload(releaseKey, { clearCatalogCache: true })) {
+          return true;
+        }
+      }
+
+      showUpdateBanner(info);
+      return true;
+    }).catch(function () {
+      updateCheckInFlight = null;
+      return false;
+    });
+
+    return updateCheckInFlight;
+  }
+
+  function initLiveReleaseSync() {
+    var reloadBtn = document.getElementById('forceReloadBtn');
+    if (reloadBtn && !reloadBtn._boundForceReload) {
+      reloadBtn._boundForceReload = true;
+      reloadBtn.addEventListener('click', function () {
+        var dm = window.POUCHEN_DATA_MANAGER;
+        if (dm && dm.getGitDiffSummary) {
+          try {
+            var diff = dm.getGitDiffSummary();
+            if (diff && diff.files && diff.files.length > 0) {
+              if (!window.confirm(t('reload.confirmUnsaved'))) {
+                return;
+              }
+            }
+          } catch (e) {}
+        }
+        reloadBtn.classList.add('is-reloading');
+        reloadBtn.disabled = true;
+        showToast(t('reload.reloadingToast'), 2000);
+        forceHardReload(null, { bypassGuard: true, clearCatalogCache: true });
+      });
+    }
+
+    if (liveReleaseSyncInitialized) return;
+    liveReleaseSyncInitialized = true;
+
+    window.POUCHEN_FORCE_RELOAD = function () {
+      return forceHardReload(null, { bypassGuard: true, clearCatalogCache: true });
+    };
+    window.POUCHEN_CHECK_UPDATE = function () {
+      return checkForAppUpdate({ force: true });
+    };
+
+    checkForAppUpdate({ isStartup: true, force: true });
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') {
+        checkForAppUpdate();
+      }
+    });
+    window.addEventListener('focus', function () {
+      checkForAppUpdate();
+    });
+    setInterval(function () {
+      if (document.visibilityState === 'visible') {
+        checkForAppUpdate();
+      }
+    }, UPDATE_POLL_INTERVAL_MS);
+
+    window.addEventListener('pouchen:localechange', function () {
+      if (pendingReleaseInfo && document.getElementById('appUpdateBanner')) {
+        showUpdateBanner(pendingReleaseInfo);
+      }
+    });
+  }
+
   function initStickyHeaderAndPwa() {
     // 1. Shrink header & freeze filter panel on scroll
     var header = document.getElementById('siteHeader');
@@ -3206,9 +3527,15 @@
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
 
-    // 2. Register minimal Service Worker for Desktop App installability
+    // 2. Register minimal Service Worker for Desktop App installability (never HTTP-cache sw.js)
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('sw.js').catch(function () {});
+      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+        .then(function (reg) {
+          if (reg && typeof reg.update === 'function') {
+            reg.update().catch(function () {});
+          }
+        })
+        .catch(function () {});
     }
 
     // 3. Desktop App Install Prompt

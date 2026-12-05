@@ -12094,3 +12094,99 @@ tr.admin-row-drag-over td {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* ==========================================================================
+   Force Reload Button & Live Release Update Banner
+   ========================================================================== */
+@keyframes pouchenSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.force-reload-btn {
+  position: relative;
+}
+
+.force-reload-btn.is-reloading .icon-refresh {
+  animation: pouchenSpin 0.7s linear infinite;
+}
+
+.force-reload-btn.has-update {
+  color: var(--accent) !important;
+}
+
+.force-reload-btn.has-update::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ef4444;
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+.app-update-banner {
+  position: fixed;
+  top: 68px;
+  right: 20px;
+  z-index: 11050;
+  width: min(390px, calc(100vw - 32px));
+  background: var(--surface);
+  color: var(--text);
+  border: 1.5px solid var(--accent);
+  border-radius: 14px;
+  padding: 14px 16px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
+  animation: popupPopIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.app-update-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.app-update-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: var(--accent-tint);
+  color: var(--accent);
+}
+
+.app-update-title {
+  font-size: 0.95rem;
+  font-weight: 800;
+  margin: 0 0 3px;
+  color: var(--text);
+}
+
+.app-update-desc {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  margin: 0;
+  line-height: 1.4;
+}
+
+.app-update-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@media (max-width: 560px) {
+  .app-update-banner {
+    top: 64px;
+    left: 16px;
+    right: 16px;
+    width: auto;
+  }
+}

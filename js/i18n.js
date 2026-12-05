@@ -24,11 +24,21 @@
     return DEFAULT_LOCALE;
   }
 
+  function getAppBuildParam() {
+    try {
+      var meta = document.querySelector('meta[name="app-build"]');
+      var val = meta ? (meta.getAttribute('content') || '').trim() : '';
+      return val && val !== 'dev' ? ('?v=' + encodeURIComponent(val)) : ('?_ts=' + Date.now());
+    } catch (e) {
+      return '';
+    }
+  }
+
   function fetchLocale(locale) {
     if (localeCache[locale]) {
       return Promise.resolve(localeCache[locale]);
     }
-    return fetch('locales/' + locale + '.json')
+    return fetch('locales/' + locale + '.json' + getAppBuildParam(), { cache: 'no-store' })
       .then(function (res) {
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return res.json();

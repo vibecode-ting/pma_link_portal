@@ -452,5 +452,14 @@
   "gallery.tagsLess": "收合標籤",
   "gallery.legend.prd": "PRD：綠色邊框",
   "gallery.legend.qas": "QAS：金黃邊框",
-  "gallery.legend.normal": "一般"
+  "gallery.legend.normal": "一般",
+  "reload.btnAria": "強制重新載入最新線上版本",
+  "reload.btnTitle": "強制重新載入最新線上版本（清除快取）",
+  "reload.reloadingToast": "正在載入最新線上版本…",
+  "reload.confirmUnsaved": "管理後台尚有未儲存的變更，確定仍要強制重新載入最新版本嗎？",
+  "update.title": "發現新版本發佈",
+  "update.desc": "偵測到最新線上版本（{version}），請重新載入以確保使用最新版入口網站。",
+  "update.descSimple": "偵測到最新線上版本，請重新載入以確保使用最新版入口網站。",
+  "update.reloadNow": "強制重載",
+  "update.later": "稍後"
 }

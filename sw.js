@@ -3,7 +3,16 @@ self.addEventListener('install', function () {
 });
 
 self.addEventListener('activate', function (event) {
-  event.waitUntil(self.clients.claim());
+  var clearCaches = (typeof caches !== 'undefined')
+    ? caches.keys().then(function (keys) {
+        return Promise.all(keys.map(function (key) { return caches.delete(key); }));
+      })
+    : Promise.resolve();
+  event.waitUntil(
+    clearCaches.then(function () {
+      return self.clients.claim();
+    })
+  );
 });
 
 self.addEventListener('fetch', function () {

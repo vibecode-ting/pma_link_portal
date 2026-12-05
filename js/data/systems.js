@@ -52,6 +52,11 @@
   window.POUCHEN_CURRENT_AREA = currentArea;
   window.POUCHEN_DETECTED_IP = null;
 
+  function fetchNoCache(url) {
+    var sep = url.indexOf('?') === -1 ? '?' : '&';
+    return fetch(url + sep + '_ts=' + Date.now(), { cache: 'no-store' });
+  }
+
   function getStorageKey(area) {
     return 'pouchen.catalog_data.' + (area || currentArea).toLowerCase();
   }
@@ -516,14 +521,13 @@
   function fetchAllFromServer(area) {
     var targetArea = (area || currentArea).toUpperCase();
     var paths = getAreaFilePaths(targetArea);
-    var fetchOpts = { cache: 'no-store' };
 
     return Promise.all([
-      fetch(paths.systems, fetchOpts).catch(function () { return fetch('data/systems.json', fetchOpts); }).catch(function () { return null; }),
-      fetch(paths.categories, fetchOpts).catch(function () { return fetch('data/categories.json', fetchOpts); }).catch(function () { return null; }),
-      fetch(paths.tags, fetchOpts).catch(function () { return fetch('data/tags.json', fetchOpts); }).catch(function () { return null; }),
-      fetch(paths.meta, fetchOpts).catch(function () { return null; }),
-      fetch(paths.members, fetchOpts).catch(function () { return fetch('data/members.json', fetchOpts); }).catch(function () { return null; })
+      fetchNoCache(paths.systems).catch(function () { return fetchNoCache('data/systems.json'); }).catch(function () { return null; }),
+      fetchNoCache(paths.categories).catch(function () { return fetchNoCache('data/categories.json'); }).catch(function () { return null; }),
+      fetchNoCache(paths.tags).catch(function () { return fetchNoCache('data/tags.json'); }).catch(function () { return null; }),
+      fetchNoCache(paths.meta).catch(function () { return null; }),
+      fetchNoCache(paths.members).catch(function () { return fetchNoCache('data/members.json'); }).catch(function () { return null; })
     ])
       .then(function (responses) {
         return Promise.all(responses.map(function (r) {
@@ -610,7 +614,7 @@
       }
 
       if (savedData) {
-        return fetch('data/meta.json', { cache: 'no-store' })
+        return fetchNoCache('data/meta.json')
           .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (serverMeta) {
             if (serverMeta) {
@@ -1262,7 +1266,7 @@
     var areaKeys = Object.keys(AREAS);
     var promises = areaKeys.map(function (a) {
       var paths = getAreaFilePaths(a);
-      return fetch(paths.members, { cache: 'no-store' })
+      return fetchNoCache(paths.members)
         .then(function (r) { return r.json(); })
         .then(function (data) {
           var list = (data && data.members) ? data.members.map(function (m) {
@@ -1301,7 +1305,7 @@
     var areaKeys = Object.keys(AREAS);
     var promises = areaKeys.map(function (a) {
       var paths = getAreaFilePaths(a);
-      return fetch(paths.systems, { cache: 'no-store' })
+      return fetchNoCache(paths.systems)
         .then(function (r) { return r.json(); })
         .then(function (data) {
           var list = (data && data.systems) ? data.systems : [];
@@ -1359,7 +1363,7 @@
   }
 
   function loadIconsManifest() {
-    return fetch('data/icons.json', { cache: 'no-store' })
+    return fetchNoCache('data/icons.json')
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (json) {
         if (json && Array.isArray(json.icons)) {
@@ -1586,13 +1590,12 @@
   function loadServerBaselineForArea(area) {
     var targetArea = (area || currentArea).toUpperCase();
     var paths = getAreaFilePaths(targetArea);
-    var opts = { cache: 'no-store' };
     return Promise.all([
-      fetch(paths.systems, opts).catch(function () { return null; }),
-      fetch(paths.categories, opts).catch(function () { return null; }),
-      fetch(paths.tags, opts).catch(function () { return null; }),
-      fetch(paths.meta, opts).catch(function () { return null; }),
-      fetch(paths.members, opts).catch(function () { return null; })
+      fetchNoCache(paths.systems).catch(function () { return null; }),
+      fetchNoCache(paths.categories).catch(function () { return null; }),
+      fetchNoCache(paths.tags).catch(function () { return null; }),
+      fetchNoCache(paths.meta).catch(function () { return null; }),
+      fetchNoCache(paths.members).catch(function () { return null; })
     ]).then(function (responses) {
       return Promise.all(responses.map(function (r) {
         return (r && r.ok) ? r.json().catch(function () { return {}; }) : {};
@@ -1928,7 +1931,7 @@
   }
 
   function loadUsers(forceReload) {
-    return fetch('data/user.json', { cache: 'no-store' })
+    return fetchNoCache('data/user.json')
       .then(function (r) {
         if (!r.ok) return null;
         return r.json();

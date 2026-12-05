@@ -452,5 +452,14 @@
   "gallery.tagsLess": "Thu gọn",
   "gallery.legend.prd": "PRD: Viền xanh lá",
   "gallery.legend.qas": "QAS: Viền vàng",
-  "gallery.legend.normal": "Thông thường"
+  "gallery.legend.normal": "Thông thường",
+  "reload.btnAria": "Tải lại bắt buộc phiên bản trực tuyến mới nhất",
+  "reload.btnTitle": "Tải lại bắt buộc phiên bản mới nhất (bỏ qua bộ nhớ đệm)",
+  "reload.reloadingToast": "Đang tải phiên bản trực tuyến mới nhất…",
+  "reload.confirmUnsaved": "Bạn có thay đổi quản trị chưa lưu. Vẫn tải lại phiên bản mới nhất?",
+  "update.title": "Đã phát hành phiên bản mới",
+  "update.desc": "Đã có phiên bản trực tuyến mới ({version}). Tải lại để sử dụng cổng thông tin mới nhất.",
+  "update.descSimple": "Đã có phiên bản trực tuyến mới. Tải lại để sử dụng cổng thông tin mới nhất.",
+  "update.reloadNow": "Tải lại ngay",
+  "update.later": "Để sau"
 }

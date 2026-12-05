@@ -7,10 +7,11 @@ pages:
     - SGP-Test-K8s
   script:
     - mkdir -p public
-    - cp -r index.html manifest.webmanifest sw.js css js locales assets data ss config.example.js public/
+    - cp -r index.html manifest.webmanifest sw.js version.json css js locales assets data ss config.example.js public/
     - |
       printf 'window.POUCHEN_CONFIG={teamsWebhookUrl:"%s",telegram:{botToken:"%s",chatId:"%s"},contactEmail:"mpc.erp@pouchen.com.mm"};\n' \
         "${SYSTEM_GALLERY_WEBHOOK_URL:-}" "${TELEGRAM_BOT_TOKEN:-}" "${TELEGRAM_CHAT_ID:-}" > public/config.js
+    - node scripts/stamp_release.js public
   artifacts:
     paths:
       - public

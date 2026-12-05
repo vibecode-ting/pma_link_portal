@@ -452,5 +452,14 @@
   "gallery.tagsLess": "လျှော့ပြရန်",
   "gallery.legend.prd": "PRD: အစိမ်းရောင်ဘောင်",
   "gallery.legend.qas": "QAS: ရွှေဝါရောင်ဘောင်",
-  "gallery.legend.normal": "ပုံမှန်"
+  "gallery.legend.normal": "ပုံမှန်",
+  "reload.btnAria": "နောက်ဆုံးထွက် Live ဗားရှင်းသို့ အတင်းပြန်လည်တင်ရန်",
+  "reload.btnTitle": "နောက်ဆုံးထွက် Live ဗားရှင်းသို့ အတင်းပြန်လည်တင်ရန် (Cache ရှင်းရန်)",
+  "reload.reloadingToast": "နောက်ဆုံးထွက် Live ဗားရှင်းကို တင်နေပါသည်…",
+  "reload.confirmUnsaved": "Admin တွင် မသိမ်းဆည်းရသေးသော ပြင်ဆင်မှုများ ရှိနေပါသည်။ နောက်ဆုံးဗားရှင်းသို့ ပြန်လည်တင်မည်လား?",
+  "update.title": "ဗားရှင်းအသစ် ထွက်ရှိပါပြီ",
+  "update.desc": "Live ဗားရှင်းအသစ် ({version}) အဆင်သင့်ဖြစ်နေပါပြီ။ နောက်ဆုံးထွက် Portal ကို သုံးစွဲရန် ပြန်လည်တင်ပါ။",
+  "update.descSimple": "Live ဗားရှင်းအသစ် ထွက်ရှိနေပါပြီ။ နောက်ဆုံးထွက် Portal ကို သုံးစွဲရန် ပြန်လည်တင်ပါ။",
+  "update.reloadNow": "အသစ်ပြန်တင်မည်",
+  "update.later": "နောက်မှ"
 }

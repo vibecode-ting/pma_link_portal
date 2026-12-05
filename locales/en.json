@@ -452,5 +452,14 @@
   "gallery.tagsLess": "Show less",
   "gallery.legend.prd": "PRD: Green border",
   "gallery.legend.qas": "QAS: Gold border",
-  "gallery.legend.normal": "Normal"
+  "gallery.legend.normal": "Normal",
+  "reload.btnAria": "Force reload latest live version",
+  "reload.btnTitle": "Force reload latest live version (bypass cache)",
+  "reload.reloadingToast": "Loading latest live version…",
+  "reload.confirmUnsaved": "You have unsaved Admin changes. Force reload latest live version anyway?",
+  "update.title": "New Version Released",
+  "update.desc": "A newer live version ({version}) is available. Reload to ensure you are using the latest portal.",
+  "update.descSimple": "A newer live version is available. Reload to ensure you are using the latest portal.",
+  "update.reloadNow": "Force Reload",
+  "update.later": "Later"
 }
