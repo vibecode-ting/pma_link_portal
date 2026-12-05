@@ -54,7 +54,7 @@ function buildPoolConfig(cfg, overrideDb) {
   if (cfg.pgSslMode === 'require') {
     poolCfg.ssl = { rejectUnauthorized: false };
   }
-  poolCfg.connectionTimeoutMillis = 4000;
+  poolCfg.connectionTimeoutMillis = 8000;
   poolCfg.idleTimeoutMillis = 30000;
   return poolCfg;
 }
