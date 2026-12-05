@@ -21,35 +21,89 @@ function appendFallback(kind, record) {
   }
 }
 
+function formatPgError(err) {
+  if (!err) return 'Unknown error';
+  if (err.message) return err.message;
+  if (Array.isArray(err.errors) && err.errors.length > 0) {
+    return err.errors.map(function (e) { return e.message || e.code || String(e); }).join('; ');
+  }
+  return err.code || String(err);
+}
+
+function buildPoolConfig(cfg, overrideDb) {
+  var poolCfg = cfg.databaseUrl
+    ? { connectionString: cfg.databaseUrl }
+    : {
+        host: cfg.pgHost,
+        port: cfg.pgPort,
+        user: cfg.pgUser,
+        password: cfg.pgPassword,
+        database: cfg.pgDatabase
+      };
+  if (overrideDb) {
+    if (poolCfg.connectionString) {
+      try {
+        var u = new URL(poolCfg.connectionString);
+        u.pathname = '/' + overrideDb;
+        poolCfg.connectionString = u.toString();
+      } catch (e) {}
+    } else {
+      poolCfg.database = overrideDb;
+    }
+  }
+  if (cfg.pgSslMode === 'require') {
+    poolCfg.ssl = { rejectUnauthorized: false };
+  }
+  poolCfg.connectionTimeoutMillis = 4000;
+  poolCfg.idleTimeoutMillis = 30000;
+  return poolCfg;
+}
+
+function getTargetDatabaseName(cfg) {
+  if (cfg.databaseUrl) {
+    try {
+      var u = new URL(cfg.databaseUrl);
+      var name = u.pathname.replace(/^\/+/, '');
+      if (name) return name;
+    } catch (e) {}
+  }
+  return cfg.pgDatabase || 'pouchen_link_portal';
+}
+
 function createDb(cfg) {
   var pool = null;
+  var pgMod = null;
   var connected = false;
   var pgAvailable = false;
 
   try {
-    var pg = require('pg');
+    pgMod = require('pg');
     pgAvailable = true;
-    var poolCfg = cfg.databaseUrl
-      ? { connectionString: cfg.databaseUrl }
-      : {
-          host: cfg.pgHost,
-          port: cfg.pgPort,
-          user: cfg.pgUser,
-          password: cfg.pgPassword,
-          database: cfg.pgDatabase
-        };
-    if (cfg.pgSslMode === 'require') {
-      poolCfg.ssl = { rejectUnauthorized: false };
-    }
-    poolCfg.connectionTimeoutMillis = 4000;
-    poolCfg.idleTimeoutMillis = 30000;
-    pool = new pg.Pool(poolCfg);
+    pool = new pgMod.Pool(buildPoolConfig(cfg));
     pool.on('error', function (err) {
       connected = false;
-      console.warn('[DB] Postgres pool error:', err.message);
+      console.warn('[DB] Postgres pool error:', formatPgError(err));
     });
   } catch (err) {
     console.warn('[DB] pg package not installed; buffering records to backend/data/db_fallback_queue.jsonl');
+  }
+
+  function ensureDatabaseExists() {
+    if (!pgMod) return Promise.resolve(false);
+    var targetDb = getTargetDatabaseName(cfg);
+    if (!/^[a-zA-Z0-9_-]+$/.test(targetDb)) return Promise.resolve(false);
+    var adminPool = new pgMod.Pool(buildPoolConfig(cfg, 'postgres'));
+    return adminPool.query('SELECT 1 FROM pg_database WHERE datname = $1', [targetDb])
+      .then(function (res) {
+        if (res.rows && res.rows.length > 0) return true;
+        return adminPool.query('CREATE DATABASE "' + targetDb + '"').then(function () {
+          console.log('[DB] Created PostgreSQL database:', targetDb);
+          return true;
+        });
+      })
+      .finally(function () {
+        return adminPool.end().catch(function () {});
+      });
   }
 
   function initSchema() {
@@ -123,8 +177,21 @@ function createDb(cfg) {
         return flushFallbackQueue().then(function () { return true; });
       })
       .catch(function (err) {
+        if (err && err.code === '3D000') {
+          return ensureDatabaseExists()
+            .then(function () { return pool.query(sql); })
+            .then(function () {
+              connected = true;
+              return flushFallbackQueue().then(function () { return true; });
+            })
+            .catch(function (err2) {
+              connected = false;
+              console.warn('[DB] Postgres connection/schema init failed:', formatPgError(err2));
+              return false;
+            });
+        }
         connected = false;
-        console.warn('[DB] Postgres connection/schema init skipped (offline?):', err.message);
+        console.warn('[DB] Postgres connection/schema init skipped (offline?):', formatPgError(err));
         return false;
       });
   }
