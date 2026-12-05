@@ -1,6 +1,7 @@
 'use strict';
 
 var fs = require('fs');
+var path = require('path');
 var http = require('http');
 var https = require('https');
 var env = require('./env');
@@ -187,6 +188,13 @@ function handleRequest(req, res) {
   var urlPath = (req.url || '/').split('?')[0];
   var serverIp = getRequestIp(req);
 
+  if (req.method === 'GET' && urlPath === '/') {
+    res.statusCode = 200;
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.end('<!doctype html><html><body style="font-family:system-ui;padding:24px;"><h2>Pouchen Link Portal Backend is running</h2><p>Database: ' + (db.isConnected() ? 'PostgreSQL connected' : 'Buffering to disk') + '</p><p>You can close this tab and return to the Link Portal.</p></body></html>');
+    return;
+  }
+
   if (req.method === 'GET' && urlPath === '/api/health') {
     return sendJson(res, 200, {
       ok: true,
@@ -315,15 +323,20 @@ function start() {
   }, 60000);
 
   var server;
-  if (cfg.httpsEnabled && cfg.sslKeyPath && cfg.sslCertPath && fs.existsSync(cfg.sslKeyPath) && fs.existsSync(cfg.sslCertPath)) {
+  var resolvedKey = cfg.sslKeyPath ? path.resolve(__dirname, cfg.sslKeyPath) : '';
+  var resolvedCert = cfg.sslCertPath ? path.resolve(__dirname, cfg.sslCertPath) : '';
+  if (cfg.httpsEnabled && resolvedKey && resolvedCert && fs.existsSync(resolvedKey) && fs.existsSync(resolvedCert)) {
     server = https.createServer({
-      key: fs.readFileSync(cfg.sslKeyPath),
-      cert: fs.readFileSync(cfg.sslCertPath)
+      key: fs.readFileSync(resolvedKey),
+      cert: fs.readFileSync(resolvedCert)
     }, handleRequest);
     server.listen(cfg.port, cfg.host, function () {
       console.log('[Backend] HTTPS listening on https://' + cfg.host + ':' + cfg.port);
     });
   } else {
+    if (cfg.httpsEnabled) {
+      console.warn('[Backend] HTTPS_ENABLED=true but SSL cert/key missing; falling back to HTTP.');
+    }
     server = http.createServer(handleRequest);
     server.listen(cfg.port, cfg.host, function () {
       console.log('[Backend] HTTP listening on http://' + cfg.host + ':' + cfg.port);

@@ -27,4 +27,8 @@ Runs optionally on your office PC (auto-started on Windows logon) to extend the 
    ```
 4. Connect SPA clients:
    - Set GitLab CI variable `BACKEND_API_URL` (e.g. `https://172.23.x.x:3847` or `http://172.23.x.x:3847`), **or** set it in Admin Hub → **Meta & Version** → **Optional Backend Server Sync**.
-   - Note: If GitLab Pages is hosted on `https://`, browsers require `https://` for LAN backend URLs (`HTTPS_ENABLED=true` with `SSL_KEY_PATH` / `SSL_CERT_PATH` or reverse proxy like Caddy/Nginx).
+   - Note: If GitLab Pages is hosted on `https://`, browsers require `https://` for LAN backend URLs:
+     ```powershell
+     powershell -ExecutionPolicy Bypass -File .\setup-https.ps1
+     ```
+     Then set `HTTPS_ENABLED=true`, `SSL_KEY_PATH=certs/server.key`, `SSL_CERT_PATH=certs/server.crt` in `.env` (for a self-signed cert, clients either import `certs/server.crt` or visit `https://<LAN-IP>:3847/api/health` once to accept it).

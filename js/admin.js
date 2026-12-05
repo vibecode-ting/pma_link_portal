@@ -3333,10 +3333,18 @@
           }
         }
         if (statsEl) {
-          statsEl.textContent = 'IndexedDB Queue -> Logs: ' + info.pendingLogs +
+          var certHint = '';
+          if (info.backendUrl && !st.online && info.backendUrl.indexOf('https://') === 0) {
+            certHint = '<div style="margin-top:6px; color:var(--warning, #d97706);">' +
+              'HTTPS note: If using a self-signed cert, open <a href="' + escapeHtml(info.backendUrl) + '/api/health" target="_blank" rel="noopener noreferrer" style="color:var(--accent); text-decoration:underline;">' +
+              escapeHtml(info.backendUrl) + '/api/health</a> once and accept the certificate, then click Save &amp; Test.' +
+              '</div>';
+          }
+          statsEl.innerHTML = 'IndexedDB Queue -&gt; Logs: ' + info.pendingLogs +
             ' | Feedback/Proposals: ' + info.pendingFeedbacks +
             ' | Unpushed Catalogs: ' + info.pendingCatalogs +
-            (st.lastSyncAt ? (' | Last Sync: ' + st.lastSyncAt) : '');
+            (st.lastSyncAt ? (' | Last Sync: ' + escapeHtml(st.lastSyncAt)) : '') +
+            certHint;
         }
       });
     }
