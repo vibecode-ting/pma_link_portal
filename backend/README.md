@@ -31,4 +31,8 @@ Runs optionally on your office PC (auto-started on Windows logon) to extend the 
      ```powershell
      powershell -ExecutionPolicy Bypass -File .\setup-https.ps1
      ```
-     Then set `HTTPS_ENABLED=true`, `SSL_KEY_PATH=certs/server.key`, `SSL_CERT_PATH=certs/server.crt` in `.env` (for a self-signed cert, clients either import `certs/server.crt` or visit `https://<LAN-IP>:3847/api/health` once to accept it).
+     This generates `certs/server.crt`, `certs/server.key`, and `certs/server.csr` (including both LAN IP and PC FQDN in SAN).
+     Then set `HTTPS_ENABLED=true`, `SSL_KEY_PATH=certs/server.key`, `SSL_CERT_PATH=certs/server.crt` in `.env`.
+     To make **all factory PCs trust it silently with zero browser prompts**, choose one:
+     - **Option A (Recommended — Pouchen CA):** Send `certs/server.csr` to IT/Infra to sign with `POUCHEN-ROOT-CA` (already trusted on all domain PCs), save the signed cert as `certs/server.crt`, and set `BACKEND_API_URL=https://<PC-FQDN>:3847`.
+     - **Option B (GPO Root Deployment):** Deploy `certs/server.crt` to all factory PCs' `Trusted Root Certification Authorities` via AD Group Policy or `trust-cert-gpo.ps1` (as Administrator).
