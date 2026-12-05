@@ -57,6 +57,73 @@
     return fetch(url + sep + '_ts=' + Date.now(), { cache: 'no-store' });
   }
 
+  function auditAdminAction(action, entityType, entityId, details) {
+    if (window.POUCHEN_SYNC && window.POUCHEN_SYNC.logAdminAction) {
+      try {
+        window.POUCHEN_SYNC.logAdminAction(action, entityType, entityId, details);
+      } catch (e) {}
+    }
+  }
+
+  function buildPendingCommitFiles(targetArea) {
+    var area = (targetArea || currentArea).toUpperCase();
+    var paths = getAreaFilePaths(area);
+    var diff = null;
+    try { diff = getGitDiffSummary(); } catch (e) {}
+    var changedPaths = {};
+    if (diff && diff.files) {
+      diff.files.forEach(function (f) { changedPaths[f.path] = true; });
+    }
+    var files = [];
+    if (!diff || changedPaths[paths.systems]) {
+      files.push({ action: 'update', path: paths.systems, content: exportJson() });
+    }
+    if (!diff || changedPaths[paths.members]) {
+      files.push({ action: 'update', path: paths.members, content: exportMembersJson() });
+    }
+    if (!diff || changedPaths[paths.categories]) {
+      files.push({ action: 'update', path: paths.categories, content: exportCategoriesJson() });
+    }
+    if (!diff || changedPaths[paths.tags]) {
+      files.push({ action: 'update', path: paths.tags, content: exportTagsJson() });
+    }
+    var pendingIcons = getPendingIconChanges();
+    if (!diff || changedPaths['data/meta.json'] || files.length > 0 || pendingIcons.hasChanges) {
+      files.push({ action: 'update', path: paths.meta, content: exportMetaJson() });
+    }
+    if (pendingIcons.hasChanges) {
+      files.push({ action: 'update', path: 'data/icons.json', content: pendingIcons.manifestJson });
+      pendingIcons.uploads.forEach(function (u) {
+        files.push({ action: u.action, path: u.path, content: u.base64, encoding: 'base64' });
+      });
+      pendingIcons.deletes.forEach(function (delName) {
+        files.push({ action: 'delete', path: 'assets/icons/' + delName });
+      });
+    }
+    if (changedPaths['data/user.json']) {
+      files.push({ action: 'auto', path: 'data/user.json', content: exportUsersJson() });
+    }
+    return {
+      area: area,
+      updatedAt: catalogData.updatedAt || new Date().toISOString(),
+      files: files,
+      snapshot: {
+        version: catalogData.version || '1.1.0',
+        systemsCount: (catalogData.systems || []).length,
+        membersCount: (catalogData.team || []).length
+      }
+    };
+  }
+
+  function syncPendingCatalogToIdb() {
+    if (!window.POUCHEN_SYNC || !window.POUCHEN_SYNC.savePendingCatalog) return;
+    try {
+      var diff = getGitDiffSummary();
+      if (!diff || !diff.hasChanges) return;
+      window.POUCHEN_SYNC.savePendingCatalog(currentArea, buildPendingCommitFiles(currentArea));
+    } catch (e) {}
+  }
+
   function getStorageKey(area) {
     return 'pouchen.catalog_data.' + (area || currentArea).toLowerCase();
   }
@@ -712,6 +779,9 @@
       fetchAllRegionMembers(),
       fetchAllRegionSystems()
     ]).then(function (res) {
+      if (window.POUCHEN_SYNC && window.POUCHEN_SYNC.clearPendingCatalog) {
+        window.POUCHEN_SYNC.clearPendingCatalog(currentArea);
+      }
       window.POUCHEN_ICONS = getIcons();
       try {
         window.dispatchEvent(new CustomEvent('pouchen:iconschange', { detail: window.POUCHEN_ICONS }));
@@ -724,7 +794,24 @@
     });
   }
 
-  function markPushed() {
+  function markPushed(targetArea) {
+    var a = (targetArea || currentArea).toUpperCase();
+    if (window.POUCHEN_SYNC && window.POUCHEN_SYNC.clearPendingCatalog) {
+      window.POUCHEN_SYNC.clearPendingCatalog(a);
+    }
+    if (a !== currentArea) {
+      try {
+        var otherKey = getStorageKey(a);
+        var rawOther = localStorage.getItem(otherKey);
+        if (rawOther) {
+          var parsedOther = JSON.parse(rawOther);
+          parsedOther._localDirty = false;
+          parsedOther._pushedAt = parsedOther.updatedAt || new Date().toISOString();
+          localStorage.setItem(otherKey, JSON.stringify(parsedOther, null, 2));
+        }
+      } catch (e) {}
+      return;
+    }
     catalogData._localDirty = false;
     catalogData._pushedAt = catalogData.updatedAt || new Date().toISOString();
     serverBaselineByArea[currentArea] = {
@@ -761,10 +848,12 @@
       console.error('[Data] Error saving to localStorage for ' + currentArea, e);
     }
     syncGlobals();
+    syncPendingCatalogToIdb();
     window.dispatchEvent(new CustomEvent('pouchen:datachange', { detail: catalogData }));
   }
 
   function resetToDefaults() {
+    auditAdminAction('reset_workspace', 'workspace', currentArea, { area: currentArea });
     try {
       localStorage.removeItem(WEBHOOK_STORAGE_KEY);
       localStorage.removeItem(getStorageKey(currentArea));
@@ -869,6 +958,7 @@
     item.serial = Math.round(parsed * 100) / 100;
     sortCollection(type, id, oldSerial, item.serial);
     target.save();
+    auditAdminAction('update_serial', type, id, { from: oldSerial, to: item.serial });
     return true;
   }
 
@@ -905,6 +995,7 @@
 
     target.container[target.key] = nextList;
     target.save();
+    auditAdminAction('reorder', type, currentArea, { count: orderedIds.length });
     return true;
   }
 
@@ -920,6 +1011,7 @@
       return Object.assign({}, item, { serial: seq++ });
     });
     target.save();
+    auditAdminAction('renumber_serials', type, currentArea, {});
   }
 
   function replaceAllData(newData) {
@@ -941,6 +1033,12 @@
       setIconsFromExcel(newData.icons);
     }
     persistData();
+    auditAdminAction('replace_all_data', 'workspace', currentArea, {
+      systems: (catalogData.systems || []).length,
+      categories: (catalogData.categories || []).length,
+      tags: (catalogData.tags || []).length,
+      team: (catalogData.team || []).length
+    });
   }
 
   // Bidirectional Synchronization Helpers
@@ -988,6 +1086,7 @@
       syncMemberForSystem(sys.id, sys.handledBy, sys.name && (sys.name.en || sys.name));
     }
     persistData();
+    auditAdminAction('add', 'system', sys.id, { name: (sys.name && sys.name.en) || sys.id, url: sys.url || '', category: sys.category || '' });
   }
 
   function updateSystem(id, newSys) {
@@ -1007,14 +1106,17 @@
         syncMemberForSystem(id, newSys.handledBy, sName);
       }
       persistData();
+      auditAdminAction('update', 'system', merged.id, { previousId: id, name: (merged.name && merged.name.en) || merged.id, url: merged.url || '' });
       return true;
     }
     return false;
   }
 
   function deleteSystem(id) {
+    var existing = catalogData.systems.find(function (s) { return s.id === id; });
     catalogData.systems = catalogData.systems.filter(function (s) { return s.id !== id; });
     persistData();
+    auditAdminAction('delete', 'system', id, { name: (existing && existing.name && existing.name.en) || id });
   }
 
   function addCategory(cat) {
@@ -1024,6 +1126,7 @@
     catalogData.categories.push(cat);
     sortCollection('categories', cat.id, Number.MAX_SAFE_INTEGER, cat.serial);
     persistData();
+    auditAdminAction('add', 'category', cat.id, { label: (cat.label && cat.label.en) || cat.id });
   }
 
   function updateCategory(id, cat) {
@@ -1036,6 +1139,7 @@
       catalogData.categories[idx] = merged;
       sortCollection('categories', merged.id, oldSerial, merged.serial);
       persistData();
+      auditAdminAction('update', 'category', merged.id, { label: (merged.label && merged.label.en) || merged.id });
       return true;
     }
     return false;
@@ -1045,6 +1149,7 @@
     if (id === 'all') return false;
     catalogData.categories = catalogData.categories.filter(function (c) { return c.id !== id; });
     persistData();
+    auditAdminAction('delete', 'category', id, {});
     return true;
   }
 
@@ -1055,6 +1160,7 @@
     catalogData.tags.push(tag);
     sortCollection('tags', tag.id, Number.MAX_SAFE_INTEGER, tag.serial);
     persistData();
+    auditAdminAction('add', 'tag', tag.id, { label: (tag.label && tag.label.en) || tag.id });
   }
 
   function updateTag(id, tag) {
@@ -1067,6 +1173,7 @@
       catalogData.tags[idx] = merged;
       sortCollection('tags', merged.id, oldSerial, merged.serial);
       persistData();
+      auditAdminAction('update', 'tag', merged.id, { label: (merged.label && merged.label.en) || merged.id });
       return true;
     }
     return false;
@@ -1075,6 +1182,7 @@
   function deleteTag(id) {
     catalogData.tags = catalogData.tags.filter(function (t) { return t.id !== id; });
     persistData();
+    auditAdminAction('delete', 'tag', id, {});
   }
 
   function addTeamMember(member) {
@@ -1086,6 +1194,7 @@
     sortCollection('team', member.id, Number.MAX_SAFE_INTEGER, member.serial);
     syncSystemsForMember(member.id, member.mainSystems);
     persistData();
+    auditAdminAction('add', 'member', member.id, { name: member.name || member.nickname || member.id });
   }
 
   function updateTeamMember(id, member) {
@@ -1100,6 +1209,7 @@
       sortCollection('team', merged.id, oldSerial, merged.serial);
       syncSystemsForMember(id, member.mainSystems);
       persistData();
+      auditAdminAction('update', 'member', merged.id, { name: merged.name || merged.nickname || merged.id });
       return true;
     }
     return false;
@@ -1109,6 +1219,7 @@
     if (!catalogData.team) return;
     catalogData.team = catalogData.team.filter(function (m) { return m.id !== id; });
     persistData();
+    auditAdminAction('delete', 'member', id, {});
   }
 
   function getGitLabConfig() {
@@ -1144,6 +1255,7 @@
       } catch (e) {}
     }
     persistData();
+    auditAdminAction('update', 'meta', 'data/meta.json', { version: catalogData.version });
   }
 
   function getCurrentArea() {
@@ -1357,6 +1469,7 @@
       console.warn('[Icons] Failed saving icons state to localStorage', e);
     }
     window.POUCHEN_ICONS = getIcons();
+    syncPendingCatalogToIdb();
     try {
       window.dispatchEvent(new CustomEvent('pouchen:iconschange', { detail: window.POUCHEN_ICONS }));
     } catch (e) {}
@@ -1461,8 +1574,9 @@
       });
     });
 
-    return Promise.all(readers).then(function () {
+    return Promise.all(readers).then(function (uploadedNames) {
       saveIconsLocalState();
+      auditAdminAction('upload', 'icon', uploadedNames.join(','), { files: uploadedNames });
       return getIcons();
     });
   }
@@ -1477,6 +1591,7 @@
       iconsState.deletes[name] = true;
     }
     saveIconsLocalState();
+    auditAdminAction('delete', 'icon', name, {});
   }
 
   function exportIconsManifestJson() {
@@ -1922,6 +2037,9 @@
       console.warn('[Users] Failed saving users state to localStorage', e);
     }
     window.POUCHEN_USERS = usersState.users;
+    if (usersState.dirty) {
+      syncPendingCatalogToIdb();
+    }
     try {
       window.dispatchEvent(new CustomEvent('pouchen:userschange', { detail: usersState.users }));
     } catch (e) {}
@@ -1979,7 +2097,13 @@
   function verifyAdminLogin(username, password) {
     var uClean = String(username || '').trim().toLowerCase();
     var pStr = String(password || '');
+    function logAttempt(ok, reason, userObj) {
+      if (window.POUCHEN_SYNC && window.POUCHEN_SYNC.logAdminLogin) {
+        try { window.POUCHEN_SYNC.logAdminLogin(uClean, ok, reason, userObj); } catch (e) {}
+      }
+    }
     if (!uClean || !pStr) {
+      logAttempt(false, 'missing');
       return Promise.resolve({ ok: false, reason: 'missing' });
     }
     var ensureLoaded = (usersState.users && usersState.users.length > 0) ? Promise.resolve(usersState.users) : loadUsers();
@@ -1987,22 +2111,31 @@
       var user = (usersState.users || []).find(function (item) {
         return item && String(item.username || '').trim().toLowerCase() === uClean;
       });
-      if (!user) return { ok: false, reason: 'not_found' };
-      if (user.active === false) return { ok: false, reason: 'disabled' };
+      if (!user) {
+        logAttempt(false, 'not_found');
+        return { ok: false, reason: 'not_found' };
+      }
+      if (user.active === false) {
+        logAttempt(false, 'disabled');
+        return { ok: false, reason: 'disabled' };
+      }
       var salt = user.salt || '';
       var iters = Number(user.iterations) || usersState.iterations || USER_HASH_ITERATIONS;
       return derivePasswordHashHex(pStr, salt, iters).then(function (derivedHex) {
         if (constantTimeEqualHex(derivedHex, user.passwordHash)) {
+          var userInfo = {
+            id: user.id,
+            username: user.username,
+            displayName: user.displayName || user.username,
+            role: user.role || 'admin'
+          };
+          logAttempt(true, 'ok', userInfo);
           return {
             ok: true,
-            user: {
-              id: user.id,
-              username: user.username,
-              displayName: user.displayName || user.username,
-              role: user.role || 'admin'
-            }
+            user: userInfo
           };
         }
+        logAttempt(false, 'mismatch');
         return { ok: false, reason: 'mismatch' };
       });
     });
@@ -2041,6 +2174,7 @@
       usersState.updatedAt = nowIso;
       usersState.dirty = true;
       saveUsersLocalState();
+      auditAdminAction('add', 'admin_user', rec.id, { username: rec.username, role: rec.role });
       return rec;
     });
   }
@@ -2099,6 +2233,7 @@
       usersState.updatedAt = nowIso;
       usersState.dirty = true;
       saveUsersLocalState();
+      auditAdminAction('update', 'admin_user', updated.id, { username: updated.username, role: updated.role, active: updated.active });
       return updated;
     });
   }
@@ -2116,6 +2251,7 @@
     }
     usersState.users = list.filter(function (u) { return u.id !== id; });
     renumberSerials('users');
+    auditAdminAction('delete', 'admin_user', id, { username: target.username });
     return { ok: true };
   }
 

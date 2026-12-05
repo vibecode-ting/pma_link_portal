@@ -461,5 +461,10 @@
   "update.desc": "A newer live version ({version}) is available. Reload to ensure you are using the latest portal.",
   "update.descSimple": "A newer live version is available. Reload to ensure you are using the latest portal.",
   "update.reloadNow": "Force Reload",
-  "update.later": "Later"
+  "update.later": "Later",
+  "admin.backend.title": "Optional Backend Server & IndexedDB Sync",
+  "admin.backend.desc": "Connect to your self-hosted backend server when online to sync IndexedDB activity logs, relay Teams/Telegram webhooks, and auto-push unpushed Admin changes into PostgreSQL / GitLab.",
+  "admin.backend.urlLabel": "Backend API URL (leave blank to disable)",
+  "admin.backend.saveTestBtn": "Save & Test Connection",
+  "admin.backend.syncNowBtn": "Sync IndexedDB Now"
 }

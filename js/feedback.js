@@ -363,6 +363,114 @@
     });
   }
 
+  function getClientIpLabel() {
+    if (window.POUCHEN_DETECTED_IP) return String(window.POUCHEN_DETECTED_IP).trim();
+    try {
+      return (localStorage.getItem('pouchen_client_ip') || '').trim() || 'Not detected';
+    } catch (e) {
+      return 'Not detected';
+    }
+  }
+
+  function deliverSubmissionWithBackendAndFallback(opts) {
+    var form = opts.form;
+    var btn = opts.submitBtn;
+    var textSpan = btn ? btn.querySelector('.btn-text') : null;
+    var submission = opts.submission;
+    var webhookUrl = opts.webhookUrl;
+    var tg = opts.telegram || {};
+    var hasTelegram = Boolean(tg.botToken && tg.chatId);
+
+    function restoreBtn() {
+      if (btn) btn.disabled = false;
+      if (textSpan) textSpan.textContent = opts.submitLabel;
+    }
+
+    if (btn) btn.disabled = true;
+    if (textSpan) textSpan.textContent = opts.submittingLabel;
+
+    var syncApi = window.POUCHEN_SYNC;
+    var backendAttempt = (syncApi && syncApi.deliverFeedbackViaBackend)
+      ? syncApi.deliverFeedbackViaBackend(submission)
+      : Promise.resolve({ handledByBackend: false, record: null });
+
+    backendAttempt.then(function (backendRes) {
+      var recId = backendRes && backendRes.record ? backendRes.record.id : null;
+      if (backendRes && backendRes.handledByBackend) {
+        if (backendRes.ok) {
+          restoreBtn();
+          form.hidden = true;
+          var bChannels = backendRes.channels || [];
+          showStatus({
+            type: 'success',
+            title: t('status.success.general'),
+            message: opts.buildSuccessMessage(bChannels),
+            actions: '<button type="button" class="btn btn-primary btn-reset-form">' + t('status.submitAnother') + '</button>'
+          });
+          showDeliveryPopup({ ok: true, channels: bChannels });
+          return;
+        }
+        // Backend saved to DB, but backend webhooks failed/unconfigured; fall back if no client channels
+        if (!webhookUrl && !hasTelegram) {
+          restoreBtn();
+          form.hidden = true;
+          renderFallbackMailto(opts.mailSubject, opts.mailBody);
+          showDeliveryPopup({ ok: false, channels: backendRes.channels || [], mailSubject: opts.mailSubject, mailBody: opts.mailBody });
+          return;
+        }
+      }
+
+      if (!webhookUrl && !hasTelegram) {
+        restoreBtn();
+        form.hidden = true;
+        if (syncApi && syncApi.markFeedbackDeliveryState && recId) {
+          syncApi.markFeedbackDeliveryState(recId, [], 'fallback_email', true);
+        }
+        renderFallbackMailto(opts.mailSubject, opts.mailBody);
+        showDeliveryPopup({ ok: false, channels: [], mailSubject: opts.mailSubject, mailBody: opts.mailBody });
+        return;
+      }
+
+      var deliveries = [];
+      var channelIds = [];
+      if (webhookUrl) {
+        channelIds.push('teams');
+        deliveries.push(sendToWebhook(webhookUrl, opts.directWebhookTitle, opts.directFacts, opts.directBodyText, opts.directMeta).then(function () { return 'teams'; }));
+      }
+      if (hasTelegram) {
+        channelIds.push('telegram');
+        deliveries.push(sendToTelegram(tg.botToken, tg.chatId, opts.directWebhookTitle, opts.directFacts, opts.directBodyText).then(function () { return 'telegram'; }));
+      }
+
+      Promise.allSettled(deliveries).then(function (results) {
+        restoreBtn();
+        var channelStatuses = results.map(function (r, idx) {
+          return { id: channelIds[idx], ok: r.status === 'fulfilled' };
+        });
+        var anyOk = channelStatuses.some(function (c) { return c.ok; });
+
+        if (syncApi && syncApi.markFeedbackDeliveryState && recId) {
+          syncApi.markFeedbackDeliveryState(recId, channelStatuses, anyOk ? 'delivered_client' : 'fallback_email', !anyOk);
+        }
+
+        if (anyOk) {
+          form.hidden = true;
+          showStatus({
+            type: 'success',
+            title: t('status.success.general'),
+            message: opts.buildSuccessMessage(channelStatuses),
+            actions: '<button type="button" class="btn btn-primary btn-reset-form">' + t('status.submitAnother') + '</button>'
+          });
+          showDeliveryPopup({ ok: true, channels: channelStatuses });
+        } else {
+          form.hidden = true;
+          renderFallbackMailto(opts.mailSubject, opts.mailBody);
+          showDeliveryPopup({ ok: false, channels: channelStatuses, mailSubject: opts.mailSubject, mailBody: opts.mailBody });
+        }
+      });
+    });
+  }
+
   function handleFeedbackSubmit(e) {
     e.preventDefault();
     var form = feedbackForm;
@@ -410,6 +518,8 @@
     var typeLabel = typeMap[type] || 'Feedback';
     var dm = window.POUCHEN_DATA_MANAGER;
     var curRegion = (dm && dm.getCurrentArea) ? dm.getCurrentArea() : 'MM';
+    var submittedAt = new Date().toISOString();
+    var clientIp = getClientIpLabel();
     var title = '[' + curRegion + ' ' + typeLabel + ']' + (system ? ' (' + system + ')' : '');
 
     var facts = [
@@ -417,78 +527,59 @@
       { name: 'Submission Type', value: typeLabel },
       { name: 'Related System', value: system || 'None / General' },
       { name: 'Contact', value: contact || 'Not provided' },
+      { name: 'Client IPv4', value: clientIp },
+      { name: 'Submitted At', value: submittedAt },
       { name: 'Page URL', value: window.location.href }
     ];
 
     var config = window.POUCHEN_CONFIG || {};
     var webhookUrl = getActiveWebhookUrl();
     var tg = config.telegram || {};
-    var hasTelegram = tg.botToken && tg.chatId;
 
     var mailSubject = '[System Gallery Feedback] ' + title;
     var mailBody = 'Type: ' + typeLabel + '\n' +
       'System: ' + (system || 'General') + '\n' +
-      'Contact: ' + (contact || 'N/A') + '\n\n' +
+      'Contact: ' + (contact || 'N/A') + '\n' +
+      'Client IPv4: ' + clientIp + '\n' +
+      'Submitted At: ' + submittedAt + '\n\n' +
       'Message:\n' + message;
 
-    if (!webhookUrl && !hasTelegram) {
-      form.hidden = true;
-      renderFallbackMailto(mailSubject, mailBody);
-      showDeliveryPopup({ ok: false, channels: [], mailSubject: mailSubject, mailBody: mailBody });
-      return;
-    }
-
-    if (btn) {
-      btn.disabled = true;
-      var textSpan = btn.querySelector('.btn-text');
-      if (textSpan) textSpan.textContent = t('feedback.submitting');
-    }
-
-    var deliveries = [];
-    var channelIds = [];
-    if (webhookUrl) {
-      channelIds.push('teams');
-      deliveries.push(sendToWebhook(webhookUrl, title, facts, message, { type: type, system: system, contact: contact }).then(function () { return 'teams'; }));
-    }
-    if (hasTelegram) {
-      channelIds.push('telegram');
-      deliveries.push(sendToTelegram(tg.botToken, tg.chatId, title, facts, message).then(function () { return 'telegram'; }));
-    }
-
-    Promise.allSettled(deliveries).then(function (results) {
-      if (btn) {
-        btn.disabled = false;
-        var textSpan = btn.querySelector('.btn-text');
-        if (textSpan) textSpan.textContent = t('feedback.submit');
-      }
-
-      var channelStatuses = results.map(function (r, idx) {
-        return { id: channelIds[idx], ok: r.status === 'fulfilled' };
-      });
-      var successes = channelStatuses.filter(function (c) { return c.ok; }).map(function (c) { return c.id; });
-
-      if (successes.length > 0) {
-        form.hidden = true;
-        var msgKey = 'status.success.general';
-        if (successes.indexOf('teams') !== -1 && successes.indexOf('telegram') !== -1) {
-          msgKey = 'status.success.both';
-        } else if (successes.indexOf('teams') !== -1) {
-          msgKey = 'status.success.teams';
-        } else if (successes.indexOf('telegram') !== -1) {
-          msgKey = 'status.success.telegram';
+    deliverSubmissionWithBackendAndFallback({
+      form: form,
+      submitBtn: btn,
+      submittingLabel: t('feedback.submitting'),
+      submitLabel: t('feedback.submit'),
+      webhookUrl: webhookUrl,
+      telegram: tg,
+      mailSubject: mailSubject,
+      mailBody: mailBody,
+      directWebhookTitle: title,
+      directFacts: facts,
+      directBodyText: message,
+      directMeta: { type: type, system: system, contact: contact },
+      submission: {
+        kind: 'feedback',
+        area: curRegion,
+        timestamp: submittedAt,
+        clientIp: clientIp === 'Not detected' ? '' : clientIp,
+        title: title,
+        teamsWebhookUrl: webhookUrl || '',
+        telegram: tg,
+        payload: {
+          type: type,
+          typeLabel: typeLabel,
+          system: system,
+          message: message,
+          contact: contact,
+          facts: facts
         }
-
-        showStatus({
-          type: 'success',
-          title: t('status.success.general'),
-          message: t(msgKey),
-          actions: '<button type="button" class="btn btn-primary btn-reset-form">' + t('status.submitAnother') + '</button>'
-        });
-        showDeliveryPopup({ ok: true, channels: channelStatuses });
-      } else {
-        form.hidden = true;
-        renderFallbackMailto(mailSubject, mailBody);
-        showDeliveryPopup({ ok: false, channels: channelStatuses, mailSubject: mailSubject, mailBody: mailBody });
+      },
+      buildSuccessMessage: function (channels) {
+        var okIds = channels.filter(function (c) { return c.ok; }).map(function (c) { return c.id; });
+        if (okIds.indexOf('teams') !== -1 && okIds.indexOf('telegram') !== -1) return t('status.success.both');
+        if (okIds.indexOf('teams') !== -1) return t('status.success.teams');
+        if (okIds.indexOf('telegram') !== -1) return t('status.success.telegram');
+        return t('status.success.general');
       }
     });
   }
@@ -547,6 +638,8 @@
     if (contact) saveContact(contact);
     var dmProp = window.POUCHEN_DATA_MANAGER;
     var curRegionProp = (dmProp && dmProp.getCurrentArea) ? dmProp.getCurrentArea() : 'MM';
+    var submittedAt = new Date().toISOString();
+    var clientIp = getClientIpLabel();
     var title = '[' + curRegionProp + ' New System Proposal] ' + name;
 
     var facts = [
@@ -555,75 +648,59 @@
       { name: 'URL', value: url },
       { name: 'Category', value: category },
       { name: 'Tags', value: selectedTags.join(', ') || 'None' },
-      { name: 'Contact', value: contact || 'Not provided' }
+      { name: 'Contact', value: contact || 'Not provided' },
+      { name: 'Client IPv4', value: clientIp },
+      { name: 'Submitted At', value: submittedAt }
     ];
 
     var config = window.POUCHEN_CONFIG || {};
     var webhookUrl = getActiveWebhookUrl();
     var tg = config.telegram || {};
-    var hasTelegram = tg.botToken && tg.chatId;
 
     var mailSubject = '[New System Proposal] ' + name;
     var mailBody = 'System Name: ' + name + '\n' +
       'URL: ' + url + '\n' +
       'Category: ' + category + '\n' +
       'Tags: ' + selectedTags.join(', ') + '\n' +
-      'Contact: ' + (contact || 'N/A') + '\n\n' +
+      'Contact: ' + (contact || 'N/A') + '\n' +
+      'Client IPv4: ' + clientIp + '\n' +
+      'Submitted At: ' + submittedAt + '\n\n' +
       'Description:\n' + (description || 'N/A');
 
-    if (!webhookUrl && !hasTelegram) {
-      form.hidden = true;
-      renderFallbackMailto(mailSubject, mailBody);
-      showDeliveryPopup({ ok: false, channels: [], mailSubject: mailSubject, mailBody: mailBody });
-      return;
-    }
-
-    if (btn) {
-      btn.disabled = true;
-      var textSpan = btn.querySelector('.btn-text');
-      if (textSpan) textSpan.textContent = t('submit.submitting');
-    }
-
-    var deliveries = [];
-    var propChannels = [];
-    if (webhookUrl) {
-      propChannels.push('teams');
-      deliveries.push(sendToWebhook(webhookUrl, title, facts, description || 'No description provided.', {
-        type: 'proposal',
-        system: name,
-        contact: contact
-      }).then(function () { return 'teams'; }));
-    }
-    if (hasTelegram) {
-      propChannels.push('telegram');
-      deliveries.push(sendToTelegram(tg.botToken, tg.chatId, title, facts, description || 'No description provided.').then(function () { return 'telegram'; }));
-    }
-
-    Promise.allSettled(deliveries).then(function (results) {
-      if (btn) {
-        btn.disabled = false;
-        var textSpan = btn.querySelector('.btn-text');
-        if (textSpan) textSpan.textContent = t('submit.submit');
-      }
-
-      var channelStatuses = results.map(function (r, idx) {
-        return { id: propChannels[idx], ok: r.status === 'fulfilled' };
-      });
-      var successes = channelStatuses.filter(function (c) { return c.ok; }).map(function (c) { return c.id; });
-
-      if (successes.length > 0) {
-        form.hidden = true;
-        showStatus({
-          type: 'success',
-          title: t('status.success.general'),
-          message: t('submit.disclaimer'),
-          actions: '<button type="button" class="btn btn-primary btn-reset-form">' + t('status.submitAnother') + '</button>'
-        });
-        showDeliveryPopup({ ok: true, channels: channelStatuses });
-      } else {
-        form.hidden = true;
-        renderFallbackMailto(mailSubject, mailBody);
-        showDeliveryPopup({ ok: false, channels: channelStatuses, mailSubject: mailSubject, mailBody: mailBody });
+    deliverSubmissionWithBackendAndFallback({
+      form: form,
+      submitBtn: btn,
+      submittingLabel: t('submit.submitting'),
+      submitLabel: t('submit.submit'),
+      webhookUrl: webhookUrl,
+      telegram: tg,
+      mailSubject: mailSubject,
+      mailBody: mailBody,
+      directWebhookTitle: title,
+      directFacts: facts,
+      directBodyText: description || 'No description provided.',
+      directMeta: { type: 'proposal', system: name, contact: contact },
+      submission: {
+        kind: 'proposal',
+        area: curRegionProp,
+        timestamp: submittedAt,
+        clientIp: clientIp === 'Not detected' ? '' : clientIp,
+        title: title,
+        teamsWebhookUrl: webhookUrl || '',
+        telegram: tg,
+        payload: {
+          type: 'proposal',
+          name: name,
+          url: url,
+          category: category,
+          tags: selectedTags,
+          description: description,
+          contact: contact,
+          facts: facts
+        }
+      },
+      buildSuccessMessage: function () {
+        return t('submit.disclaimer');
       }
     });
   }

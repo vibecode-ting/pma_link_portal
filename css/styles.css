@@ -11079,17 +11079,37 @@ html[lang="vi"][data-theme="dark"] .tag-tab.active {
 /* =========================================================
    Refactored IT Team Toolbar, System Chips & 2px Cards (Light/Dark)
    ========================================================= */
+.team-panel-bar {
+  position: sticky;
+  top: var(--header-height, 68px);
+  z-index: 90;
+  margin-bottom: 12px;
+  transition: top 0.2s ease;
+}
+
+.site-header.header-scrolled ~ .site-main .team-panel-bar,
+body.is-scrolled .team-panel-bar {
+  top: 52px;
+}
+
+.site-header.header-scrolled ~ .site-main .team-panel-bar .team-banner-sub-bar,
+body.is-scrolled .team-panel-bar .team-banner-sub-bar {
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.18) !important;
+  backdrop-filter: blur(10px) !important;
+}
+
 .team-panel-bar .team-banner-sub-bar {
   display: flex !important;
   flex-direction: column !important;
   align-items: stretch !important;
-  gap: 10px !important;
-  padding: 12px 14px !important;
+  gap: 6px !important;
+  padding: 7px 12px !important;
   border-radius: 10px !important;
   background: #ffffff !important;
   border: 1px solid #e2e8f0 !important;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06) !important;
   backdrop-filter: none !important;
+  transition: box-shadow 0.2s ease, backdrop-filter 0.2s ease;
 }
 
 [data-theme="dark"] .team-panel-bar .team-banner-sub-bar {
@@ -11103,12 +11123,12 @@ html[lang="vi"][data-theme="dark"] .tag-tab.active {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
 .team-toolbar-row2 {
-  padding-top: 8px;
+  padding-top: 6px;
   border-top: 1px solid #f1f5f9;
 }
 
@@ -11158,8 +11178,8 @@ html[lang="vi"][data-theme="dark"] .tag-tab.active {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  height: 28px !important;
-  padding: 0 12px !important;
+  height: 25px !important;
+  padding: 0 10px !important;
   border-radius: 9999px !important;
   border: 1px solid #e2e8f0 !important;
   background: #ffffff !important;
@@ -11209,12 +11229,12 @@ html[lang="vi"][data-theme="dark"] .tag-tab.active {
   display: inline-flex !important;
   align-items: center !important;
   flex: 1 1 280px !important;
-  min-width: 260px !important;
+  min-width: 240px !important;
   max-width: 480px !important;
-  height: 36px !important;
+  height: 30px !important;
   background: #ffffff !important;
   border: 1px solid #e2e8f0 !important;
-  border-radius: 8px !important;
+  border-radius: 7px !important;
   overflow: hidden;
   transition: border-color 140ms ease, box-shadow 140ms ease;
 }
@@ -11289,14 +11309,18 @@ html[lang="vi"][data-theme="dark"] .tag-tab.active {
 .team-action-container {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   flex-wrap: wrap;
+}
+
+.team-panel-bar .team-show-switch {
+  height: 26px !important;
 }
 
 .team-click-action-group {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 
@@ -11320,8 +11344,8 @@ html[lang="vi"][data-theme="dark"] .tag-tab.active {
   display: inline-flex !important;
   align-items: center !important;
   gap: 2px !important;
-  padding: 3px !important;
-  border-radius: 8px !important;
+  padding: 2px !important;
+  border-radius: 7px !important;
   background: #f1f5f9 !important;
   border: 1px solid #e2e8f0 !important;
 }
@@ -11335,7 +11359,7 @@ html[lang="vi"][data-theme="dark"] .tag-tab.active {
   display: inline-flex !important;
   align-items: center !important;
   gap: 5px !important;
-  padding: 5px 11px !important;
+  padding: 3px 9px !important;
   border-radius: 6px !important;
   border: none !important;
   background: transparent !important;

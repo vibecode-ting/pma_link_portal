@@ -1,6 +1,10 @@
 # Webhook credentials & local configuration
 config.js
 .env
+backend/.env
+backend/data/
+backend/logs/
+backend/certs/
 *.local
 
 # OS generated files

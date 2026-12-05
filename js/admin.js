@@ -319,7 +319,14 @@
     if (!confirm(t('admin.export.confirmReload', 'Discard local browser edits and reload live data/*.json files from the server?'))) {
       return;
     }
+    var discardedSummary = dm.getGitDiffSummary ? dm.getGitDiffSummary() : null;
     dm.reloadFromServer().then(function () {
+      if (window.POUCHEN_SYNC && window.POUCHEN_SYNC.logAdminAction) {
+        window.POUCHEN_SYNC.logAdminAction('discard_changes', 'workspace', dm.getCurrentArea ? dm.getCurrentArea() : 'MM', {
+          filesCount: discardedSummary ? discardedSummary.totalFiles : 0,
+          files: discardedSummary && discardedSummary.files ? discardedSummary.files.map(function (f) { return f.path; }) : []
+        });
+      }
       refreshAdminDiffBadge();
       if (typeof onDone === 'function') onDone();
       renderStandalone();
@@ -961,6 +968,9 @@
               if (window.POUCHEN_DATA_MANAGER) {
                 window.POUCHEN_DATA_MANAGER.replaceAllData(result);
               }
+              if (window.POUCHEN_SYNC && window.POUCHEN_SYNC.logAdminAction) {
+                window.POUCHEN_SYNC.logAdminAction('excel_import', 'workspace', a, result.stats || {});
+              }
               alert(t('admin.export.excelImportOk', 'Successfully imported Excel data for ' + a + ' workspace.') +
                     '\n\n• Systems: ' + result.stats.systems +
                     '\n• Categories: ' + result.stats.categories +
@@ -1023,6 +1033,10 @@
     var logoutBtn = wrap.querySelector('#standaloneLogoutBtn');
     if (logoutBtn) {
       logoutBtn.addEventListener('click', function () {
+        var curUser = getCurrentUser();
+        if (window.POUCHEN_SYNC && window.POUCHEN_SYNC.logAdminAction) {
+          window.POUCHEN_SYNC.logAdminAction('logout', 'auth', (curUser && curUser.username) || 'admin', {});
+        }
         setAuthenticated(false);
         renderStandalone();
       });
@@ -1378,6 +1392,9 @@
         clone.addedAt = new Date().toISOString().split('T')[0];
 
         window.POUCHEN_DATA_MANAGER.addSystem(clone);
+        if (window.POUCHEN_SYNC && window.POUCHEN_SYNC.logAdminAction) {
+          window.POUCHEN_SYNC.logAdminAction('clone', 'system', clone.id, { sourceId: sys.id });
+        }
         renderSystemsTab(container);
         openSystemForm(clone);
       });
@@ -3140,18 +3157,31 @@
             }
             refreshAdminDiffBadge();
             return r.json().then(function (res) {
+              if (window.POUCHEN_SYNC && window.POUCHEN_SYNC.logAdminAction) {
+                window.POUCHEN_SYNC.logAdminAction('gitlab_push_success', 'gitlab', curArea, {
+                  branch: cfg.branch,
+                  commitId: res.short_id || res.id || 'ok',
+                  files: commitActions.map(function (a) { return a.file_path; })
+                });
+              }
               appendLog('[OK] SUCCESS! Commit ' + (res.short_id || res.id || 'ok') + ' pushed to branch ' + cfg.branch + '.');
               appendLog('[DEPLOY] GitLab CI/CD Pipeline has started! Portal will automatically redeploy in 1-2 minutes.');
               renderGitLabTab(container);
             });
           } else {
             return r.text().then(function (txt) {
+              if (window.POUCHEN_SYNC && window.POUCHEN_SYNC.logAdminAction) {
+                window.POUCHEN_SYNC.logAdminAction('gitlab_push_failed', 'gitlab', curArea, { status: r.status, error: txt.slice(0, 300) });
+              }
               appendLog('[WARN] GitLab API returned HTTP ' + r.status + ': ' + txt);
               appendLog('[INFO] If CORS is blocked or token lacks write permission, please run the CLI push command.');
             });
           }
         })
         .catch(function (err) {
+          if (window.POUCHEN_SYNC && window.POUCHEN_SYNC.logAdminAction) {
+            window.POUCHEN_SYNC.logAdminAction('gitlab_push_failed', 'gitlab', curArea, { error: err.message });
+          }
           appendLog('[ERR] Network error: ' + err.message);
           appendLog('[INFO] You can push manually using Git CLI: git add data/ assets/icons/ && git commit -m "sync" && git push origin ' + cfg.branch);
         });
@@ -3224,6 +3254,8 @@
     var raw = dm.getRawData();
     var curVer = raw.version || '1.1.0';
     var curUpdatedAt = raw.updatedAt || new Date().toISOString();
+    var syncApi = window.POUCHEN_SYNC;
+    var curBackendUrl = syncApi && syncApi.getBackendUrl ? syncApi.getBackendUrl() : '';
 
     container.innerHTML =
       '<div class="admin-card" style="padding:24px;">' +
@@ -3248,6 +3280,26 @@
       '  </div>' +
       '  <h4 style="margin:18px 0 8px; font-size:0.88rem; color:var(--text-muted);">Live <code>data/meta.json</code> Preview</h4>' +
       '  <pre id="metaJsonPreview" style="background:var(--surface-alt); border:1px solid var(--border); border-radius:8px; padding:12px; font-size:0.82rem; overflow:auto; max-height:180px;"></pre>' +
+      '</div>' +
+
+      '<div class="admin-card" style="padding:24px; margin-top:18px;">' +
+      '  <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; flex-wrap:wrap;">' +
+      '    <div style="display:flex; align-items:center; gap:10px;">' + adminSvg('zap', 20) + ' <h3 style="margin:0; font-size:1.12rem; font-weight:700;">' + escapeHtml(t('admin.backend.title', 'Optional Backend Server & IndexedDB Sync')) + '</h3></div>' +
+      '    <span id="backendStatusBadge" class="badge" style="font-family:var(--font-mono); font-size:0.76rem;">Checking…</span>' +
+      '  </div>' +
+      '  <p style="color:var(--text-muted); font-size:0.88rem; margin-bottom:14px;">' + escapeHtml(t('admin.backend.desc', 'Connect to your self-hosted backend server when online to sync IndexedDB activity logs, relay Teams/Telegram webhooks, and auto-push unpushed Admin changes into PostgreSQL / GitLab.')) + '</p>' +
+      '  <div class="form-row">' +
+      '    <label class="field" style="grid-column:1 / -1;">' +
+      '      <span class="field-label">' + escapeHtml(t('admin.backend.urlLabel', 'Backend API URL (leave blank to disable)')) + '</span>' +
+      '      <input type="url" id="backendUrlInput" value="' + escapeHtml(curBackendUrl) + '" placeholder="https://172.23.x.x:3847 or http://localhost:3847" style="font-family:var(--font-mono); font-size:0.85rem;">' +
+      '    </label>' +
+      '  </div>' +
+      '  <div id="backendQueueStats" style="font-family:var(--font-mono); font-size:0.8rem; color:var(--text-muted); margin:10px 0 14px;">Loading IndexedDB queue stats…</div>' +
+      '  <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">' +
+      '    <button type="button" class="btn btn-primary admin-h9" id="btnSaveBackendUrl">' + adminSvg('save', 14) + ' <span>' + escapeHtml(t('admin.backend.saveTestBtn', 'Save & Test Connection')) + '</span></button>' +
+      '    <button type="button" class="btn btn-secondary admin-h9" id="btnFlushBackendQueue">' + adminSvg('rocket', 14) + ' <span>' + escapeHtml(t('admin.backend.syncNowBtn', 'Sync IndexedDB Now')) + '</span></button>' +
+      '    <span id="backendActionStatus" style="font-size:0.86rem; font-weight:600;"></span>' +
+      '  </div>' +
       '</div>';
 
     function refreshMetaPreview() {
@@ -3258,6 +3310,84 @@
       if (pre) pre.textContent = dm.exportMetaJson();
     }
     refreshMetaPreview();
+
+    function refreshBackendStatsUI() {
+      var badge = container.querySelector('#backendStatusBadge');
+      var statsEl = container.querySelector('#backendQueueStats');
+      if (!syncApi || !syncApi.getStats) {
+        if (badge) badge.textContent = 'Unavailable';
+        return;
+      }
+      syncApi.getStats().then(function (info) {
+        var st = info.status || {};
+        if (badge) {
+          if (!info.backendUrl) {
+            badge.textContent = 'Offline-Only (Unconfigured)';
+            badge.className = 'badge badge-beta';
+          } else if (st.online) {
+            badge.textContent = 'ONLINE · DB: ' + (st.dbConnected ? 'PostgreSQL OK' : 'Disk Buffer');
+            badge.className = 'badge badge-active';
+          } else {
+            badge.textContent = 'OFFLINE (Queued in IndexedDB)';
+            badge.className = 'badge badge-maintenance';
+          }
+        }
+        if (statsEl) {
+          statsEl.textContent = 'IndexedDB Queue -> Logs: ' + info.pendingLogs +
+            ' | Feedback/Proposals: ' + info.pendingFeedbacks +
+            ' | Unpushed Catalogs: ' + info.pendingCatalogs +
+            (st.lastSyncAt ? (' | Last Sync: ' + st.lastSyncAt) : '');
+        }
+      });
+    }
+    refreshBackendStatsUI();
+
+    var btnSaveBackend = container.querySelector('#btnSaveBackendUrl');
+    if (btnSaveBackend && syncApi) {
+      btnSaveBackend.addEventListener('click', function () {
+        var urlVal = (container.querySelector('#backendUrlInput').value || '').trim();
+        var msgEl = container.querySelector('#backendActionStatus');
+        btnSaveBackend.disabled = true;
+        syncApi.setBackendUrl(urlVal).then(function () {
+          btnSaveBackend.disabled = false;
+          refreshBackendStatsUI();
+          var st = syncApi.getStatus();
+          if (msgEl) {
+            msgEl.textContent = !urlVal
+              ? 'Backend URL cleared (offline-only mode).'
+              : (st.online ? 'Connected to backend!' : 'Saved URL, backend currently offline (' + (st.lastError || 'unreachable') + ').');
+            msgEl.style.color = st.online ? 'var(--success)' : 'var(--text-muted)';
+          }
+        });
+      });
+    }
+
+    var btnFlushQueue = container.querySelector('#btnFlushBackendQueue');
+    if (btnFlushQueue && syncApi) {
+      btnFlushQueue.addEventListener('click', function () {
+        var msgEl = container.querySelector('#backendActionStatus');
+        btnFlushQueue.disabled = true;
+        syncApi.checkBackendHealth({ force: true }).then(function (st) {
+          if (!st.online) {
+            btnFlushQueue.disabled = false;
+            refreshBackendStatsUI();
+            if (msgEl) {
+              msgEl.textContent = 'Backend server is offline. Data remains safely queued in IndexedDB.';
+              msgEl.style.color = 'var(--warning, #d97706)';
+            }
+            return;
+          }
+          return syncApi.flushAll().then(function () {
+            btnFlushQueue.disabled = false;
+            refreshBackendStatsUI();
+            if (msgEl) {
+              msgEl.textContent = 'IndexedDB queue synced to backend!';
+              msgEl.style.color = 'var(--success)';
+            }
+          });
+        });
+      });
+    }
 
     container.querySelector('#btnSaveMeta').addEventListener('click', function () {
       var ver = container.querySelector('#metaVersionInput').value.trim() || '1.1.0';

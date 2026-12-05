@@ -461,5 +461,10 @@
   "update.desc": "偵測到最新線上版本（{version}），請重新載入以確保使用最新版入口網站。",
   "update.descSimple": "偵測到最新線上版本，請重新載入以確保使用最新版入口網站。",
   "update.reloadNow": "強制重載",
-  "update.later": "稍後"
+  "update.later": "稍後",
+  "admin.backend.title": "選用後端伺服器與 IndexedDB 同步",
+  "admin.backend.desc": "當自架後端伺服器連線可用時，將自動同步 IndexedDB 操作紀錄、代發 Teams/Telegram Webhook 通知，並將尚未推送的後台變更同步至 PostgreSQL / GitLab。",
+  "admin.backend.urlLabel": "後端 API 網址（留空則僅使用純靜態離線模式）",
+  "admin.backend.saveTestBtn": "儲存並測試連線",
+  "admin.backend.syncNowBtn": "立即同步 IndexedDB"
 }
