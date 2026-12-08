@@ -66,20 +66,6 @@
     return window.POUCHEN_I18N ? window.POUCHEN_I18N.t(key, vars) : key;
   }
 
-  function trackSystemClick(sysOrId, viewMode) {
-    if (!window.POUCHEN_SYNC || !window.POUCHEN_SYNC.logSystemClick) return;
-    var sys = null;
-    if (sysOrId && typeof sysOrId === 'object') {
-      sys = sysOrId;
-    } else if (sysOrId) {
-      var list = window.POUCHEN_SYSTEMS || [];
-      sys = list.find(function (s) { return s && s.id === sysOrId; }) || { id: String(sysOrId) };
-    }
-    if (sys) {
-      try { window.POUCHEN_SYNC.logSystemClick(sys, viewMode || 'grid'); } catch (e) {}
-    }
-  }
-
   function getLocale() {
     return window.POUCHEN_I18N ? window.POUCHEN_I18N.getLocale() : 'en';
   }
@@ -882,9 +868,7 @@
           if (this.classList.contains('is-flipped')) {
             return;
           }
-          var sysId = this.getAttribute('data-id');
           var url = this.getAttribute('data-url');
-          trackSystemClick(sysId, 'grid');
           if (url) window.open(url, '_blank', 'noopener,noreferrer');
         });
         card.addEventListener('keydown', function (e) {
@@ -897,9 +881,7 @@
             if (e.target.closest('.card-tag-pill') || e.target.closest('.card-handler-chip') || e.target.closest('.card-flip-trigger') || e.target.closest('.card-flip-back-btn') || e.target.closest('.card-pin-btn')) return;
             if (this.classList.contains('is-flipped')) return;
             e.preventDefault();
-            var sysId = this.getAttribute('data-id');
             var url = this.getAttribute('data-url');
-            trackSystemClick(sysId, 'grid');
             if (url) window.open(url, '_blank', 'noopener,noreferrer');
           }
         });
@@ -995,7 +977,7 @@
         tableHtml += '<tr data-id="' + sys.id + '">';
         tableHtml += '  <td class="table-pin-col"><button type="button" class="table-pin-btn' + (isPinned ? ' pinned' : '') + '" data-id="' + sys.id + '" title="' + (isPinned ? 'Unpin' : 'Pin to top') + '">' + (isPinned ? '⭐' : '☆') + '</button></td>';
         tableHtml += '  <td class="table-icon-cell"><div class="table-icon-wrap">' + renderSystemIcon(sys.icon) + '</div></td>';
-        tableHtml += '  <td class="table-name-cell"><div class="table-name-top"><a href="' + escapeHtml(sys.url) + '" target="_blank" rel="noopener noreferrer" class="table-sys-name" data-sys-id="' + escapeHtml(sys.id) + '" title="Open ' + escapeHtml(name) + '">' + escapeHtml(name) + ' ↗</a></div><div class="table-sys-url" title="' + escapeHtml(sys.url) + '"><span class="status-dot status-dot-' + (sys.status || 'active') + '" title="' + t(statusKey) + '"></span><span class="table-url-text">' + escapeHtml(sys.url) + '</span></div></td>';
+        tableHtml += '  <td class="table-name-cell"><div class="table-name-top"><a href="' + escapeHtml(sys.url) + '" target="_blank" rel="noopener noreferrer" class="table-sys-name" title="Open ' + escapeHtml(name) + '">' + escapeHtml(name) + ' ↗</a></div><div class="table-sys-url" title="' + escapeHtml(sys.url) + '"><span class="status-dot status-dot-' + (sys.status || 'active') + '" title="' + t(statusKey) + '"></span><span class="table-url-text">' + escapeHtml(sys.url) + '</span></div></td>';
         tableHtml += '  <td><span class="card-category">' + escapeHtml(catLabel) + '</span>' + (sys.crossRegion ? ' <span class="badge badge-cross-region" style="font-size:0.65rem;" title="Cross Region IT Support">🌐 Region</span>' : '') + '</td>';
         // Description hidden from list view per user request
         tableHtml += '  <td>';
@@ -1056,13 +1038,6 @@
           }
           try { localStorage.setItem('pouchen.pins', JSON.stringify(pinnedSystems)); } catch (ex) {}
           updateGallery();
-        });
-      });
-
-      // Table system link click analytics
-      tableBodyEl.querySelectorAll('.table-sys-name[data-sys-id]').forEach(function (lnk) {
-        lnk.addEventListener('click', function () {
-          trackSystemClick(this.getAttribute('data-sys-id'), 'list');
         });
       });
 
@@ -1828,7 +1803,7 @@
         var sysTags = (foundSys && Array.isArray(foundSys.tags)) ? foundSys.tags.map(function (tg) { return String(tg || '').toLowerCase(); }) : [];
         var dotClass = sysTags.indexOf('qas') !== -1 ? 'is-qas' : (sysTags.indexOf('prd') !== -1 ? 'is-prd' : 'is-neutral');
 
-        return '<a href="' + href + '"' + targetAttr + relAttr + ' class="team-sys-pill ' + dotClass + '" data-sys-id="' + escapeHtml((foundSys && foundSys.id) || '') + '" data-sys-name="' + escapeHtml(displayName) + '" title="' + escapeHtml(actionTitle) + '">' +
+        return '<a href="' + href + '"' + targetAttr + relAttr + ' class="team-sys-pill ' + dotClass + '" title="' + escapeHtml(actionTitle) + '">' +
           '<span class="sys-pill-main">' +
             '<span class="team-sys-dot ' + dotClass + '" aria-hidden="true"></span>' +
             '<span class="sys-pill-name">' + escapeHtml(displayName) + '</span>' +
@@ -1977,21 +1952,6 @@
     });
 
     teamGridEl.innerHTML = html;
-
-    // Track Team system chip clicks
-    teamGridEl.querySelectorAll('.team-sys-pill').forEach(function (pill) {
-      pill.addEventListener('click', function () {
-        var sid = this.getAttribute('data-sys-id');
-        var sname = this.getAttribute('data-sys-name') || '';
-        var shref = this.getAttribute('href') || '';
-        var mode = currentTeamClickMode === 'open' ? 'team_open' : 'team_gallery';
-        if (sid) {
-          trackSystemClick(sid, mode);
-        } else {
-          trackSystemClick({ id: sname.toLowerCase().replace(/\s+/g, '-'), name: { en: sname }, url: shref }, mode);
-        }
-      });
-    });
 
     // Avatar preview click handlers
     teamGridEl.querySelectorAll('.member-avatar-box').forEach(function (box) {
@@ -2680,19 +2640,21 @@
     }
   }
 
+  function cleanupLegacySyncCaches() {
+    ['pouchen.sync_mem_fallback', 'pouchen.backend_url', 'pouchen.backend_api_key'].forEach(function (k) {
+      try { localStorage.removeItem(k); } catch (e) {}
+    });
+    try {
+      if (window.indexedDB && typeof window.indexedDB.deleteDatabase === 'function') {
+        window.indexedDB.deleteDatabase('pouchen_link_portal_db');
+      }
+    } catch (e) {}
+  }
+
   /* App Initialization */
   function init() {
+    cleanupLegacySyncCaches();
     initLiveReleaseSync();
-    if (window.POUCHEN_SYNC && window.POUCHEN_SYNC.init) {
-      window.POUCHEN_SYNC.init();
-    }
-    window.addEventListener('pouchen:backendpushed', function (e) {
-      var dm = window.POUCHEN_DATA_MANAGER;
-      var pushedArea = e && e.detail ? e.detail.area : '';
-      if (dm && dm.markPushed) {
-        dm.markPushed(pushedArea);
-      }
-    });
 
     var dataPromise = (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.loadData)
       ? window.POUCHEN_DATA_MANAGER.loadData()

@@ -372,11 +372,10 @@
     }
   }
 
-  function deliverSubmissionWithBackendAndFallback(opts) {
+  function deliverSubmissionDirect(opts) {
     var form = opts.form;
     var btn = opts.submitBtn;
     var textSpan = btn ? btn.querySelector('.btn-text') : null;
-    var submission = opts.submission;
     var webhookUrl = opts.webhookUrl;
     var tg = opts.telegram || {};
     var hasTelegram = Boolean(tg.botToken && tg.chatId);
@@ -386,88 +385,48 @@
       if (textSpan) textSpan.textContent = opts.submitLabel;
     }
 
+    if (!webhookUrl && !hasTelegram) {
+      form.hidden = true;
+      renderFallbackMailto(opts.mailSubject, opts.mailBody);
+      showDeliveryPopup({ ok: false, channels: [], mailSubject: opts.mailSubject, mailBody: opts.mailBody });
+      return;
+    }
+
     if (btn) btn.disabled = true;
     if (textSpan) textSpan.textContent = opts.submittingLabel;
 
-    var syncApi = window.POUCHEN_SYNC;
-    var backendAttempt = (syncApi && syncApi.deliverFeedbackViaBackend)
-      ? syncApi.deliverFeedbackViaBackend(submission)
-      : Promise.resolve({ handledByBackend: false, record: null });
+    var deliveries = [];
+    var channelIds = [];
+    if (webhookUrl) {
+      channelIds.push('teams');
+      deliveries.push(sendToWebhook(webhookUrl, opts.directWebhookTitle, opts.directFacts, opts.directBodyText, opts.directMeta).then(function () { return 'teams'; }));
+    }
+    if (hasTelegram) {
+      channelIds.push('telegram');
+      deliveries.push(sendToTelegram(tg.botToken, tg.chatId, opts.directWebhookTitle, opts.directFacts, opts.directBodyText).then(function () { return 'telegram'; }));
+    }
 
-    backendAttempt.then(function (backendRes) {
-      var recId = backendRes && backendRes.record ? backendRes.record.id : null;
-      if (backendRes && backendRes.handledByBackend) {
-        if (backendRes.ok) {
-          restoreBtn();
-          form.hidden = true;
-          var bChannels = backendRes.channels || [];
-          showStatus({
-            type: 'success',
-            title: t('status.success.general'),
-            message: opts.buildSuccessMessage(bChannels),
-            actions: '<button type="button" class="btn btn-primary btn-reset-form">' + t('status.submitAnother') + '</button>'
-          });
-          showDeliveryPopup({ ok: true, channels: bChannels });
-          return;
-        }
-        // Backend saved to DB, but backend webhooks failed/unconfigured; fall back if no client channels
-        if (!webhookUrl && !hasTelegram) {
-          restoreBtn();
-          form.hidden = true;
-          renderFallbackMailto(opts.mailSubject, opts.mailBody);
-          showDeliveryPopup({ ok: false, channels: backendRes.channels || [], mailSubject: opts.mailSubject, mailBody: opts.mailBody });
-          return;
-        }
-      }
-
-      if (!webhookUrl && !hasTelegram) {
-        restoreBtn();
-        form.hidden = true;
-        if (syncApi && syncApi.markFeedbackDeliveryState && recId) {
-          syncApi.markFeedbackDeliveryState(recId, [], 'fallback_email', true);
-        }
-        renderFallbackMailto(opts.mailSubject, opts.mailBody);
-        showDeliveryPopup({ ok: false, channels: [], mailSubject: opts.mailSubject, mailBody: opts.mailBody });
-        return;
-      }
-
-      var deliveries = [];
-      var channelIds = [];
-      if (webhookUrl) {
-        channelIds.push('teams');
-        deliveries.push(sendToWebhook(webhookUrl, opts.directWebhookTitle, opts.directFacts, opts.directBodyText, opts.directMeta).then(function () { return 'teams'; }));
-      }
-      if (hasTelegram) {
-        channelIds.push('telegram');
-        deliveries.push(sendToTelegram(tg.botToken, tg.chatId, opts.directWebhookTitle, opts.directFacts, opts.directBodyText).then(function () { return 'telegram'; }));
-      }
-
-      Promise.allSettled(deliveries).then(function (results) {
-        restoreBtn();
-        var channelStatuses = results.map(function (r, idx) {
-          return { id: channelIds[idx], ok: r.status === 'fulfilled' };
-        });
-        var anyOk = channelStatuses.some(function (c) { return c.ok; });
-
-        if (syncApi && syncApi.markFeedbackDeliveryState && recId) {
-          syncApi.markFeedbackDeliveryState(recId, channelStatuses, anyOk ? 'delivered_client' : 'fallback_email', !anyOk);
-        }
-
-        if (anyOk) {
-          form.hidden = true;
-          showStatus({
-            type: 'success',
-            title: t('status.success.general'),
-            message: opts.buildSuccessMessage(channelStatuses),
-            actions: '<button type="button" class="btn btn-primary btn-reset-form">' + t('status.submitAnother') + '</button>'
-          });
-          showDeliveryPopup({ ok: true, channels: channelStatuses });
-        } else {
-          form.hidden = true;
-          renderFallbackMailto(opts.mailSubject, opts.mailBody);
-          showDeliveryPopup({ ok: false, channels: channelStatuses, mailSubject: opts.mailSubject, mailBody: opts.mailBody });
-        }
+    Promise.allSettled(deliveries).then(function (results) {
+      restoreBtn();
+      var channelStatuses = results.map(function (r, idx) {
+        return { id: channelIds[idx], ok: r.status === 'fulfilled' };
       });
+      var anyOk = channelStatuses.some(function (c) { return c.ok; });
+
+      if (anyOk) {
+        form.hidden = true;
+        showStatus({
+          type: 'success',
+          title: t('status.success.general'),
+          message: opts.buildSuccessMessage(channelStatuses),
+          actions: '<button type="button" class="btn btn-primary btn-reset-form">' + t('status.submitAnother') + '</button>'
+        });
+        showDeliveryPopup({ ok: true, channels: channelStatuses });
+      } else {
+        form.hidden = true;
+        renderFallbackMailto(opts.mailSubject, opts.mailBody);
+        showDeliveryPopup({ ok: false, channels: channelStatuses, mailSubject: opts.mailSubject, mailBody: opts.mailBody });
+      }
     });
   }
 
@@ -544,7 +503,7 @@
       'Submitted At: ' + submittedAt + '\n\n' +
       'Message:\n' + message;
 
-    deliverSubmissionWithBackendAndFallback({
+    deliverSubmissionDirect({
       form: form,
       submitBtn: btn,
       submittingLabel: t('feedback.submitting'),
@@ -557,23 +516,6 @@
       directFacts: facts,
       directBodyText: message,
       directMeta: { type: type, system: system, contact: contact },
-      submission: {
-        kind: 'feedback',
-        area: curRegion,
-        timestamp: submittedAt,
-        clientIp: clientIp === 'Not detected' ? '' : clientIp,
-        title: title,
-        teamsWebhookUrl: webhookUrl || '',
-        telegram: tg,
-        payload: {
-          type: type,
-          typeLabel: typeLabel,
-          system: system,
-          message: message,
-          contact: contact,
-          facts: facts
-        }
-      },
       buildSuccessMessage: function (channels) {
         var okIds = channels.filter(function (c) { return c.ok; }).map(function (c) { return c.id; });
         if (okIds.indexOf('teams') !== -1 && okIds.indexOf('telegram') !== -1) return t('status.success.both');
@@ -667,7 +609,7 @@
       'Submitted At: ' + submittedAt + '\n\n' +
       'Description:\n' + (description || 'N/A');
 
-    deliverSubmissionWithBackendAndFallback({
+    deliverSubmissionDirect({
       form: form,
       submitBtn: btn,
       submittingLabel: t('submit.submitting'),
@@ -680,25 +622,6 @@
       directFacts: facts,
       directBodyText: description || 'No description provided.',
       directMeta: { type: 'proposal', system: name, contact: contact },
-      submission: {
-        kind: 'proposal',
-        area: curRegionProp,
-        timestamp: submittedAt,
-        clientIp: clientIp === 'Not detected' ? '' : clientIp,
-        title: title,
-        teamsWebhookUrl: webhookUrl || '',
-        telegram: tg,
-        payload: {
-          type: 'proposal',
-          name: name,
-          url: url,
-          category: category,
-          tags: selectedTags,
-          description: description,
-          contact: contact,
-          facts: facts
-        }
-      },
       buildSuccessMessage: function () {
         return t('submit.disclaimer');
       }

@@ -12,9 +12,6 @@ window.POUCHEN_CONFIG = {
     chatId: ''
   },
 
-  // Optional self-hosted backend server URL (leave empty to run 100% static/offline)
-  backendUrl: '',
-
   // Fallback contact email when webhooks are unconfigured or fail
   contactEmail: 'mpc.erp@pouchen.com.mm'
 };

@@ -461,10 +461,5 @@
   "update.desc": "Live ဗားရှင်းအသစ် ({version}) အဆင်သင့်ဖြစ်နေပါပြီ။ နောက်ဆုံးထွက် Portal ကို သုံးစွဲရန် ပြန်လည်တင်ပါ။",
   "update.descSimple": "Live ဗားရှင်းအသစ် ထွက်ရှိနေပါပြီ။ နောက်ဆုံးထွက် Portal ကို သုံးစွဲရန် ပြန်လည်တင်ပါ။",
   "update.reloadNow": "အသစ်ပြန်တင်မည်",
-  "update.later": "နောက်မှ",
-  "admin.backend.title": "Backend ဆာဗာနှင့် IndexedDB ထပ်တူပြုခြင်း (ရွေးချယ်ရန်)",
-  "admin.backend.desc": "Backend ဆာဗာ ဖွင့်ထားချိန်တွင် IndexedDB မှတ်တမ်းများ၊ Teams/Telegram Webhook ပေးပို့မှုနှင့် Push မလုပ်ရသေးသော Admin ပြင်ဆင်မှုများကို PostgreSQL / GitLab သို့ အလိုအလျောက် ပေးပို့ပါမည်။",
-  "admin.backend.urlLabel": "Backend API URL (ပိတ်ထားလိုပါက ဗလာချန်ထားပါ)",
-  "admin.backend.saveTestBtn": "သိမ်းဆည်း၍ စမ်းသပ်ရန်",
-  "admin.backend.syncNowBtn": "IndexedDB ယခု Sync လုပ်ရန်"
+  "update.later": "နောက်မှ"
 }

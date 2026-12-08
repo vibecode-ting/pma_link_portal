@@ -461,10 +461,5 @@
   "update.desc": "Đã có phiên bản trực tuyến mới ({version}). Tải lại để sử dụng cổng thông tin mới nhất.",
   "update.descSimple": "Đã có phiên bản trực tuyến mới. Tải lại để sử dụng cổng thông tin mới nhất.",
   "update.reloadNow": "Tải lại ngay",
-  "update.later": "Để sau",
-  "admin.backend.title": "Máy chủ Backend tùy chọn & Đồng bộ IndexedDB",
-  "admin.backend.desc": "Khi máy chủ backend trực tuyến, tự động đồng bộ nhật ký IndexedDB, chuyển tiếp webhook Teams/Telegram và đẩy các thay đổi Admin chưa push lên PostgreSQL / GitLab.",
-  "admin.backend.urlLabel": "URL Backend API (để trống nếu không sử dụng)",
-  "admin.backend.saveTestBtn": "Lưu & Kiểm tra kết nối",
-  "admin.backend.syncNowBtn": "Đồng bộ IndexedDB ngay"
+  "update.later": "Để sau"
 }
