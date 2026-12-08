@@ -11957,11 +11957,169 @@ html[lang="my"][data-theme="dark"] .team-sys-pill {
 }
 
 .feedback-centered-shell .status-box {
-  margin-top: 12px;
+  margin-top: 4px;
+  padding: 20px 22px !important;
+  border-radius: 12px !important;
+  border: 2px solid #cbd5e1 !important;
+  background: #ffffff !important;
+  animation: popupPopIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme="dark"] .feedback-centered-shell .status-box {
+  background: #1e293b !important;
+  border-color: #475569 !important;
+}
+
+.feedback-centered-shell .status-box.success {
+  border-color: #16a34a !important;
+  background: linear-gradient(180deg, rgba(22, 163, 74, 0.08) 0%, #ffffff 100%) !important;
+}
+
+[data-theme="dark"] .feedback-centered-shell .status-box.success {
+  border-color: rgba(74, 222, 128, 0.6) !important;
+  background: linear-gradient(180deg, rgba(22, 163, 74, 0.16) 0%, #1e293b 100%) !important;
+}
+
+.feedback-centered-shell .status-box.warning {
+  border-color: #d97706 !important;
+  background: linear-gradient(180deg, rgba(217, 119, 6, 0.08) 0%, #ffffff 100%) !important;
+}
+
+[data-theme="dark"] .feedback-centered-shell .status-box.warning {
+  border-color: rgba(251, 191, 36, 0.6) !important;
+  background: linear-gradient(180deg, rgba(217, 119, 6, 0.16) 0%, #1e293b 100%) !important;
+}
+
+.feedback-centered-shell .status-box.error {
+  border-color: #dc2626 !important;
+  background: linear-gradient(180deg, rgba(220, 38, 38, 0.08) 0%, #ffffff 100%) !important;
+}
+
+[data-theme="dark"] .feedback-centered-shell .status-box.error {
+  border-color: rgba(248, 113, 113, 0.6) !important;
+  background: linear-gradient(180deg, rgba(220, 38, 38, 0.16) 0%, #1e293b 100%) !important;
+}
+
+.feedback-centered-shell .status-content {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.feedback-centered-shell .status-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+
+.feedback-centered-shell .status-box.success .status-icon {
+  background: rgba(22, 163, 74, 0.14);
+  color: #16a34a;
+}
+
+[data-theme="dark"] .feedback-centered-shell .status-box.success .status-icon {
+  color: #4ade80;
+}
+
+.feedback-centered-shell .status-box.warning .status-icon {
+  background: rgba(217, 119, 6, 0.15);
+  color: #d97706;
+}
+
+[data-theme="dark"] .feedback-centered-shell .status-box.warning .status-icon {
+  color: #fbbf24;
+}
+
+.feedback-centered-shell .status-box.error .status-icon {
+  background: rgba(220, 38, 38, 0.14);
+  color: #dc2626;
+}
+
+[data-theme="dark"] .feedback-centered-shell .status-box.error .status-icon {
+  color: #f87171;
+}
+
+.feedback-centered-shell .status-title {
+  margin: 0 0 4px;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.feedback-centered-shell .status-box.success .status-title {
+  color: #15803d;
+}
+
+[data-theme="dark"] .feedback-centered-shell .status-box.success .status-title {
+  color: #4ade80;
+}
+
+.feedback-centered-shell .status-box.warning .status-title {
+  color: #b45309;
+}
+
+[data-theme="dark"] .feedback-centered-shell .status-box.warning .status-title {
+  color: #fbbf24;
+}
+
+.feedback-centered-shell .status-box.error .status-title {
+  color: #b91c1c;
+}
+
+[data-theme="dark"] .feedback-centered-shell .status-box.error .status-title {
+  color: #f87171;
+}
+
+.feedback-centered-shell .status-desc {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.feedback-centered-shell .status-box .delivery-channels-list {
+  justify-content: flex-start;
+  margin-top: 10px;
+  margin-bottom: 0;
 }
 
 .feedback-centered-shell .status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-top: 14px;
+}
+
+.form-alert-box {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: 1.5px solid #dc2626;
+  background: rgba(220, 38, 38, 0.08);
+  color: #b91c1c;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.form-alert-box[hidden] {
+  display: none !important;
+}
+
+[data-theme="dark"] .form-alert-box {
+  border-color: rgba(248, 113, 113, 0.65);
+  background: rgba(220, 38, 38, 0.16);
+  color: #fca5a5;
+}
+
+.form-alert-box svg {
+  flex-shrink: 0;
 }
 
 /* =========================================================

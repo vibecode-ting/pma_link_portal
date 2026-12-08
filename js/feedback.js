@@ -24,6 +24,9 @@
   var fbMessageCounter = document.getElementById('fbMessageCounter');
   var fbContactInput = document.getElementById('fbContact');
   var subContactInput = document.getElementById('subContact');
+  var fbAlertBox = document.getElementById('fbAlertBox');
+  var subAlertBox = document.getElementById('subAlertBox');
+  var activeTab = 'feedback';
 
   function t(key, vars) {
     return window.POUCHEN_I18N ? window.POUCHEN_I18N.t(key, vars) : key;
@@ -103,8 +106,39 @@
     }
   }
 
+  function clearFormAlerts() {
+    [fbAlertBox, subAlertBox].forEach(function (box) {
+      if (box) {
+        box.hidden = true;
+        box.innerHTML = '';
+      }
+    });
+    ['fbMessageErr', 'subNameErr', 'subUrlErr'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.textContent = '';
+    });
+  }
+
+  function showFormAlert(boxEl, msg, fieldErrId) {
+    clearFormAlerts();
+    if (fieldErrId) {
+      var ferr = document.getElementById(fieldErrId);
+      if (ferr) ferr.textContent = msg;
+    }
+    if (boxEl) {
+      boxEl.innerHTML =
+        '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>' +
+        '<span>' + escapeHtml(msg) + '</span>';
+      boxEl.hidden = false;
+      boxEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }
+
   function switchTab(target) {
     var isFeedback = target === 'feedback';
+    activeTab = isFeedback ? 'feedback' : 'submit';
+    clearFormAlerts();
     if (tabFeedback && tabSubmit && panelFeedback && panelSubmit) {
       tabFeedback.setAttribute('aria-selected', isFeedback ? 'true' : 'false');
       tabSubmit.setAttribute('aria-selected', isFeedback ? 'false' : 'true');
@@ -228,21 +262,52 @@
       .replace(/>/g, '&gt;');
   }
 
+  function renderChannelsHtml(channels) {
+    if (!Array.isArray(channels) || channels.length === 0) return '';
+    var html = '<div class="delivery-channels-list">';
+    channels.forEach(function (ch) {
+      var label = ch.id === 'teams' ? t('popup.channel.teams') : (ch.id === 'telegram' ? t('popup.channel.telegram') : ch.id);
+      html += '<span class="delivery-channel-pill ' + (ch.ok ? 'ok' : 'fail') + '">' +
+        (ch.ok ? '✓ ' : '✕ ') + escapeHtml(label) + '</span>';
+    });
+    html += '</div>';
+    return html;
+  }
+
+  function getStatusIconSvg(type, size) {
+    var sz = size || 24;
+    if (type === 'success') {
+      return '<svg viewBox="0 0 24 24" width="' + sz + '" height="' + sz + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>';
+    }
+    return '<svg viewBox="0 0 24 24" width="' + sz + '" height="' + sz + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+  }
+
   function showStatus(options) {
     if (!statusBox) return;
+    clearFormAlerts();
+    if (panelFeedback) panelFeedback.hidden = true;
+    if (panelSubmit) panelSubmit.hidden = true;
+
+    var boxType = options.type || 'info';
+    var iconHtml = options.icon || getStatusIconSvg(boxType, 22);
+    var channelsHtml = renderChannelsHtml(options.channels);
+
     statusBox.hidden = false;
-    statusBox.className = 'status-box ' + (options.type || 'info');
+    statusBox.className = 'status-box feedback-card-panel ' + boxType;
 
     var html = '<div class="status-content">';
-    if (options.icon) {
-      html += '<div class="status-icon">' + options.icon + '</div>';
+    if (iconHtml) {
+      html += '<div class="status-icon">' + iconHtml + '</div>';
     }
-    html += '<div>';
+    html += '<div style="min-width:0; flex:1;">';
     if (options.title) {
       html += '<h3 class="status-title">' + escapeHtml(options.title) + '</h3>';
     }
     if (options.message) {
       html += '<p class="status-desc">' + options.message + '</p>';
+    }
+    if (channelsHtml) {
+      html += channelsHtml;
     }
     if (options.actions) {
       html += '<div class="status-actions">' + options.actions + '</div>';
@@ -257,15 +322,19 @@
       resetBtn.addEventListener('click', function () {
         statusBox.hidden = true;
         statusBox.innerHTML = '';
+        clearFormAlerts();
         var savedContact = loadSavedContact();
-        if (panelFeedback && !panelFeedback.hidden && feedbackForm) {
+        var isSubmitTab = activeTab === 'submit';
+        if (panelFeedback) panelFeedback.hidden = isSubmitTab;
+        if (panelSubmit) panelSubmit.hidden = !isSubmitTab;
+        if (!isSubmitTab && feedbackForm) {
           feedbackForm.reset();
           setFeedbackType('bug');
           updateMessageCounter();
           if (fbContactInput && savedContact) fbContactInput.value = savedContact;
           feedbackForm.hidden = false;
         }
-        if (panelSubmit && !panelSubmit.hidden && submitForm) {
+        if (isSubmitTab && submitForm) {
           submitForm.reset();
           if (subContactInput && savedContact) subContactInput.value = savedContact;
           submitForm.hidden = false;
@@ -282,16 +351,7 @@
     var channels = opts.channels || [];
     var email = (window.POUCHEN_CONFIG && window.POUCHEN_CONFIG.contactEmail) || 'mpc.erp@pouchen.com.mm';
 
-    var channelsHtml = '';
-    if (channels.length > 0) {
-      channelsHtml = '<div class="delivery-channels-list">';
-      channels.forEach(function (ch) {
-        var label = ch.id === 'teams' ? t('popup.channel.teams') : (ch.id === 'telegram' ? t('popup.channel.telegram') : ch.id);
-        channelsHtml += '<span class="delivery-channel-pill ' + (ch.ok ? 'ok' : 'fail') + '">' +
-          (ch.ok ? '✓ ' : '✕ ') + escapeHtml(label) + '</span>';
-      });
-      channelsHtml += '</div>';
-    }
+    var channelsHtml = renderChannelsHtml(channels);
 
     var actionsHtml = '';
     if (!isOk && opts.mailSubject !== undefined) {
@@ -304,9 +364,7 @@
     actionsHtml += '<button type="button" class="btn ' + (isOk ? 'btn-primary' : 'btn-ghost') + '" id="popupCloseBtn">' +
       escapeHtml(t('popup.btn.close')) + '</button>';
 
-    var statusSvg = isOk
-      ? '<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>'
-      : '<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+    var statusSvg = getStatusIconSvg(isOk ? 'success' : 'warning', 32);
 
     var backdrop = document.createElement('div');
     backdrop.id = 'deliveryPopupBackdrop';
@@ -344,7 +402,7 @@
 
   window.POUCHEN_DELIVERY_POPUP = showDeliveryPopup;
 
-  function renderFallbackMailto(subject, bodyText) {
+  function renderFallbackMailto(subject, bodyText, channels) {
     var email = (window.POUCHEN_CONFIG && window.POUCHEN_CONFIG.contactEmail) || 'mpc.erp@pouchen.com.mm';
     var mailtoUrl = 'mailto:' + encodeURIComponent(email) +
       '?subject=' + encodeURIComponent(subject) +
@@ -359,6 +417,7 @@
       type: 'warning',
       title: t('status.fallbackTitle'),
       message: t('status.fallbackDesc') + ' <strong>' + escapeHtml(email) + '</strong>',
+      channels: channels || [],
       actions: actionsHtml
     });
   }
@@ -387,7 +446,7 @@
 
     if (!webhookUrl && !hasTelegram) {
       form.hidden = true;
-      renderFallbackMailto(opts.mailSubject, opts.mailBody);
+      renderFallbackMailto(opts.mailSubject, opts.mailBody, []);
       showDeliveryPopup({ ok: false, channels: [], mailSubject: opts.mailSubject, mailBody: opts.mailBody });
       return;
     }
@@ -419,12 +478,13 @@
           type: 'success',
           title: t('status.success.general'),
           message: opts.buildSuccessMessage(channelStatuses),
+          channels: channelStatuses,
           actions: '<button type="button" class="btn btn-primary btn-reset-form">' + t('status.submitAnother') + '</button>'
         });
         showDeliveryPopup({ ok: true, channels: channelStatuses });
       } else {
         form.hidden = true;
-        renderFallbackMailto(opts.mailSubject, opts.mailBody);
+        renderFallbackMailto(opts.mailSubject, opts.mailBody, channelStatuses);
         showDeliveryPopup({ ok: false, channels: channelStatuses, mailSubject: opts.mailSubject, mailBody: opts.mailBody });
       }
     });
@@ -453,15 +513,16 @@
 
     var message = (messageEl ? messageEl.value : '').trim();
     if (message.length < 10) {
-      alert(t('status.errorMessageLen'));
+      showFormAlert(fbAlertBox, t('status.errorMessageLen'), 'fbMessageErr');
       if (messageEl) messageEl.focus();
       return;
     }
 
     if (!checkRateLimit()) {
-      alert(t('status.rateLimit'));
+      showFormAlert(fbAlertBox, t('status.rateLimit'));
       return;
     }
+    clearFormAlerts();
 
     var type = typeEl ? typeEl.value : 'bug';
     var system = systemEl ? systemEl.value : '';
@@ -553,20 +614,25 @@
     var category = catEl ? catEl.value : '';
 
     if (!name || !url || !category) {
-      alert(t('status.errorRequired'));
+      var errTarget = !name ? 'subNameErr' : (!url ? 'subUrlErr' : null);
+      showFormAlert(subAlertBox, t('status.errorRequired'), errTarget);
+      if (!name && nameEl) nameEl.focus();
+      else if (!url && urlEl) urlEl.focus();
+      else if (!category && catEl) catEl.focus();
       return;
     }
 
     if (!/^https?:\/\//i.test(url)) {
-      alert(t('status.errorUrl'));
+      showFormAlert(subAlertBox, t('status.errorUrl'), 'subUrlErr');
       if (urlEl) urlEl.focus();
       return;
     }
 
     if (!checkRateLimit()) {
-      alert(t('status.rateLimit'));
+      showFormAlert(subAlertBox, t('status.rateLimit'));
       return;
     }
+    clearFormAlerts();
 
     var selectedTags = [];
     if (tagsEl) {
@@ -671,9 +737,12 @@
     window.addEventListener('pouchen:localechange', syncRegionNotice);
     if (feedbackForm) {
       feedbackForm.addEventListener('submit', handleFeedbackSubmit);
+      feedbackForm.addEventListener('input', clearFormAlerts);
     }
     if (submitForm) {
       submitForm.addEventListener('submit', handleSubmitProposal);
+      submitForm.addEventListener('input', clearFormAlerts);
+      submitForm.addEventListener('change', clearFormAlerts);
     }
   }
 
