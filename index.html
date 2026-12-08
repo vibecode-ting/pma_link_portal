@@ -24,7 +24,12 @@
             history.replaceState(null, '', u.pathname + u.search + u.hash);
           }
         }
-        var t = localStorage.getItem('pouchen.theme') || 'light';
+        var h = (window.location.hash || '').split('?')[0];
+        var sp = new URLSearchParams(window.location.search || '');
+        var isTeamInit = sp.has('member') || sp.get('route') === 'team' ||
+          window.location.pathname.indexOf('/team') !== -1 ||
+          h.indexOf('#/team') === 0 || h.indexOf('#team') === 0;
+        var t = isTeamInit ? 'dark' : (localStorage.getItem('pouchen.theme') || 'light');
         document.documentElement.setAttribute('data-theme', t);
         var l = localStorage.getItem('pouchen.lang');
         if (l) document.documentElement.setAttribute('lang', l);
@@ -401,16 +406,25 @@
                 </div>
               </div>
 
-              <label class="field">
-                <span class="field-label" data-i18n="feedback.system">Related system (optional)</span>
-                <select name="system" id="fbSystem">
-                  <option value="" data-i18n="feedback.system.none">— None / general —</option>
-                </select>
-              </label>
+              <div class="form-row">
+                <label class="field">
+                  <span class="field-label" data-i18n="feedback.system">Related system (optional)</span>
+                  <select name="system" id="fbSystem">
+                    <option value="" data-i18n="feedback.system.none">— None / general —</option>
+                  </select>
+                </label>
+
+                <label class="field">
+                  <span class="field-label" data-i18n="feedback.contact">Your contact (optional)</span>
+                  <input type="text" name="contact" id="fbContact" autocomplete="email"
+                         data-i18n-attr="placeholder:feedback.contact.placeholder"
+                         placeholder="Email or extension, e.g. aung@pouchen.com.mm · Ext. 8-117-2093">
+                </label>
+              </div>
 
               <label class="field">
                 <span class="field-label"><span data-i18n="feedback.message">Message</span> <abbr title="required">*</abbr></span>
-                <textarea name="message" id="fbMessage" rows="5" required aria-required="true" minlength="10" maxlength="1000"
+                <textarea name="message" id="fbMessage" rows="3" required aria-required="true" minlength="10" maxlength="1000"
                           data-i18n-attr="placeholder:feedback.message.placeholder"
                           placeholder="Describe the issue or suggestion…"
                           aria-describedby="fbMessageErr fbMessageCounter"></textarea>
@@ -418,13 +432,6 @@
                   <span class="field-err" id="fbMessageErr" role="alert"></span>
                   <span class="char-counter" id="fbMessageCounter">0 / 1000</span>
                 </div>
-              </label>
-
-              <label class="field">
-                <span class="field-label" data-i18n="feedback.contact">Your contact (optional)</span>
-                <input type="text" name="contact" id="fbContact" autocomplete="email"
-                       data-i18n-attr="placeholder:feedback.contact.placeholder"
-                       placeholder="Email or extension, e.g. aung@pouchen.com.mm · Ext. 8-117-2093">
               </label>
 
               <!-- Honeypot: hidden from humans, filled by bots -->
@@ -470,14 +477,14 @@
                 </label>
                 <label class="field">
                   <span class="field-label" data-i18n="submit.tags">Tags</span>
-                  <select name="tags" id="subTags" multiple size="4" aria-describedby="subTagsHint"></select>
+                  <select name="tags" id="subTags" multiple size="3" aria-describedby="subTagsHint"></select>
                   <span class="field-hint" id="subTagsHint" data-i18n="submit.tagsHint">Hold Ctrl/Cmd to select several</span>
                 </label>
               </div>
 
               <label class="field">
                 <span class="field-label" data-i18n="submit.description">Description (optional)</span>
-                <textarea name="description" id="subDesc" rows="3" maxlength="500"
+                <textarea name="description" id="subDesc" rows="2" maxlength="500"
                           data-i18n-attr="placeholder:submit.description.placeholder"
                           placeholder="What does this system do, and who uses it?"></textarea>
               </label>
@@ -620,7 +627,7 @@
             <h2 data-i18n="about.card1.title">Organization &amp; Regional Coverage</h2>
             <p class="modern-card-highlight" data-i18n="about.card1.highlight">Pouchen Group IT · MM (172.23) · TW (172.17) · VN (172.22)</p>
             <p data-i18n="about.card1.desc">Unified multi-region internal systems directory maintained across Myanmar, Taiwan, and Vietnam workspaces. Encompasses factory production systems (MES, MPS, Nesting, QAS), enterprise ERP, reporting dashboards, and cross-region IT ownership.</p>
-            <div class="modern-tags-row">
+            <div class="modern-tags-row" id="aboutOrgTeamsRow">
               <a href="#/team?member=mm/" class="m-tag m-tag-link" title="Browse Myanmar (MM) IT Team">
                 <span>MM Team (mm/)</span>
                 <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>

@@ -1125,18 +1125,62 @@
     persistData();
   }
 
+  function getDefaultGitLabConfig() {
+    var cfgGl = (window.POUCHEN_CONFIG && window.POUCHEN_CONFIG.gitlab) || {};
+    return {
+      url: String(cfgGl.url || '').trim() || DEFAULT_GITLAB.url,
+      projectId: String(cfgGl.projectId || '').trim() || DEFAULT_GITLAB.projectId,
+      token: String(cfgGl.token || '').trim() || DEFAULT_GITLAB.token,
+      branch: String(cfgGl.branch || '').trim() || DEFAULT_GITLAB.branch
+    };
+  }
+
   function getGitLabConfig() {
+    var def = getDefaultGitLabConfig();
+    var savedObj = null;
     try {
       var saved = localStorage.getItem(GITLAB_CONFIG_KEY);
-      if (saved) return Object.assign({}, DEFAULT_GITLAB, JSON.parse(saved));
+      if (saved) savedObj = JSON.parse(saved);
     } catch (e) {}
-    return Object.assign({}, DEFAULT_GITLAB);
+    savedObj = (savedObj && typeof savedObj === 'object') ? savedObj : {};
+    var savedToken = String(savedObj.token || '').trim();
+    var hasCustomSettings = Boolean(
+      (savedObj.url && String(savedObj.url).trim() !== def.url) ||
+      (savedObj.projectId && String(savedObj.projectId).trim() !== def.projectId) ||
+      (savedObj.branch && String(savedObj.branch).trim() !== def.branch) ||
+      savedToken
+    );
+    return {
+      url: String(savedObj.url || '').trim() || def.url,
+      projectId: String(savedObj.projectId || '').trim() || def.projectId,
+      token: savedToken || def.token,
+      branch: String(savedObj.branch || '').trim() || def.branch,
+      hasDefaultToken: Boolean(def.token),
+      hasPersonalToken: Boolean(savedToken),
+      usingDefaultToken: Boolean(!savedToken && def.token),
+      hasCustomOverride: hasCustomSettings
+    };
   }
 
   function setGitLabConfig(cfg) {
+    cfg = cfg || {};
+    var def = getDefaultGitLabConfig();
+    var clean = {
+      url: String(cfg.url || '').trim() || def.url,
+      projectId: String(cfg.projectId || '').trim() || def.projectId,
+      token: String(cfg.token || '').trim(),
+      branch: String(cfg.branch || '').trim() || def.branch
+    };
     try {
-      localStorage.setItem(GITLAB_CONFIG_KEY, JSON.stringify(cfg));
+      localStorage.setItem(GITLAB_CONFIG_KEY, JSON.stringify(clean));
     } catch (e) {}
+  }
+
+  function resetGitLabConfig() {
+    try {
+      localStorage.removeItem(GITLAB_CONFIG_KEY);
+    } catch (e) {}
+    return getGitLabConfig();
   }
 
   function setWebhookUrl(url) {
@@ -1215,41 +1259,81 @@
   var allRegionSystemsByArea = {};
 
   function getAllRegionMembers() {
-    if (allRegionMembersCache && allRegionMembersCache.length > 0) {
-      return allRegionMembersCache.slice();
-    }
     var areaKeys = Object.keys(AREAS);
-    var allMembers = [];
-    var seenIds = {};
+    var map = {};
 
-    // 1. Current in-memory team
+    // 1. Cross-region fetched members for other areas, fallback to localStorage or cache
+    areaKeys.forEach(function (a) {
+      if (a === currentArea) return;
+      var list = Array.isArray(allRegionMembersByArea[a]) ? allRegionMembersByArea[a] : null;
+      if (!list || list.length === 0) {
+        try {
+          var raw = localStorage.getItem(getStorageKey(a));
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.team)) {
+              list = parsed.team;
+            }
+          }
+        } catch (e) {}
+      }
+      if ((!list || list.length === 0) && Array.isArray(allRegionMembersCache) && allRegionMembersCache.length > 0) {
+        list = allRegionMembersCache.filter(function (m) { return m && m.area === a; });
+      }
+      (list || []).forEach(function (m) {
+        if (m && m.id) {
+          map[a + ':' + m.id] = Object.assign({}, m, { area: a });
+        }
+      });
+    });
+
+    // 2. Always include live current workspace team
     (catalogData.team || []).forEach(function (m) {
-      if (m && m.id && !seenIds[m.id]) {
-        seenIds[m.id] = true;
-        allMembers.push(Object.assign({}, m, { area: currentArea }));
+      if (m && m.id) {
+        map[currentArea + ':' + m.id] = Object.assign({}, m, { area: currentArea });
       }
     });
 
-    // 2. Cached members from localStorage for other areas
-    areaKeys.forEach(function (a) {
-      if (a === currentArea) return;
-      try {
-        var raw = localStorage.getItem(getStorageKey(a));
-        if (raw) {
-          var parsed = JSON.parse(raw);
-          if (parsed && parsed.team) {
-            parsed.team.forEach(function (m) {
-              if (m && m.id && !seenIds[m.id]) {
-                seenIds[m.id] = true;
-                allMembers.push(Object.assign({}, m, { area: a }));
-              }
-            });
+    return Object.keys(map).map(function (k) { return map[k]; });
+  }
+
+  function getAllRegionTeams() {
+    var members = getAllRegionMembers();
+    var areaOrder = Object.keys(AREAS);
+    var teamsMap = {};
+    var teamsOrder = [];
+
+    areaOrder.forEach(function (areaCode) {
+      var areaMembers = members.filter(function (m) {
+        if (!m) return false;
+        var name = String(m.name || '').trim();
+        var id = String(m.id || '').trim();
+        if (name === 'TEST NEW EMPLOYEE' || id === 'erer') return false;
+        return String(m.area || currentArea).toUpperCase() === areaCode;
+      });
+      areaMembers.forEach(function (m) {
+        var teamName = (m.team && String(m.team).trim()) ||
+          (m.plant ? String(m.plant).split('|')[0].trim() : '');
+        if (!teamName) return;
+        var key = teamName.toLowerCase();
+        if (!teamsMap[key]) {
+          teamsMap[key] = {
+            name: teamName,
+            areas: [areaCode],
+            primaryArea: areaCode,
+            count: 1
+          };
+          teamsOrder.push(key);
+        } else {
+          teamsMap[key].count += 1;
+          if (teamsMap[key].areas.indexOf(areaCode) === -1) {
+            teamsMap[key].areas.push(areaCode);
           }
         }
-      } catch (e) {}
+      });
     });
 
-    return allMembers;
+    return teamsOrder.map(function (k) { return teamsMap[k]; });
   }
 
   function getRegionMembers(area) {
@@ -2315,6 +2399,7 @@
     getAvailableAreas: getAvailableAreas,
     getAreaFilePaths: getAreaFilePaths,
     getAllRegionMembers: getAllRegionMembers,
+    getAllRegionTeams: getAllRegionTeams,
     getRegionMembers: getRegionMembers,
     getRegionSystems: getRegionSystems,
     fetchAllRegionMembers: fetchAllRegionMembers,
@@ -2367,6 +2452,7 @@
     deleteMember: deleteTeamMember,
     getGitLabConfig: getGitLabConfig,
     setGitLabConfig: setGitLabConfig,
+    resetGitLabConfig: resetGitLabConfig,
     setWebhookUrl: setWebhookUrl,
     updateMeta: updateMeta,
     getRawData: getRawData,

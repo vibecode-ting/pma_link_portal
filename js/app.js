@@ -1328,6 +1328,17 @@
     return '';
   }
 
+  function getTeamAreaParam() {
+    var rawHash = window.location.hash || '';
+    var qIndex = rawHash.indexOf('?');
+    if (qIndex !== -1) {
+      var a = new URLSearchParams(rawHash.slice(qIndex + 1)).get('area');
+      if (a) return a.trim().toUpperCase();
+    }
+    var sa = new URLSearchParams(window.location.search).get('area');
+    return sa ? sa.trim().toUpperCase() : '';
+  }
+
   /* Smart Member Finder Matcher */
   function matchMember(member, query, allSystems) {
     if (!query) return true;
@@ -1403,6 +1414,7 @@
 
   function clearTeamFilter() {
     teamSearchQuery = '';
+    currentTeamPlant = 'all';
     if (teamSearchInput) {
       teamSearchInput.value = '';
       if (teamSearchClear) teamSearchClear.hidden = true;
@@ -1567,22 +1579,20 @@
     };
   }
 
-  function setupTeamShowSystemsToggle() {
+  function setupTeamShowSystemsToggle(forceReset) {
     var chk = document.getElementById('chkTeamShowSystems');
     var teamGrid = document.getElementById('teamGrid');
     var actionGroup = document.getElementById('teamClickActionGroup');
     if (!chk) return;
-    var showSystems = false;
-    try {
-      var saved = localStorage.getItem('pouchen.team_show_systems');
-      if (saved !== null) showSystems = saved === 'true';
-    } catch (e) {}
-    chk.checked = showSystems;
+    if (forceReset) {
+      chk.checked = false;
+      try { localStorage.removeItem('pouchen.team_show_systems'); } catch (e) {}
+    }
+    var showSystems = Boolean(chk.checked);
     if (teamGrid) teamGrid.classList.toggle('team-compact-only', !showSystems);
     if (actionGroup) actionGroup.hidden = !showSystems;
     chk.onchange = function () {
       var isChecked = !!this.checked;
-      try { localStorage.setItem('pouchen.team_show_systems', isChecked ? 'true' : 'false'); } catch (e) {}
       if (teamGrid) teamGrid.classList.toggle('team-compact-only', !isChecked);
       if (actionGroup) actionGroup.hidden = !isChecked;
     };
@@ -1633,12 +1643,14 @@
 
     // Query from URL parameter or header search
     var memberParam = getTeamMemberParam();
+    var areaParam = getTeamAreaParam();
     var query = (teamSearchQuery || memberParam || '').trim();
     var parsed = parseRegionTeamQuery(query);
-    var targetArea = parsed.area || curWorkspaceArea;
+    var targetArea = parsed.area || areaParam || curWorkspaceArea;
+    var isCrossArea = Boolean(parsed.isCrossRegion || (areaParam && areaParam !== curWorkspaceArea));
     var effectiveQuery = parsed.isCrossRegion ? parsed.subQuery : query;
 
-    if (parsed.isCrossRegion && dm && dm.getRegionMembers) {
+    if (isCrossArea && dm && dm.getRegionMembers) {
       var regionTeam = dm.getRegionMembers(targetArea);
       var regionSys = dm.getRegionSystems ? dm.getRegionSystems(targetArea) : [];
       if (regionTeam.length === 0 && !teamGridEl._crossRegionFetched && dm.fetchAllRegionMembers) {
@@ -1676,10 +1688,10 @@
     }), false);
     allSystems = sortListBySerial(allSystems, false);
 
-    // Collect available unique plant values from realTeam
+    // Collect available unique plant/team values from realTeam
     var plantSet = [];
     realTeam.forEach(function (m) {
-      var p = m.plant ? m.plant.split('|')[0].trim() : 'PMA';
+      var p = (m.team && String(m.team).trim()) || (m.plant ? String(m.plant).split('|')[0].trim() : 'PMA');
       if (p && plantSet.indexOf(p) === -1) {
         plantSet.push(p);
       }
@@ -1695,7 +1707,7 @@
       var queryMatch = matchMember(m, effectiveQuery, allSystems);
       if (!queryMatch) return false;
       if (currentTeamPlant && currentTeamPlant !== 'all') {
-        var p = m.plant ? m.plant.split('|')[0].trim() : 'PMA';
+        var p = (m.team && String(m.team).trim()) || (m.plant ? String(m.plant).split('|')[0].trim() : 'PMA');
         return p.toLowerCase() === currentTeamPlant.toLowerCase();
       }
       return true;
@@ -1706,7 +1718,7 @@
     var teamEmptyState = document.getElementById('teamEmptyState');
 
     if (teamMemberCount) {
-      var areaPrefix = parsed.isCrossRegion ? ('[' + targetArea + '] ') : '';
+      var areaPrefix = isCrossArea ? ('[' + targetArea + '] ') : '';
       if (effectiveQuery || (currentTeamPlant && currentTeamPlant !== 'all')) {
         teamMemberCount.textContent = areaPrefix + t('team.search.showing', { count: filteredTeam.length, total: realTeam.length });
       } else {
@@ -1732,7 +1744,7 @@
       var colorTint = color + '15';
       var rawAvatar = member.avatar || 'assets/icons/avatar.svg';
       var avatarSrc = (dm && dm.resolveIconSrc) ? dm.resolveIconSrc(rawAvatar) : rawAvatar;
-      var memberAreaBadge = (parsed.isCrossRegion || (member.area && member.area !== curWorkspaceArea))
+      var memberAreaBadge = (isCrossArea || (member.area && member.area !== curWorkspaceArea))
         ? '<span class="team-area-chip">' + escapeHtml(member.area || targetArea) + '</span>'
         : '';
       var flagsHtml = (member.languages || ['EN', 'MM']).map(getLanguageBadge).join(' ');
@@ -2291,10 +2303,33 @@
     });
   }
 
+  var lastActiveRoute = null;
+  var preTeamTheme = null;
+
   /* Core Router (Guarantees clean view switching) */
   function handleRoute() {
     var route = getActiveRoute();
+    var enteringTeam = (lastActiveRoute !== 'team' && route === 'team');
+    var leavingTeam = (lastActiveRoute === 'team' && route !== 'team');
+
     document.body.classList.toggle('admin-mode-active', route === 'admin');
+    document.body.classList.toggle('team-route-active', route === 'team');
+
+    if (enteringTeam && window.POUCHEN_THEME) {
+      if (lastActiveRoute === null) {
+        preTeamTheme = window.POUCHEN_THEME.getSavedTheme ? window.POUCHEN_THEME.getSavedTheme() : 'light';
+      } else {
+        preTeamTheme = window.POUCHEN_THEME.getTheme ? window.POUCHEN_THEME.getTheme() : 'light';
+      }
+      if (window.POUCHEN_THEME.setTheme) {
+        window.POUCHEN_THEME.setTheme('dark', false);
+      }
+    } else if (leavingTeam && window.POUCHEN_THEME && window.POUCHEN_THEME.setTheme) {
+      var restoreTheme = preTeamTheme || (window.POUCHEN_THEME.getSavedTheme ? window.POUCHEN_THEME.getSavedTheme() : 'light');
+      window.POUCHEN_THEME.setTheme(restoreTheme, false);
+    }
+    lastActiveRoute = route;
+
     document.querySelectorAll('.view').forEach(function (v) {
       var isTarget = v.getAttribute('data-view') === route;
       v.hidden = !isTarget;
@@ -2331,10 +2366,15 @@
     }
 
     if (route === 'team') {
+      if (enteringTeam) {
+        setupTeamShowSystemsToggle(true);
+      }
       var plantParam = getTeamPlantParam();
       if (plantParam) {
         currentTeamPlant = plantParam;
         teamSearchQuery = '';
+      } else if (enteringTeam) {
+        currentTeamPlant = 'all';
       }
       var memberParam = getTeamMemberParam();
       if (memberParam) {
@@ -2348,6 +2388,8 @@
         if (teamSearchClear) teamSearchClear.hidden = !teamSearchQuery;
       }
       renderTeamView();
+    } else if (route === 'about') {
+      renderAboutOrgTeams();
     } else if (route === 'gallery') {
       readUrlState();
       if (searchInput) {
@@ -2687,6 +2729,7 @@
       handleRoute();
       startQuoteTypingAnimation();
       renderAboutTaglines();
+      renderAboutOrgTeams();
       initAboutBlueprint();
       initAreaSwitcher();
       initStickyHeaderAndPwa();
@@ -2695,6 +2738,7 @@
       handleRoute();
       startQuoteTypingAnimation();
       renderAboutTaglines();
+      renderAboutOrgTeams();
       initAboutBlueprint();
       initAreaSwitcher();
       initStickyHeaderAndPwa();
@@ -2936,12 +2980,27 @@
       renderTagTabs();
       updateGallery();
       populateFormSelects();
+      renderAboutOrgTeams();
       if (getActiveRoute() === 'team') renderTeamView();
     });
 
     window.addEventListener('pouchen:crossregionloaded', function () {
+      renderAboutOrgTeams();
       if (getActiveRoute() === 'gallery') updateGallery();
       if (getActiveRoute() === 'team') renderTeamView();
+    });
+
+    window.addEventListener('pouchen:areachange', function () {
+      renderAboutOrgTeams();
+      if (getActiveRoute() === 'team') {
+        currentTeamPlant = 'all';
+        teamSearchQuery = '';
+        if (teamSearchInput) teamSearchInput.value = '';
+        if (teamSearchClear) teamSearchClear.hidden = true;
+        if (window.location.hash.indexOf('?') !== -1) {
+          try { history.replaceState(null, '', '#/team'); } catch (e) {}
+        }
+      }
     });
   }
 
@@ -3637,6 +3696,47 @@
     }
 
     setTimeout(showInstallBanner, 1200);
+  }
+
+  function renderAboutOrgTeams() {
+    var rowEl = document.getElementById('aboutOrgTeamsRow');
+    if (!rowEl) return;
+
+    var dm = window.POUCHEN_DATA_MANAGER;
+    var arrowSvg = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>';
+
+    var areas = (dm && dm.getAvailableAreas)
+      ? dm.getAvailableAreas()
+      : [{ id: 'MM', name: 'Myanmar' }, { id: 'TW', name: 'Taiwan' }, { id: 'VN', name: 'Vietnam' }];
+
+    var html = '';
+    areas.forEach(function (a) {
+      var code = String(a.id || '').toUpperCase();
+      var lower = code.toLowerCase();
+      html += '<a href="#/team?member=' + encodeURIComponent(lower + '/') + '" class="m-tag m-tag-link" title="Browse ' + escapeHtml(a.name || code) + ' (' + escapeHtml(code) + ') IT Team">' +
+        '<span>' + escapeHtml(code) + ' Team (' + escapeHtml(lower) + '/)</span>' +
+        arrowSvg +
+      '</a>';
+    });
+
+    var teams = (dm && dm.getAllRegionTeams) ? dm.getAllRegionTeams() : [];
+    teams.forEach(function (tm) {
+      var areaBadge = (tm.areas && tm.areas.length > 0) ? tm.areas.join('/') : (tm.primaryArea || '');
+      var targetArea = tm.primaryArea || 'MM';
+      var href = '#/team?area=' + encodeURIComponent(targetArea) + '&plant=' + encodeURIComponent(tm.name);
+      html += '<a href="' + href + '" class="m-tag m-tag-link" title="View ' + escapeHtml(tm.name) + ' (' + escapeHtml(areaBadge) + ' · ' + tm.count + ' member' + (tm.count === 1 ? '' : 's') + ')">' +
+        (areaBadge ? '<span class="m-tag-area">' + escapeHtml(areaBadge) + '</span>' : '') +
+        '<span>' + escapeHtml(tm.name) + '</span>' +
+        arrowSvg +
+      '</a>';
+    });
+
+    rowEl.innerHTML = html;
+
+    if (dm && dm.fetchAllRegionMembers && !rowEl._crossFetched) {
+      rowEl._crossFetched = true;
+      dm.fetchAllRegionMembers();
+    }
   }
 
   function renderAboutTaglines() {

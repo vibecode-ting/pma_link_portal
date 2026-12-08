@@ -2924,9 +2924,19 @@
 
       '  <div class="form-row" style="margin-top:12px;">' +
       '    <label class="field">' +
-      '      <span class="field-label">GitLab Personal Access Token / Trigger Token</span>' +
-      '      <input type="password" id="gitToken" value="' + escapeHtml(gitCfg.token || '') + '" placeholder="glpat-xxxxxxxxxxxxxxxxxxxx">' +
-      '      <span class="field-hint">Token with <code>api</code> or <code>write_repository</code> scope. Stored locally in browser.</span>' +
+      '      <span class="field-label">GitLab Personal Access Token / Trigger Token' +
+      (gitCfg.usingDefaultToken
+        ? ' <span class="badge badge-active" style="margin-left:6px; font-size:0.68rem;">Default Project Profile Active</span>'
+        : (gitCfg.hasPersonalToken ? ' <span class="badge badge-beta" style="margin-left:6px; font-size:0.68rem;">Personal Override</span>' : '')) +
+      '</span>' +
+      '      <input type="password" id="gitToken" value="' + (gitCfg.hasPersonalToken ? escapeHtml(gitCfg.token) : '') + '" placeholder="' + (gitCfg.usingDefaultToken ? 'Default project token active (optional: paste your own glpat-... to override)' : 'glpat-xxxxxxxxxxxxxxxxxxxx') + '">' +
+      '      <span class="field-hint">' +
+      (gitCfg.usingDefaultToken
+        ? 'Using default project GitLab token from <code>config.js</code> / CI. Leave blank to push with default, or enter your own token to override.'
+        : (gitCfg.hasPersonalToken && gitCfg.hasDefaultToken
+          ? 'Using your personal browser token instead of the project default. Clear or click Reset to Default to revert.'
+          : 'Token with <code>api</code> or <code>write_repository</code> scope. Stored locally in browser.')) +
+      '</span>' +
       '    </label>' +
       '    <label class="field">' +
       '      <span class="field-label">Target Git Branch</span>' +
@@ -2938,6 +2948,7 @@
       '  <div style="display:flex; gap:10px; margin-top:20px; flex-wrap:wrap; align-items:center;">' +
       '    <button type="button" class="btn btn-primary btn-gitlab-cta admin-h9" id="btnPushToGitLab">' + adminSvg('zap', 14) + ' <span>Push &amp; Trigger Auto-Redeploy</span></button>' +
       '    <button type="button" class="btn btn-secondary admin-h9" id="btnSaveGitSettings">' + adminSvg('save', 14) + ' <span>Save Git Settings</span></button>' +
+      (gitCfg.hasCustomOverride ? '    <button type="button" class="btn btn-ghost admin-h9" id="btnResetGitSettings"><span>Use Default Profile</span></button>' : '') +
       '    <button type="button" class="btn btn-secondary admin-h9" id="btnTriggerWebhookSync">' + adminSvg('message-square', 14) + ' <span>Sync to Teams</span></button>' +
       '    <button type="button" class="btn btn-secondary admin-h9" id="btnDownloadAllJson">' + adminSvg('download', 14) + ' <span>Download JSON</span></button>' +
       '    <button type="button" class="btn btn-secondary admin-h9" id="btnCopyGitCli">' + adminSvg('clipboard', 14) + ' <span>Copy Git CLI</span></button>' +
@@ -2970,25 +2981,42 @@
     }
 
     container.querySelector('#btnSaveGitSettings').addEventListener('click', function () {
+      var enteredToken = document.getElementById('gitToken').value.trim();
       var cfg = {
-        url: document.getElementById('gitUrl').value.trim() || 'https://pcggit.pouchen.com',
-        projectId: document.getElementById('gitProjectId').value.trim() || 'pmait/link_portal',
-        token: document.getElementById('gitToken').value.trim(),
-        branch: document.getElementById('gitBranch').value.trim() || 'main'
+        url: document.getElementById('gitUrl').value.trim() || gitCfg.url || 'https://pcggit.pouchen.com',
+        projectId: document.getElementById('gitProjectId').value.trim() || gitCfg.projectId || 'pmait/link_portal',
+        token: enteredToken,
+        branch: document.getElementById('gitBranch').value.trim() || gitCfg.branch || 'main'
       };
       dm.setGitLabConfig(cfg);
       refreshAdminDiffBadge();
-      appendLog('[OK] GitLab configuration saved successfully in browser storage.');
+      renderGitLabTab(container);
+      appendLog(enteredToken
+        ? '[OK] Personal GitLab override saved in browser storage.'
+        : (gitCfg.hasDefaultToken ? '[OK] GitLab settings saved (using default project token).' : '[OK] GitLab configuration saved in browser storage.'));
     });
 
+    var resetGitBtn = container.querySelector('#btnResetGitSettings');
+    if (resetGitBtn && dm.resetGitLabConfig) {
+      resetGitBtn.addEventListener('click', function () {
+        dm.resetGitLabConfig();
+        renderGitLabTab(container);
+        appendLog('[OK] Reverted to default project GitLab profile.');
+      });
+    }
+
     container.querySelector('#btnPushToGitLab').addEventListener('click', function () {
+      var enteredToken = document.getElementById('gitToken').value.trim();
+      var resolvedCfg = dm.getGitLabConfig();
       var cfg = {
-        url: document.getElementById('gitUrl').value.trim() || 'https://pcggit.pouchen.com',
-        projectId: document.getElementById('gitProjectId').value.trim() || 'pmait/link_portal',
-        token: document.getElementById('gitToken').value.trim(),
-        branch: document.getElementById('gitBranch').value.trim() || 'main'
+        url: document.getElementById('gitUrl').value.trim() || resolvedCfg.url || 'https://pcggit.pouchen.com',
+        projectId: document.getElementById('gitProjectId').value.trim() || resolvedCfg.projectId || 'pmait/link_portal',
+        token: enteredToken || resolvedCfg.token || '',
+        branch: document.getElementById('gitBranch').value.trim() || resolvedCfg.branch || 'main'
       };
-      dm.setGitLabConfig(cfg);
+      if (enteredToken) {
+        dm.setGitLabConfig(cfg);
+      }
 
       appendLog('Starting synchronization to GitLab...');
       var curArea = dm.getCurrentArea ? dm.getCurrentArea() : 'MM';

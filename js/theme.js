@@ -27,6 +27,10 @@
     return document.documentElement.getAttribute('data-theme') || getSavedTheme() || 'light';
   }
 
+  function getSavedNonTeamTheme() {
+    return getSavedTheme() || 'light';
+  }
+
   function applyTheme(theme, save) {
     document.documentElement.setAttribute('data-theme', theme);
 
@@ -49,7 +53,8 @@
 
   function toggle() {
     var next = getCurrentTheme() === 'dark' ? 'light' : 'dark';
-    applyTheme(next, true);
+    var isTeamRoute = document.body && document.body.classList.contains('team-route-active');
+    applyTheme(next, !isTeamRoute);
   }
 
   function init() {
@@ -59,20 +64,13 @@
     if (toggleBtn) {
       toggleBtn.addEventListener('click', toggle);
     }
-
-    if (window.matchMedia) {
-      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function (e) {
-        if (!getSavedTheme()) {
-          applyTheme(e.matches ? 'dark' : 'light', false);
-        }
-      });
-    }
   }
 
   window.POUCHEN_THEME = {
     init: init,
     toggle: toggle,
     getTheme: getCurrentTheme,
+    getSavedTheme: getSavedNonTeamTheme,
     setTheme: applyTheme
   };
 

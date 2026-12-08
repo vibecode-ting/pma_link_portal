@@ -12,6 +12,14 @@ window.POUCHEN_CONFIG = {
     chatId: ''
   },
 
+  // Optional: Default GitLab project push profile (injected via CI/CD variables or local config.js)
+  gitlab: {
+    url: 'https://pcggit.pouchen.com',
+    projectId: 'pmait/link_portal',
+    token: '',
+    branch: 'main'
+  },
+
   // Fallback contact email when webhooks are unconfigured or fail
   contactEmail: 'mpc.erp@pouchen.com.mm'
 };
