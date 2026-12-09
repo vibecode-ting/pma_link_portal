@@ -51,6 +51,20 @@ def save_json(filepath, data):
         json.dump(data, f, indent=2, ensure_ascii=False)
     print(f"  ✓ Saved JSON: {os.path.relpath(filepath, BASE_DIR)}")
 
+def _load_meta_areas():
+    meta = load_json(os.path.join(DATA_DIR, 'meta.json'), {})
+    for a in (meta.get('areas') or []):
+        code = str(a.get('id') or '').upper().strip()
+        if code and code not in AREAS:
+            prefix = str(a.get('filePrefix') or code).lower().strip()
+            AREAS[code] = {
+                'prefix': prefix,
+                'name': a.get('name') or code,
+                'org': a.get('org') or f"Pouchen {a.get('name') or code} · {code}-IT Team"
+            }
+
+_load_meta_areas()
+
 def style_sheet(ws, headers):
     for col_idx, header in enumerate(headers, 1):
         cell = ws.cell(row=1, column=col_idx, value=header)

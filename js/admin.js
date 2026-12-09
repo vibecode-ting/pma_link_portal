@@ -88,6 +88,12 @@
     return uname === 'test' || role === 'editor';
   }
 
+  function isSuperAdminUser() {
+    var u = getCurrentUser();
+    if (!u) return false;
+    return String(u.role || '').trim().toLowerCase() === 'superadmin';
+  }
+
   function escapeHtml(str) {
     return (str || '')
       .replace(/&/g, '&amp;')
@@ -239,17 +245,6 @@
       '      <input type="password" id="adminPass" autocomplete="current-password" required placeholder="' + escapeHtml(t('admin.login.passwordPlaceholder', 'Enter admin password')) + '">' +
       '    </label>' +
       '    <div class="field-err" id="loginErr" style="display:none;"></div>' +
-      '    <div class="admin-login-test-box">' +
-      '      <div class="admin-login-test-head">' +
-      '        <span class="admin-login-test-badge">TEST</span>' +
-      '        <span class="admin-login-test-title">' + escapeHtml(t('admin.login.testTitle', 'Workspace Test Account')) + '</span>' +
-      '        <button type="button" class="admin-login-test-fill" id="btnFillTestCreds">' + escapeHtml(t('admin.login.fillTestBtn', 'Use TEST')) + '</button>' +
-      '      </div>' +
-      '      <div class="admin-login-test-creds">' +
-      '        <span>' + escapeHtml(t('admin.login.username', 'Username')) + ': <code>test</code></span>' +
-      '        <span>' + escapeHtml(t('admin.login.password', 'Password')) + ': <code>test@2026</code></span>' +
-      '      </div>' +
-      '    </div>' +
       '    <div class="form-footer" style="margin-top:16px;">' +
       '      <button type="submit" id="adminLoginSubmitBtn" class="btn btn-primary" style="width:100%;">' + escapeHtml(t('admin.login.submitBtn', 'Sign In to Admin Hub')) + '</button>' +
       '    </div>' +
@@ -257,18 +252,6 @@
       '</div>';
 
     document.body.appendChild(overlay);
-
-    var fillTestBtn = overlay.querySelector('#btnFillTestCreds');
-    if (fillTestBtn) {
-      fillTestBtn.addEventListener('click', function () {
-        var uEl = overlay.querySelector('#adminUser');
-        var pEl = overlay.querySelector('#adminPass');
-        if (uEl) uEl.value = 'test';
-        if (pEl) pEl.value = 'test@2026';
-        var errBox = overlay.querySelector('#loginErr');
-        if (errBox) errBox.style.display = 'none';
-      });
-    }
 
     overlay.querySelector('#closeLoginModal').addEventListener('click', closeLoginModal);
     overlay.addEventListener('click', function (e) {
@@ -382,12 +365,14 @@
     var badgeTags = document.getElementById('badgeCountTags');
     var badgeIcons = document.getElementById('badgeCountIcons');
     var badgeUsers = document.getElementById('badgeCountUsers');
+    var badgeWorkspaces = document.getElementById('badgeCountWorkspaces');
     if (badgeSys && window.POUCHEN_SYSTEMS) badgeSys.textContent = String(window.POUCHEN_SYSTEMS.length);
     if (badgeTeam && window.POUCHEN_TEAM) badgeTeam.textContent = String(window.POUCHEN_TEAM.length);
     if (badgeCats && window.POUCHEN_CATEGORIES) badgeCats.textContent = String(window.POUCHEN_CATEGORIES.filter(function (c) { return c.id !== 'all'; }).length);
     if (badgeTags && window.POUCHEN_TAGS) badgeTags.textContent = String(window.POUCHEN_TAGS.length);
     if (badgeIcons && dm && dm.getIcons) badgeIcons.textContent = String(dm.getIcons().length);
     if (badgeUsers && dm && dm.getUsers) badgeUsers.textContent = String(dm.getUsers().length);
+    if (badgeWorkspaces && dm && dm.getAvailableAreas) badgeWorkspaces.textContent = String(dm.getAvailableAreas().length);
   }
 
   function openGitDiffModal(selectedPath) {
@@ -642,17 +627,7 @@
         '    ' + adminSvg('lock', 22) +
         '  </div>' +
         '  <h2 style="font-size:1.25rem; font-weight:700; margin-bottom:8px; color:var(--text);">' + escapeHtml(t('admin.login.requiredTitle', 'Admin Authentication Required')) + '</h2>' +
-        '  <p style="color:var(--text-muted); font-size:0.88rem; line-height:1.5; margin-bottom:18px;">' + escapeHtml(t('admin.login.requiredDesc', 'Please authenticate with your administrator credentials to access the system administration portal.')) + '</p>' +
-        '  <div class="admin-login-test-box" style="margin-bottom:20px; text-align:left;">' +
-        '    <div class="admin-login-test-head">' +
-        '      <span class="admin-login-test-badge">TEST</span>' +
-        '      <span class="admin-login-test-title">' + escapeHtml(t('admin.login.testTitle', 'Workspace Test Account')) + '</span>' +
-        '    </div>' +
-        '    <div class="admin-login-test-creds">' +
-        '      <span>' + escapeHtml(t('admin.login.username', 'Username')) + ': <code>test</code></span>' +
-        '      <span>' + escapeHtml(t('admin.login.password', 'Password')) + ': <code>test@2026</code></span>' +
-        '    </div>' +
-        '  </div>' +
+        '  <p style="color:var(--text-muted); font-size:0.88rem; line-height:1.5; margin-bottom:20px;">' + escapeHtml(t('admin.login.requiredDesc', 'Please authenticate with your administrator credentials to access the system administration portal.')) + '</p>' +
         '  <div style="display:flex; flex-direction:column; gap:10px;">' +
         '    <button type="button" class="btn btn-primary admin-h9" id="btnPromptLogin" style="width:100%; justify-content:center;">' + escapeHtml(t('admin.login.signInBtn', 'Sign In (Ctrl+Alt+L)')) + '</button>' +
         '    <a href="#/gallery" class="btn btn-secondary admin-h9" style="width:100%; justify-content:center; text-decoration:none;">' + adminSvg('arrow-left', 14) + ' <span>' + escapeHtml(t('admin.login.returnToGallery', 'Return to Gallery')) + '</span></a>' +
@@ -668,23 +643,43 @@
     var catCount = ((window.POUCHEN_CATEGORIES || []).filter(function (c) { return c.id !== 'all'; })).length;
     var tagCount = (window.POUCHEN_TAGS ? window.POUCHEN_TAGS.length : 0);
     var iconCount = (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.getIcons) ? window.POUCHEN_DATA_MANAGER.getIcons().length : (window.POUCHEN_ICONS ? window.POUCHEN_ICONS.length : 0);
-    var userCount = (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.getUsers) ? window.POUCHEN_DATA_MANAGER.getUsers().length : 0;
+    var dm = window.POUCHEN_DATA_MANAGER;
+    var userCount = (dm && dm.getUsers) ? dm.getUsers().length : 0;
     var activeUser = getCurrentUser();
     var activeUserLabel = (activeUser && activeUser.username) ? activeUser.username : '';
     var isRestricted = isTestRestrictedUser();
+    var isSuperAdmin = isSuperAdminUser();
+    var availableAreas = (dm && dm.getAvailableAreas) ? dm.getAvailableAreas() : [];
+    var wsCount = availableAreas.length;
 
     if (isRestricted && ['systems', 'team', 'categories', 'tags', 'icons'].indexOf(currentTab) === -1 && !(currentTab === 'gitlab' && renderStandalone._allowRestrictedPush)) {
       currentTab = 'systems';
     }
+    if (currentTab === 'workspaces' && !isSuperAdmin) {
+      currentTab = 'systems';
+    }
 
-    var curArea = window.POUCHEN_DATA_MANAGER ? window.POUCHEN_DATA_MANAGER.getCurrentArea() : 'MM';
+    var curArea = dm ? dm.getCurrentArea() : 'MM';
     var curLang = window.POUCHEN_I18N ? window.POUCHEN_I18N.getLocale() : 'en';
 
-    var areaInfo = {
-      'MM': { flag: 'assets/flags/mm.svg', name: 'Myanmar (MM)', sub: 'PMA · MM Workspace' },
-      'TW': { flag: 'assets/flags/tw.svg', name: 'Taiwan (TW)', sub: 'Pouchen Taiwan · TW Workspace' },
-      'VN': { flag: 'assets/flags/vn.svg', name: 'Vietnam (VN)', sub: 'Pouchen Vietnam · VN Workspace' }
-    }[curArea] || { flag: 'assets/flags/mm.svg', name: 'Myanmar (MM)', sub: 'MM Workspace' };
+    var curAreaMeta = (dm && dm.getAreaMeta) ? dm.getAreaMeta(curArea) : null;
+    var areaInfo = curAreaMeta
+      ? { flag: curAreaMeta.flagSrc || curAreaMeta.flag, name: curAreaMeta.name + ' (' + curAreaMeta.id + ')', sub: (curAreaMeta.title || curAreaMeta.name) + ' · ' + curAreaMeta.id + ' Workspace' }
+      : { flag: 'assets/flags/mm.svg', name: 'Myanmar (MM)', sub: 'MM Workspace' };
+
+    var adminAreaItemsHtml = availableAreas.map(function (a) {
+      var isAct = a.id === curArea;
+      return '<button type="button" class="admin-dropdown-item' + (isAct ? ' active' : '') + '" data-area="' + escapeHtml(a.id) + '">' +
+        '<img src="' + escapeHtml(a.flagSrc || a.flag) + '" alt="' + escapeHtml(a.id) + '" style="width:16px;height:12px;border-radius:2px;object-fit:cover;"> ' +
+        '<span>' + escapeHtml(a.name + ' (' + a.id + ')') + '</span>' +
+        '</button>';
+    }).join('');
+    if (isSuperAdmin) {
+      adminAreaItemsHtml += '<div class="admin-dropdown-divider"></div>' +
+        '<button type="button" class="admin-dropdown-item admin-dropdown-create-ws" id="btnTopbarCreateWorkspace">' +
+        adminSvg('plus', 14) + ' <span>' + escapeHtml(t('admin.workspaces.createShort', 'New Workspace…')) + '</span>' +
+        '</button>';
+    }
 
     var tabMeta = {
       'systems': { group: t('admin.nav.workspace', 'WORKSPACE'), title: t('admin.nav.systems', 'Systems') },
@@ -693,6 +688,7 @@
       'tags': { group: t('admin.nav.workspace', 'WORKSPACE'), title: t('admin.nav.tags', 'Tags') },
       'icons': { group: t('admin.nav.workspace', 'WORKSPACE'), title: t('admin.nav.icons', 'Icons') },
       'users': { group: t('admin.nav.operations', 'OPERATIONS'), title: t('admin.nav.users', 'Admin Users') },
+      'workspaces': { group: t('admin.nav.operations', 'OPERATIONS'), title: t('admin.nav.workspaces', 'Workspaces') },
       'gitlab': { group: isRestricted ? t('admin.nav.workspace', 'WORKSPACE') : t('admin.nav.operations', 'OPERATIONS'), title: t('admin.nav.gitlab', 'Git Push & Deploy') },
       'export': { group: t('admin.nav.operations', 'OPERATIONS'), title: t('admin.nav.export', 'Sync & Export JSON') },
       'webhook': { group: t('admin.nav.operations', 'OPERATIONS'), title: t('admin.nav.meta', 'Meta & Version') },
@@ -700,12 +696,21 @@
     };
     var activeMeta = tabMeta[currentTab] || { group: 'Workspace', title: 'Systems' };
 
+    var workspacesNavHtml = isSuperAdmin
+      ? ('        <button type="button" class="admin-nav-item ' + (currentTab === 'workspaces' ? 'active' : '') + '" data-tab="workspaces">' +
+         '          <span class="admin-nav-icon">' + adminSvg('globe', 16) + '</span>' +
+         '          <span class="admin-nav-label">' + escapeHtml(t('admin.nav.workspaces', 'Workspaces')) + '</span>' +
+         '          <span class="admin-nav-badge" id="badgeCountWorkspaces">' + wsCount + '</span>' +
+         '        </button>')
+      : '';
+
     var operationsSidebarHtml = isRestricted
       ? ''
       : (
         '      <!-- Operations Group -->' +
         '      <div class="admin-nav-section">' +
         '        <div class="admin-nav-heading">' + escapeHtml(t('admin.nav.operations', 'OPERATIONS')) + '</div>' +
+        workspacesNavHtml +
         '        <button type="button" class="admin-nav-item ' + (currentTab === 'users' ? 'active' : '') + '" data-tab="users">' +
         '          <span class="admin-nav-icon">' + adminSvg('user-check', 16) + '</span>' +
         '          <span class="admin-nav-label">' + escapeHtml(t('admin.nav.users', 'Admin Users')) + '</span>' +
@@ -814,15 +819,7 @@
       '            <span style="opacity:0.6;">' + adminSvg('chevron-down', 12) + '</span>' +
       '          </button>' +
       '          <div class="admin-dropdown-menu" id="adminAreaMenu" hidden>' +
-      '            <button type="button" class="admin-dropdown-item" data-area="MM">' +
-      '              <img src="assets/flags/mm.svg" style="width:16px;height:12px;border-radius:2px;"> <span>Myanmar (MM)</span>' +
-      '            </button>' +
-      '            <button type="button" class="admin-dropdown-item" data-area="TW">' +
-      '              <img src="assets/flags/tw.svg" style="width:16px;height:12px;border-radius:2px;"> <span>Taiwan (TW)</span>' +
-      '            </button>' +
-      '            <button type="button" class="admin-dropdown-item" data-area="VN">' +
-      '              <img src="assets/flags/vn.svg" style="width:16px;height:12px;border-radius:2px;"> <span>Vietnam (VN)</span>' +
-      '            </button>' +
+      adminAreaItemsHtml +
       '          </div>' +
       '        </div>' +
       '' +
@@ -896,7 +893,8 @@
       '      <div id="standaloneTabContent" class="admin-tab-pane"></div>' +
       '    </main>' +
       '  </div>' +
-      '</div>';
+      '</div>' +
+      '<div id="workspaceFormModal" class="admin-submodal" hidden></div>';
 
     wrap.innerHTML = html;
 
@@ -950,7 +948,7 @@
         areaMenu.hidden = !areaMenu.hidden;
         if (dataMenu) dataMenu.hidden = true;
       });
-      areaMenu.querySelectorAll('.admin-dropdown-item').forEach(function (opt) {
+      areaMenu.querySelectorAll('.admin-dropdown-item[data-area]').forEach(function (opt) {
         opt.addEventListener('click', function () {
           var targetArea = this.getAttribute('data-area');
           areaMenu.hidden = true;
@@ -961,6 +959,14 @@
           }
         });
       });
+      var topbarCreateWsBtn = areaMenu.querySelector('#btnTopbarCreateWorkspace');
+      if (topbarCreateWsBtn) {
+        topbarCreateWsBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          areaMenu.hidden = true;
+          openWorkspaceFormModal(null);
+        });
+      }
     }
 
     // Data / Excel dropdown
@@ -1116,7 +1122,11 @@
 
   function renderAdminTab(tab, container) {
     if (!container) return;
-    if (isTestRestrictedUser() && (tab === 'users' || tab === 'export' || tab === 'webhook' || tab === 'meta' || (tab === 'gitlab' && !renderStandalone._allowRestrictedPush))) {
+    if (isTestRestrictedUser() && (tab === 'users' || tab === 'workspaces' || tab === 'export' || tab === 'webhook' || tab === 'meta' || (tab === 'gitlab' && !renderStandalone._allowRestrictedPush))) {
+      tab = 'systems';
+      currentTab = 'systems';
+    }
+    if (tab === 'workspaces' && !isSuperAdminUser()) {
       tab = 'systems';
       currentTab = 'systems';
     }
@@ -1127,6 +1137,7 @@
     else if (tab === 'tags') renderTagsTab(container);
     else if (tab === 'icons') renderIconsTab(container);
     else if (tab === 'users') renderUsersTab(container);
+    else if (tab === 'workspaces') renderWorkspacesTab(container);
     else if (tab === 'webhook' || tab === 'meta') renderWebhookTab(container);
     else if (tab === 'export') renderExportTab(container);
   }
@@ -1646,12 +1657,13 @@
       var chkHtml = '';
 
       if (isCross) {
-        var regionGroups = {
-          'MM': { label: 'MM — Myanmar IT Team', members: [] },
-          'TW': { label: 'TW — Taiwan IT Team', members: [] },
-          'VN': { label: 'VN — Vietnam IT Team', members: [] },
-          'OTHER': { label: 'OTHER — Cross-Region IT Team', members: [] }
-        };
+        var regionGroups = {};
+        var dm = window.POUCHEN_DATA_MANAGER;
+        var availAreas = (dm && dm.getAvailableAreas) ? dm.getAvailableAreas() : [];
+        availAreas.forEach(function (ar) {
+          regionGroups[ar.id] = { label: ar.id + ' — ' + ar.name + ' IT Team', members: [] };
+        });
+        regionGroups.OTHER = { label: 'OTHER — Cross-Region IT Team', members: [] };
         memberList.forEach(function (m) {
           var a = (m.area || 'MM').toUpperCase();
           if (regionGroups[a]) regionGroups[a].members.push(m);
@@ -2974,6 +2986,374 @@
     });
   }
 
+  /* ==========================================================================
+     SUPERADMIN: WORKSPACES (COUNTRY / REGION MANAGEMENT)
+     ========================================================================== */
+
+  function renderWorkspacesTab(container) {
+    if (!isSuperAdminUser()) {
+      currentTab = 'systems';
+      renderSystemsTab(container);
+      return;
+    }
+    var dm = window.POUCHEN_DATA_MANAGER;
+    var areas = (dm && dm.getAvailableAreas) ? dm.getAvailableAreas() : [];
+    var curArea = (dm && dm.getCurrentArea) ? dm.getCurrentArea() : 'MM';
+
+    var rowsHtml = areas.map(function (a) {
+      var isAct = a.id === curArea;
+      var isBuiltIn = Boolean(a.isDefault);
+      var prefix = a.filePrefix || a.id.toLowerCase();
+      var subnetDisplay = a.ipPrefix ? (a.ipPrefix + 'x.x') : 'Manual';
+      var typeBadge = isBuiltIn
+        ? '<span class="badge badge-active">' + escapeHtml(t('admin.workspaces.builtIn', 'Built-in')) + '</span>'
+        : '<span class="badge badge-beta">' + escapeHtml(t('admin.workspaces.custom', 'Custom')) + '</span>';
+      var activePill = isAct
+        ? ' <span class="badge badge-active" style="font-size:0.68rem;">' + escapeHtml(t('admin.workspaces.activeBadge', 'Active')) + '</span>'
+        : '';
+
+      return '<tr data-area-id="' + escapeHtml(a.id) + '">' +
+        '  <td><img src="' + escapeHtml(a.flagSrc || a.flag) + '" alt="' + escapeHtml(a.id) + '" style="width:28px;height:19px;border-radius:3px;object-fit:cover;border:1px solid var(--border);vertical-align:middle;"></td>' +
+        '  <td><strong class="admin-mono-badge">' + escapeHtml(a.id) + '</strong>' + activePill + '</td>' +
+        '  <td><strong>' + escapeHtml(a.name) + '</strong></td>' +
+        '  <td><div style="font-weight:600;">' + escapeHtml(a.title || a.name) + '</div><small style="color:var(--text-muted);">' + escapeHtml(a.org || '') + '</small></td>' +
+        '  <td><code>' + escapeHtml(subnetDisplay) + '</code></td>' +
+        '  <td><code>data/' + escapeHtml(prefix) + '*.json</code></td>' +
+        '  <td>' + typeBadge + '</td>' +
+        '  <td class="col-actions" style="white-space:nowrap;">' +
+        (!isAct ? '<button type="button" class="admin-action-btn btn-switch-ws" data-area="' + escapeHtml(a.id) + '" title="' + escapeHtml(t('admin.workspaces.switchBtn', 'Switch to workspace')) + '">' + adminSvg('arrow-left', 14) + '</button>' : '') +
+        (!isBuiltIn
+          ? '<button type="button" class="admin-action-btn btn-edit-ws" data-area="' + escapeHtml(a.id) + '" title="' + escapeHtml(t('admin.actions.edit', 'Edit')) + '">' + adminSvg('edit', 14) + '</button>' +
+            '<button type="button" class="admin-action-btn admin-action-danger btn-del-ws" data-area="' + escapeHtml(a.id) + '" title="' + escapeHtml(t('admin.actions.delete', 'Delete')) + '">' + adminSvg('trash', 14) + '</button>'
+          : '<span style="font-size:0.75rem;color:var(--text-muted);padding:0 6px;">Locked</span>') +
+        '  </td>' +
+        '</tr>';
+    }).join('');
+
+    container.innerHTML =
+      '<div class="admin-card">' +
+      '  <div class="admin-card-toolbar">' +
+      '    <div class="admin-toolbar-left">' +
+      '      <span style="display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:0.95rem;">' + adminSvg('globe', 17) + ' ' + escapeHtml(t('admin.workspaces.title', 'Country & Region Workspaces')) + '</span>' +
+      '      <span class="admin-record-count">' + areas.length + ' ' + escapeHtml(t('admin.workspaces.countSuffix', 'workspaces')) + '</span>' +
+      '    </div>' +
+      '    <div class="admin-toolbar-right">' +
+      '      <button type="button" class="btn btn-primary admin-h9" id="btnOpenCreateWorkspace">' +
+      '        ' + adminSvg('plus', 14) + ' <span>' + escapeHtml(t('admin.workspaces.createBtn', 'Create New Workspace')) + '</span>' +
+      '      </button>' +
+      '    </div>' +
+      '  </div>' +
+      '  <div class="admin-users-security-note">' +
+      '    ' + adminSvg('shield', 14) +
+      '    <span>' + escapeHtml(t('admin.workspaces.superadminNote', 'Superadmin Only: Create isolated country/region workspaces with dedicated JSON datasets (data/{code}systems.json, categories, tags, members), optional LAN IPv4 subnet auto-routing, and flag badge. Push & Sync to GitLab to publish globally.')) + '</span>' +
+      '  </div>' +
+      '  <div class="admin-table-container">' +
+      '    <table class="admin-table">' +
+      '      <thead>' +
+      '        <tr>' +
+      '          <th style="width:56px;">' + escapeHtml(t('admin.workspaces.colFlag', 'Flag')) + '</th>' +
+      '          <th style="width:120px;">' + escapeHtml(t('admin.workspaces.colCode', 'Code')) + '</th>' +
+      '          <th>' + escapeHtml(t('admin.workspaces.colCountry', 'Country / Region')) + '</th>' +
+      '          <th>' + escapeHtml(t('admin.workspaces.colOrg', 'Organization / Title')) + '</th>' +
+      '          <th>' + escapeHtml(t('admin.workspaces.colSubnet', 'LAN Subnet')) + '</th>' +
+      '          <th>' + escapeHtml(t('admin.workspaces.colDataset', 'Dataset Files')) + '</th>' +
+      '          <th style="width:90px;">' + escapeHtml(t('admin.workspaces.colType', 'Type')) + '</th>' +
+      '          <th class="col-actions" style="width:120px;">' + escapeHtml(t('admin.table.actions', 'Actions')) + '</th>' +
+      '        </tr>' +
+      '      </thead>' +
+      '      <tbody>' + rowsHtml + '</tbody>' +
+      '    </table>' +
+      '  </div>' +
+      '</div>';
+
+    var createBtn = container.querySelector('#btnOpenCreateWorkspace');
+    if (createBtn) {
+      createBtn.addEventListener('click', function () {
+        openWorkspaceFormModal(null);
+      });
+    }
+
+    container.querySelectorAll('.btn-switch-ws').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var code = this.getAttribute('data-area');
+        if (code && dm && dm.switchArea) {
+          dm.switchArea(code).then(function () {
+            renderStandalone();
+          });
+        }
+      });
+    });
+
+    container.querySelectorAll('.btn-edit-ws').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var code = this.getAttribute('data-area');
+        var meta = (dm && dm.getAreaMeta) ? dm.getAreaMeta(code) : null;
+        if (meta && !meta.isDefault) openWorkspaceFormModal(meta);
+      });
+    });
+
+    container.querySelectorAll('.btn-del-ws').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var code = this.getAttribute('data-area');
+        if (!confirm(t('admin.workspaces.confirmDelete', 'Delete custom workspace "' + code + '" and its local dataset?'))) return;
+        if (dm && dm.deleteCustomWorkspace) {
+          Promise.resolve(dm.deleteCustomWorkspace(code)).then(function (res) {
+            if (!res || !res.ok) {
+              alert((res && res.error) || 'Could not delete workspace.');
+              return;
+            }
+            refreshAdminDiffBadge();
+            renderStandalone();
+            if (window.showToast) {
+              window.showToast(t('admin.workspaces.deletedToast', 'Workspace deleted. Push & Sync to GitLab to remove from repository.'));
+            }
+          });
+        }
+      });
+    });
+  }
+
+  function openWorkspaceFormModal(areaObj) {
+    if (!isSuperAdminUser()) return;
+    var dm = window.POUCHEN_DATA_MANAGER;
+    var modal = document.getElementById('workspaceFormModal');
+    if (!modal || !dm) return;
+
+    var isEdit = Boolean(areaObj && areaObj.id);
+    var initColor = (areaObj && areaObj.flagColor) || '#0b6bcb';
+    var pendingFlagUpload = null;
+    var presetColors = ['#0b6bcb', '#059669', '#dc2626', '#d97706', '#7c3aed', '#0891b2', '#db2777', '#334155'];
+
+    function buildAutoPreviewDataUrl(codeStr, colorHex) {
+      var c = String(codeStr || 'ID').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) || 'NEW';
+      var fs = c.length <= 2 ? 15 : (c.length === 3 ? 12 : 9.5);
+      var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 42 28" width="42" height="28">' +
+        '<rect width="42" height="28" rx="4" fill="' + colorHex + '"/>' +
+        '<rect x="0.75" y="0.75" width="40.5" height="26.5" rx="3.25" fill="none" stroke="rgba(255,255,255,0.32)" stroke-width="1.5"/>' +
+        '<text x="21" y="14.5" fill="#ffffff" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="' + fs + '" font-weight="800" text-anchor="middle" dominant-baseline="central">' + c + '</text>' +
+        '</svg>';
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    var initPreviewSrc = isEdit ? (areaObj.flagSrc || areaObj.flag) : buildAutoPreviewDataUrl('ID', initColor);
+    var swatchesHtml = presetColors.map(function (hex) {
+      return '<button type="button" class="ws-color-swatch' + (hex.toLowerCase() === initColor.toLowerCase() ? ' active' : '') + '" data-color="' + hex + '" style="background:' + hex + ';" title="' + hex + '"></button>';
+    }).join('');
+
+    modal.innerHTML =
+      '<div class="admin-submodal-content" style="max-width:580px;">' +
+      '  <div class="admin-modal-header">' +
+      '    <div style="display:flex;align-items:center;gap:8px;">' + adminSvg('globe', 18) + ' <h3 style="margin:0;">' + escapeHtml(isEdit ? (t('admin.workspaces.editTitle', 'Edit Workspace') + ': ' + areaObj.id) : t('admin.workspaces.createTitle', 'Create New Country / Region Workspace')) + '</h3></div>' +
+      '    <button type="button" class="admin-close-btn" id="closeWsForm" aria-label="Close">' + adminSvg('x', 16) + '</button>' +
+      '  </div>' +
+      '  <form id="workspaceEditForm" class="form admin-form">' +
+      '    <div class="form-row">' +
+      '      <label class="field">' +
+      '        <span class="field-label">' + escapeHtml(t('admin.workspaces.fieldCode', 'Country / Region Code')) + ' *</span>' +
+      '        <input type="text" id="wsCode" required maxlength="6" value="' + (isEdit ? escapeHtml(areaObj.id) : '') + '" placeholder="e.g. ID, KH, BD, CN, JP" ' + (isEdit ? 'readonly' : '') + ' style="text-transform:uppercase;font-family:var(--font-mono);font-weight:700;">' +
+      '        <span class="field-hint">' + escapeHtml(t('admin.workspaces.codeHint', '2-6 letters/digits. Generates data/{code}systems.json etc.')) + '</span>' +
+      '      </label>' +
+      '      <label class="field">' +
+      '        <span class="field-label">' + escapeHtml(t('admin.workspaces.fieldCountry', 'Country / Region Name')) + ' *</span>' +
+      '        <input type="text" id="wsName" required value="' + (isEdit ? escapeHtml(areaObj.name || '') : '') + '" placeholder="e.g. Indonesia, Cambodia, Bangladesh">' +
+      '      </label>' +
+      '    </div>' +
+      '    <div class="form-row">' +
+      '      <label class="field">' +
+      '        <span class="field-label">' + escapeHtml(t('admin.workspaces.fieldTitle', 'Organization / Factory Title')) + '</span>' +
+      '        <input type="text" id="wsTitle" value="' + (isEdit ? escapeHtml(areaObj.title || '') : '') + '" placeholder="e.g. Pouchen Indonesia">' +
+      '      </label>' +
+      '      <label class="field">' +
+      '        <span class="field-label">' + escapeHtml(t('admin.workspaces.fieldOrg', 'IT Team Label')) + '</span>' +
+      '        <input type="text" id="wsOrg" value="' + (isEdit ? escapeHtml(areaObj.org || '') : '') + '" placeholder="e.g. Pouchen Indonesia · ID-IT Team">' +
+      '      </label>' +
+      '    </div>' +
+      '    <div class="form-row">' +
+      '      <label class="field">' +
+      '        <span class="field-label">' + escapeHtml(t('admin.workspaces.fieldSubnet', 'LAN IPv4 Subnet Prefix (Optional)')) + '</span>' +
+      '        <input type="text" id="wsIpPrefix" value="' + (isEdit ? escapeHtml(areaObj.ipPrefix || '') : '') + '" placeholder="e.g. 172.24. or 172.24.x.x">' +
+      '        <span class="field-hint">' + escapeHtml(t('admin.workspaces.subnetHint', 'Auto-routes users matching this IPv4 prefix on startup.')) + '</span>' +
+      '      </label>' +
+      '      <div class="field">' +
+      '        <span class="field-label">' + escapeHtml(t('admin.workspaces.fieldFlag', 'Flag / Region Badge')) + '</span>' +
+      '        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">' +
+      '          <img id="wsFlagPreview" src="' + escapeHtml(initPreviewSrc) + '" alt="Flag preview" style="width:42px;height:28px;border-radius:4px;border:1px solid var(--border);object-fit:cover;">' +
+      '          <div class="ws-color-swatches">' + swatchesHtml + '</div>' +
+      '          <input type="color" id="wsFlagColor" value="' + escapeHtml(initColor) + '" title="Custom badge color" style="width:30px;height:28px;padding:1px;border:1px solid var(--border);border-radius:4px;cursor:pointer;">' +
+      '          <button type="button" class="btn btn-secondary btn-sm" id="btnWsUploadFlag">' + adminSvg('upload', 13) + ' <span>' + escapeHtml(t('admin.workspaces.uploadFlagBtn', 'Upload Flag')) + '</span></button>' +
+      '          <input type="file" id="wsFlagFileInput" accept=".svg,.png,.jpg,.jpeg,.webp" style="display:none;">' +
+      '        </div>' +
+      '      </div>' +
+      '    </div>' +
+      (!isEdit
+        ? '    <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px;">' +
+          '      <label class="admin-chk-label"><input type="checkbox" id="wsIncludeStarter" checked> ' + escapeHtml(t('admin.workspaces.starterCheck', 'Initialize with starter Categories & Tags (PRODUCTION, UAT-TEST, IT, OTHER + PRD, QAS)')) + '</label>' +
+          '      <label class="admin-chk-label"><input type="checkbox" id="wsSwitchNow" checked> ' + escapeHtml(t('admin.workspaces.switchNowCheck', 'Switch to the new workspace immediately after creation')) + '</label>' +
+          '    </div>'
+        : '') +
+      '    <div class="field-err" id="wsFormErr" style="display:none; margin-top:8px;"></div>' +
+      '    <div class="form-footer" style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">' +
+      '      <button type="button" class="btn btn-ghost" id="cancelWsForm">Cancel</button>' +
+      '      <button type="submit" id="saveWsFormBtn" class="btn btn-primary">' + escapeHtml(isEdit ? t('admin.workspaces.saveBtn', 'Save Workspace') : t('admin.workspaces.createSubmitBtn', 'Create Workspace')) + '</button>' +
+      '    </div>' +
+      '  </form>' +
+      '</div>';
+
+    modal.hidden = false;
+
+    var closeModal = function () { modal.hidden = true; };
+    modal.querySelector('#closeWsForm').addEventListener('click', closeModal);
+    modal.querySelector('#cancelWsForm').addEventListener('click', closeModal);
+    modal.addEventListener('click', function (ev) {
+      if (ev.target === modal) closeModal();
+    });
+
+    var codeEl = modal.querySelector('#wsCode');
+    var nameEl = modal.querySelector('#wsName');
+    var titleEl = modal.querySelector('#wsTitle');
+    var orgEl = modal.querySelector('#wsOrg');
+    var colorEl = modal.querySelector('#wsFlagColor');
+    var previewEl = modal.querySelector('#wsFlagPreview');
+    var uploadBtn = modal.querySelector('#btnWsUploadFlag');
+    var fileInput = modal.querySelector('#wsFlagFileInput');
+
+    function refreshFlagPreview() {
+      if (pendingFlagUpload && pendingFlagUpload.dataUrl) {
+        if (previewEl) previewEl.src = pendingFlagUpload.dataUrl;
+        return;
+      }
+      if (!isEdit || (areaObj.flag && areaObj.flag.indexOf('.svg') !== -1)) {
+        if (previewEl) previewEl.src = buildAutoPreviewDataUrl((codeEl && codeEl.value) || 'ID', colorEl ? colorEl.value : initColor);
+      }
+    }
+
+    if (codeEl && !isEdit) {
+      codeEl.addEventListener('input', function () {
+        this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+        refreshFlagPreview();
+      });
+    }
+
+    if (nameEl && !isEdit) {
+      nameEl.addEventListener('input', function () {
+        var n = this.value.trim();
+        var c = (codeEl ? codeEl.value.trim() : '') || 'XX';
+        if (titleEl && !titleEl.dataset.touched) {
+          titleEl.placeholder = n ? ('Pouchen ' + n) : 'e.g. Pouchen Indonesia';
+        }
+        if (orgEl && !orgEl.dataset.touched) {
+          orgEl.placeholder = n ? ('Pouchen ' + n + ' · ' + c + '-IT Team') : 'e.g. Pouchen Indonesia · ID-IT Team';
+        }
+      });
+    }
+    if (titleEl) titleEl.addEventListener('input', function () { this.dataset.touched = '1'; });
+    if (orgEl) orgEl.addEventListener('input', function () { this.dataset.touched = '1'; });
+
+    modal.querySelectorAll('.ws-color-swatch').forEach(function (sw) {
+      sw.addEventListener('click', function () {
+        pendingFlagUpload = null;
+        var col = this.getAttribute('data-color');
+        if (colorEl) colorEl.value = col;
+        modal.querySelectorAll('.ws-color-swatch').forEach(function (x) { x.classList.remove('active'); });
+        this.classList.add('active');
+        refreshFlagPreview();
+      });
+    });
+
+    if (colorEl) {
+      colorEl.addEventListener('input', function () {
+        pendingFlagUpload = null;
+        modal.querySelectorAll('.ws-color-swatch').forEach(function (x) { x.classList.remove('active'); });
+        refreshFlagPreview();
+      });
+    }
+
+    if (uploadBtn && fileInput) {
+      uploadBtn.addEventListener('click', function () {
+        fileInput.value = '';
+        fileInput.click();
+      });
+      fileInput.addEventListener('change', function (e) {
+        var f = e.target.files && e.target.files[0];
+        if (!f) return;
+        var reader = new FileReader();
+        reader.onload = function (evt) {
+          var dataUrl = String(evt.target.result || '');
+          var commaIdx = dataUrl.indexOf(',');
+          var base64 = commaIdx !== -1 ? dataUrl.slice(commaIdx + 1) : '';
+          if (!base64) return;
+          pendingFlagUpload = { name: f.name, dataUrl: dataUrl, base64: base64 };
+          if (previewEl) previewEl.src = dataUrl;
+        };
+        reader.readAsDataURL(f);
+      });
+    }
+
+    modal.querySelector('#workspaceEditForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var errEl = modal.querySelector('#wsFormErr');
+      if (errEl) errEl.style.display = 'none';
+
+      var codeVal = (codeEl ? codeEl.value : '').trim().toUpperCase();
+      var nameVal = (nameEl ? nameEl.value : '').trim();
+      var titleVal = (titleEl ? titleEl.value : '').trim();
+      var orgVal = (orgEl ? orgEl.value : '').trim();
+      var ipVal = (modal.querySelector('#wsIpPrefix') ? modal.querySelector('#wsIpPrefix').value : '').trim();
+      var colorVal = colorEl ? colorEl.value : initColor;
+
+      var res;
+      if (isEdit) {
+        res = dm.updateCustomWorkspace(areaObj.id, {
+          name: nameVal,
+          title: titleVal,
+          org: orgVal,
+          ipPrefix: ipVal,
+          flagColor: colorVal,
+          flagUpload: pendingFlagUpload
+        });
+      } else {
+        var includeStarter = modal.querySelector('#wsIncludeStarter') ? !!modal.querySelector('#wsIncludeStarter').checked : true;
+        res = dm.createWorkspace({
+          id: codeVal,
+          name: nameVal,
+          title: titleVal,
+          org: orgVal,
+          ipPrefix: ipVal,
+          flagColor: colorVal,
+          flagUpload: pendingFlagUpload,
+          includeStarterData: includeStarter
+        });
+      }
+
+      if (!res || !res.ok) {
+        if (errEl) {
+          errEl.textContent = (res && res.error) || 'Could not save workspace.';
+          errEl.style.display = 'block';
+        }
+        return;
+      }
+
+      closeModal();
+      refreshAdminDiffBadge();
+
+      var switchNowEl = modal.querySelector('#wsSwitchNow');
+      if (!isEdit && switchNowEl && switchNowEl.checked && res.area && res.area.id) {
+        dm.switchArea(res.area.id).then(function () {
+          currentTab = 'systems';
+          renderStandalone();
+          if (window.showToast) {
+            window.showToast('Created & switched to workspace ' + res.area.name + ' (' + res.area.id + '). Push & Sync to GitLab to publish.');
+          }
+        });
+      } else {
+        renderStandalone();
+        if (window.showToast) {
+          window.showToast((isEdit ? 'Updated' : 'Created') + ' workspace ' + res.area.name + ' (' + res.area.id + '). Push & Sync to GitLab to publish.');
+        }
+      }
+    });
+  }
+
   function renderGitLabTab(container, preservedLog, highlightPush) {
     var dm = window.POUCHEN_DATA_MANAGER;
     var isRestricted = isTestRestrictedUser();
@@ -3370,22 +3750,36 @@
       var diffNow = dm.getGitDiffSummary ? dm.getGitDiffSummary() : null;
       var changedPaths = {};
       if (diffNow && diffNow.files) {
-        diffNow.files.forEach(function (f) { changedPaths[f.path] = true; });
+        diffNow.files.forEach(function (f) { changedPaths[f.path] = f.status || 'modified'; });
       }
+      var curAreaMeta = (dm.getAreaMeta) ? dm.getAreaMeta(curArea) : null;
+      var isCurCustom = Boolean(curAreaMeta && !curAreaMeta.isDefault);
+      var wsBundle = (dm.getPendingWorkspacePushBundle) ? dm.getPendingWorkspacePushBundle() : { extraAreaFiles: [], flagUploads: [], deletedPaths: [] };
 
       var commitActions = [];
       if (!diffNow || changedPaths[areaPaths.systems]) {
-        commitActions.push({ action: 'update', file_path: areaPaths.systems, content: systemsJson });
+        commitActions.push({ action: 'update', file_path: areaPaths.systems, content: systemsJson, _checkRepo: isCurCustom || changedPaths[areaPaths.systems] === 'added' });
       }
       if (!diffNow || changedPaths[areaPaths.members]) {
-        commitActions.push({ action: 'update', file_path: areaPaths.members, content: membersJson });
+        commitActions.push({ action: 'update', file_path: areaPaths.members, content: membersJson, _checkRepo: isCurCustom || changedPaths[areaPaths.members] === 'added' });
       }
       if (!diffNow || changedPaths[areaPaths.categories]) {
-        commitActions.push({ action: 'update', file_path: areaPaths.categories, content: categoriesJson });
+        commitActions.push({ action: 'update', file_path: areaPaths.categories, content: categoriesJson, _checkRepo: isCurCustom || changedPaths[areaPaths.categories] === 'added' });
       }
       if (!diffNow || changedPaths[areaPaths.tags]) {
-        commitActions.push({ action: 'update', file_path: areaPaths.tags, content: tagsJson });
+        commitActions.push({ action: 'update', file_path: areaPaths.tags, content: tagsJson, _checkRepo: isCurCustom || changedPaths[areaPaths.tags] === 'added' });
       }
+
+      wsBundle.extraAreaFiles.forEach(function (ef) {
+        commitActions.push({ action: ef.isNew ? 'create' : 'update', file_path: ef.path, content: ef.content, _checkRepo: true });
+      });
+      wsBundle.flagUploads.forEach(function (fu) {
+        commitActions.push({ action: fu.action || 'create', file_path: fu.path, content: fu.base64, encoding: 'base64', _checkRepo: true });
+      });
+      wsBundle.deletedPaths.forEach(function (dp) {
+        commitActions.push({ action: 'delete', file_path: dp, _checkRepo: true });
+      });
+
       if (!diffNow || changedPaths['data/meta.json'] || commitActions.length > 0 || pendingIcons.hasChanges) {
         commitActions.push({ action: 'update', file_path: 'data/meta.json', content: metaJson });
       }
@@ -3430,28 +3824,44 @@
       var isNewBranchFlag = false;
       checkBranchPromise.then(function (isNewBranch) {
         isNewBranchFlag = isNewBranch;
+        var checkRef = isNewBranch ? 'main' : (cfg.branch || 'main');
+
         if (changedPaths['data/user.json'] && dm.exportUsersJson) {
-          var checkRef = isNewBranch ? 'main' : (cfg.branch || 'main');
-          var userFileCheckUrl = baseUrl +
+          commitActions.push({
+            action: (dm.isUsersInRepo && dm.isUsersInRepo()) ? 'update' : 'create',
+            file_path: 'data/user.json',
+            content: dm.exportUsersJson(),
+            _checkRepo: true
+          });
+        }
+
+        var repoChecks = commitActions.map(function (actObj) {
+          if (!actObj._checkRepo) return Promise.resolve(actObj);
+          var fileCheckUrl = baseUrl +
             '/api/v4/projects/' + encodedProj +
-            '/repository/files/' + encodeURIComponent('data/user.json') +
+            '/repository/files/' + encodeURIComponent(actObj.file_path) +
             '?ref=' + encodeURIComponent(checkRef);
-          return fetch(userFileCheckUrl, {
+          return fetch(fileCheckUrl, {
             headers: { 'PRIVATE-TOKEN': cfg.token },
             cache: 'no-store'
           }).then(function (r) {
-            return r.ok ? 'update' : 'create';
+            if (actObj.action === 'delete') {
+              return r.ok ? actObj : null;
+            }
+            actObj.action = r.ok ? 'update' : 'create';
+            return actObj;
           }).catch(function () {
-            return (dm.isUsersInRepo && dm.isUsersInRepo()) ? 'update' : 'create';
-          }).then(function (act) {
-            commitActions.push({
-              action: act,
-              file_path: 'data/user.json',
-              content: dm.exportUsersJson()
-            });
+            return actObj;
           });
-        }
-        return Promise.resolve();
+        });
+
+        return Promise.all(repoChecks).then(function (resolvedActions) {
+          commitActions = resolvedActions.filter(Boolean).map(function (a) {
+            var clean = Object.assign({}, a);
+            delete clean._checkRepo;
+            return clean;
+          });
+        });
       }).then(function () {
         if (commitActions.length === 0) {
           appendLog('[OK] Working tree is clean — no changed files to commit.');
@@ -3587,7 +3997,7 @@
       '    <label class="field">' +
       '      <span class="field-label">System Version</span>' +
       '      <input type="text" id="metaVersionInput" value="' + escapeHtml(curVer) + '" placeholder="1.1.0">' +
-      '      <span class="field-hint">Displayed in top header badge (<code>v' + escapeHtml(curVer) + '</code>)</span>' +
+      '      <span class="field-hint">Displayed in footer (<code>ver:' + escapeHtml(curVer) + '</code>) and About page</span>' +
       '    </label>' +
       '    <label class="field">' +
       '      <span class="field-label">Last Modified Timestamp (<code>updatedAt</code> — Auto-filled)</span>' +
@@ -3658,7 +4068,7 @@
       '    <label class="field">' +
       '      <span class="field-label">System Version</span>' +
       '      <input type="text" id="metaVersionInput" value="' + escapeHtml(curVer) + '" placeholder="1.1.0">' +
-      '      <span class="field-hint">Displayed in top header badge (<code>v' + escapeHtml(curVer) + '</code>)</span>' +
+      '      <span class="field-hint">Displayed in footer (<code>ver:' + escapeHtml(curVer) + '</code>) and About page</span>' +
       '    </label>' +
       '    <label class="field">' +
       '      <span class="field-label">Contact Email</span>' +
@@ -4090,9 +4500,8 @@
         });
       }
     }
-    bindVersionClick('headerVersionBtn');
+    bindVersionClick('headerAdminBtn');
     bindVersionClick('aboutVersionBadge');
-    bindVersionClick('footerVersion');
 
     // Check if on #/admin hash
     if (window.location.hash === '#/admin') {

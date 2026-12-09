@@ -163,22 +163,21 @@
     }).map(function (entry) { return entry.item; });
   }
 
-  /* Update Header Version & Last Modified Tooltip from meta.json */
+  /* Update Footer Version & About Released Badge from meta.json */
   function syncHeaderMeta() {
-    var hv = document.getElementById('headerVersion');
-    var hvb = document.getElementById('headerVersionBtn');
-    var hvt = document.getElementById('headerVersionTooltip');
+    var fv = document.getElementById('footerVersion');
     var av = document.getElementById('aboutVersionBadge');
     var avVal = document.getElementById('aboutVersionValue');
-    if (!hv && !av && !avVal) return;
+    if (!fv && !av && !avVal) return;
     var meta = window.POUCHEN_META || {};
     var ver = meta.version || '1.1.0';
     var displayVer = /^\d/.test(ver) ? ('v' + ver) : ver;
     var formattedTs = formatMetaTimestamp(meta.updatedAt);
     var oneLineTip = 'Released Version: ' + displayVer + (formattedTs ? ' · Last Updated: ' + formattedTs : '');
-    if (hv) hv.textContent = 'Ver : ' + ver;
-    if (hvt) hvt.textContent = oneLineTip;
-    if (hvb) hvb.setAttribute('aria-label', oneLineTip + ' (Admin Portal Ctrl+Alt+L)');
+    if (fv) {
+      fv.textContent = 'ver:' + ver;
+      fv.title = oneLineTip;
+    }
     if (avVal) avVal.textContent = displayVer;
     if (av) av.title = oneLineTip + ' · Click for Admin Portal (Ctrl+Alt+L)';
   }
@@ -420,6 +419,8 @@
     tagChipsEl.querySelectorAll('.tag-tab').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var tagId = this.getAttribute('data-tag');
+        activeCategory = 'all';
+        if (categorySelectEl) categorySelectEl.value = 'all';
         applyTagSelection(tagId);
         updateTagTabActiveStates();
         updateGallery();
@@ -969,6 +970,8 @@
           e.stopPropagation();
           var tagId = this.getAttribute('data-tag');
           if (tagId) {
+            activeCategory = 'all';
+            if (categorySelectEl) categorySelectEl.value = 'all';
             if (!isMultiTagMode) {
               activeTags.clear();
             }
@@ -1640,9 +1643,13 @@
 
   function parseRegionTeamQuery(raw) {
     var s = String(raw || '').trim();
-    var m = s.match(/^(mm|tw|vn)\/(.*)$/i);
+    var m = s.match(/^([a-z0-9]{2,6})\/(.*)$/i);
     if (m) {
-      return { area: m[1].toUpperCase(), subQuery: m[2].trim(), isCrossRegion: true };
+      var cand = m[1].toUpperCase();
+      var areas = window.POUCHEN_AREAS || {};
+      if (areas[cand] || cand === 'MM' || cand === 'TW' || cand === 'VN') {
+        return { area: cand, subQuery: m[2].trim(), isCrossRegion: true };
+      }
     }
     return { area: null, subQuery: s, isCrossRegion: false };
   }
@@ -2768,6 +2775,8 @@
     if (categorySelectEl) {
       categorySelectEl.addEventListener('change', function () {
         activeCategory = this.value;
+        activeTags.clear();
+        updateTagTabActiveStates();
         updateGallery();
         syncUrlState();
       });
@@ -3020,6 +3029,10 @@
       if (getActiveRoute() === 'team') renderTeamView();
     });
 
+    window.addEventListener('pouchen:areaschange', function () {
+      renderAboutOrgTeams();
+    });
+
     window.addEventListener('pouchen:areachange', function () {
       renderAboutOrgTeams();
       if (getActiveRoute() === 'team') {
@@ -3040,6 +3053,41 @@
     var areaMenu = document.getElementById('headerAreaMenu');
     var areaWrap = document.getElementById('headerAreaSwitchWrap');
     var curLabel = document.getElementById('currentAreaLabel');
+    var mobileAreaBtns = document.querySelector('.mobile-area-btns');
+
+    function renderAreaMenus() {
+      var dm = window.POUCHEN_DATA_MANAGER;
+      var areas = (dm && dm.getAvailableAreas)
+        ? dm.getAvailableAreas()
+        : Object.keys(window.POUCHEN_AREAS || {}).map(function (k) { return window.POUCHEN_AREAS[k]; });
+      if (!areas || areas.length === 0) return;
+
+      if (areaMenu) {
+        var selectTitle = t('area.selectTitle');
+        if (!selectTitle || selectTitle === 'area.selectTitle') selectTitle = 'Select Area Workspace';
+        var menuHtml = '<div class="area-menu-header" data-i18n="area.selectTitle">' + escapeHtml(selectTitle) + '</div>';
+        areas.forEach(function (a) {
+          var flagSrc = a.flagSrc || a.flag || 'assets/flags/' + (a.filePrefix || 'mm') + '.svg';
+          var sub = a.subtitle || ((a.ipPrefix ? (a.ipPrefix + 'x.x · ') : '') + (a.title || a.org || a.name));
+          menuHtml += '<button type="button" class="area-opt" data-area="' + escapeHtml(a.id) + '">' +
+            '<img src="' + escapeHtml(flagSrc) + '" alt="' + escapeHtml(a.id) + '" class="area-flag">' +
+            '<span class="area-opt-info">' +
+              '<strong>' + escapeHtml(a.name + ' (' + a.id + ')') + '</strong>' +
+              '<small>' + escapeHtml(sub) + '</small>' +
+            '</span>' +
+          '</button>';
+        });
+        areaMenu.innerHTML = menuHtml;
+      }
+
+      if (mobileAreaBtns) {
+        mobileAreaBtns.innerHTML = areas.map(function (a) {
+          return '<button type="button" class="mobile-area-btn" data-area="' + escapeHtml(a.id) + '">' + escapeHtml(a.id) + '</button>';
+        }).join('');
+      }
+
+      syncAreaUI(dm ? dm.getCurrentArea() : 'MM');
+    }
 
     function syncAreaUI(area) {
       var a = (area || (window.POUCHEN_DATA_MANAGER ? window.POUCHEN_DATA_MANAGER.getCurrentArea() : 'MM')).toUpperCase();
@@ -3058,6 +3106,8 @@
         subEl.textContent = window.POUCHEN_AREAS[a].org;
       }
     }
+
+    renderAreaMenus();
 
     if (areaBtn && areaMenu) {
       areaBtn.addEventListener('click', function (e) {
@@ -3082,25 +3132,35 @@
         }
       });
 
-      document.querySelectorAll('.area-opt').forEach(function (opt) {
-        opt.addEventListener('click', function () {
-          var targetArea = this.getAttribute('data-area');
-          if (targetArea && window.POUCHEN_DATA_MANAGER) {
-            window.POUCHEN_DATA_MANAGER.switchArea(targetArea);
-          }
-          areaMenu.hidden = true;
-          areaBtn.setAttribute('aria-expanded', 'false');
-        });
+      areaMenu.addEventListener('click', function (e) {
+        var opt = e.target && e.target.closest ? e.target.closest('.area-opt') : null;
+        if (!opt) return;
+        var targetArea = opt.getAttribute('data-area');
+        if (targetArea && window.POUCHEN_DATA_MANAGER) {
+          window.POUCHEN_DATA_MANAGER.switchArea(targetArea);
+        }
+        areaMenu.hidden = true;
+        areaBtn.setAttribute('aria-expanded', 'false');
       });
     }
 
-    document.querySelectorAll('.mobile-area-btn').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var targetArea = this.getAttribute('data-area');
+    if (mobileAreaBtns) {
+      mobileAreaBtns.addEventListener('click', function (e) {
+        var btn = e.target && e.target.closest ? e.target.closest('.mobile-area-btn') : null;
+        if (!btn) return;
+        var targetArea = btn.getAttribute('data-area');
         if (targetArea && window.POUCHEN_DATA_MANAGER) {
           window.POUCHEN_DATA_MANAGER.switchArea(targetArea);
         }
       });
+    }
+
+    window.addEventListener('pouchen:areaschange', function () {
+      renderAreaMenus();
+    });
+
+    window.addEventListener('pouchen:localechange', function () {
+      renderAreaMenus();
     });
 
     window.addEventListener('pouchen:areachange', function (e) {
@@ -3169,28 +3229,28 @@
       var regCode = '--';
       var regName = 'None';
       var matchText = 'No internal IPv4 address detected. Click Auto Detect to scan network interface.';
-      var curArea = (window.POUCHEN_DATA_MANAGER ? window.POUCHEN_DATA_MANAGER.getCurrentArea() : 'MM').toUpperCase();
+      var dm = window.POUCHEN_DATA_MANAGER;
+      var curArea = (dm ? dm.getCurrentArea() : 'MM').toUpperCase();
 
       if (!s) {
         regCode = '--';
         regName = curArea + ' Workspace (Active)';
         matchText = 'No internal IPv4 address detected. Click Auto Detect to scan network interface.';
-      } else if (s.indexOf('172.23.') === 0) {
-        regCode = 'MM';
-        regName = 'Myanmar (MM)';
-        matchText = t('clientIp.matchedMm') || 'Matched Myanmar factory subnet (172.23.x.x) -> MM Workspace';
-      } else if (s.indexOf('172.17.') === 0) {
-        regCode = 'TW';
-        regName = 'Taiwan (TW)';
-        matchText = t('clientIp.matchedTw') || 'Matched Taiwan factory subnet (172.17.x.x) -> TW Workspace';
-      } else if (s.indexOf('172.22.') === 0) {
-        regCode = 'VN';
-        regName = 'Vietnam (VN)';
-        matchText = t('clientIp.matchedVn') || 'Matched Vietnam factory subnet (172.22.x.x) -> VN Workspace';
       } else {
-        regCode = 'LAN';
-        regName = 'Internal Network';
-        matchText = t('clientIp.matchedOther') || 'Matched internal network IPv4';
+        var reg = (dm && dm.getIpRegion) ? dm.getIpRegion(s) : null;
+        if (reg && reg.code && reg.code !== 'LAN') {
+          regCode = reg.code;
+          regName = reg.name;
+          var areaMeta = (window.POUCHEN_AREAS && window.POUCHEN_AREAS[regCode]) || null;
+          if (regCode === 'MM') matchText = t('clientIp.matchedMm') || 'Matched Myanmar factory subnet -> MM Workspace';
+          else if (regCode === 'TW') matchText = t('clientIp.matchedTw') || 'Matched Taiwan factory subnet -> TW Workspace';
+          else if (regCode === 'VN') matchText = t('clientIp.matchedVn') || 'Matched Vietnam factory subnet -> VN Workspace';
+          else matchText = 'Matched ' + (areaMeta ? areaMeta.name : regCode) + ' subnet (' + (areaMeta && areaMeta.ipPrefix ? areaMeta.ipPrefix + 'x.x' : s) + ') -> ' + regCode + ' Workspace';
+        } else {
+          regCode = 'LAN';
+          regName = 'Internal Network';
+          matchText = t('clientIp.matchedOther') || 'Matched internal network IPv4';
+        }
       }
 
       if (clientIpRegionName) {
@@ -3268,7 +3328,7 @@
                 }
                 syncDetectedIpUI(ip);
                 var reg = window.POUCHEN_DATA_MANAGER.getIpRegion(ip);
-                if (reg && (reg.code === 'MM' || reg.code === 'TW' || reg.code === 'VN')) {
+                if (reg && reg.code && reg.code !== 'LAN' && window.POUCHEN_AREAS && window.POUCHEN_AREAS[reg.code]) {
                   var curArea = window.POUCHEN_DATA_MANAGER.getCurrentArea();
                   if (curArea !== reg.code && window.POUCHEN_DATA_MANAGER.switchArea) {
                     window.POUCHEN_DATA_MANAGER.switchArea(reg.code);
@@ -3354,9 +3414,10 @@
   }
 
   function clearNonDirtyCatalogCaches() {
-    ['mm', 'tw', 'vn'].forEach(function (areaCode) {
+    var keys = Object.keys(window.POUCHEN_AREAS || { MM: 1, TW: 1, VN: 1 });
+    keys.forEach(function (areaCode) {
       try {
-        var k = 'pouchen.catalog_data.' + areaCode;
+        var k = 'pouchen.catalog_data.' + areaCode.toLowerCase();
         var raw = localStorage.getItem(k);
         if (!raw) return;
         var parsed = JSON.parse(raw);

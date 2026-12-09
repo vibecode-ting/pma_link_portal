@@ -119,13 +119,15 @@ html {
   -moz-transform-origin: top center;
 }
 
-/* Ensure Header, Brand Name, Version Badge do not flicker or jump font/size upon language change */
+/* Ensure Header, Brand Name, Admin Button, Version Badge do not flicker or jump font/size upon language change */
 .site-header,
 .brand-wrap,
 .brand-text,
 .brand-text strong,
 .brand-text small,
 .version-badge,
+.header-admin-pill,
+.header-admin-label,
 .header-version {
   font-family: var(--font-sans) !important;
 }
@@ -7893,7 +7895,7 @@ html[lang="zh-TW"] .team-plant-btn {
     display: none !important;
   }
   .header-nav-group {
-    gap: 0 !important;
+    gap: 6px !important;
   }
   .nav-toggle {
     display: inline-flex !important;
@@ -8444,24 +8446,61 @@ html[lang="vi"][data-theme="dark"] .brand-text small {
   }
 }
 
-.header-ver-wrap {
+.header-admin-wrap {
   position: relative;
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
 }
 
-.header-version-pill {
+.header-admin-pill {
   position: relative;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px;
   height: 44px !important;
   min-height: 44px !important;
   padding: 0 12px !important;
   border-radius: 12px !important;
-  font-family: var(--font-mono) !important;
+  border: 0.5px solid rgba(37, 99, 235, 0.28) !important;
+  background: linear-gradient(135deg, rgba(11, 107, 203, 0.08) 0%, rgba(124, 58, 237, 0.08) 100%) !important;
+  color: var(--accent) !important;
+  font-family: var(--font-sans) !important;
   font-size: 0.78rem !important;
-  font-weight: 700 !important;
-  letter-spacing: 0.01em !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.04em !important;
+  line-height: 1 !important;
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.25) !important;
+  box-sizing: border-box !important;
   overflow: visible !important;
+  transition: background 150ms ease, color 150ms ease, border-color 150ms ease !important;
+}
+
+.header-admin-pill:hover {
+  background: rgba(11, 107, 203, 0.18) !important;
+  border-color: var(--accent) !important;
+  color: var(--accent) !important;
+}
+
+[data-theme="dark"] .header-admin-pill {
+  border: 0.5px solid rgba(96, 165, 250, 0.32) !important;
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.1) 0%, rgba(167, 139, 250, 0.1) 100%) !important;
+  color: #93c5fd !important;
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.08) !important;
+}
+
+[data-theme="dark"] .header-admin-pill:hover {
+  background: rgba(56, 189, 248, 0.2) !important;
+  border-color: #60a5fa !important;
+  color: #ffffff !important;
+}
+
+.header-admin-icon {
+  flex-shrink: 0;
 }
 
 .header-ver-tooltip {
@@ -8495,8 +8534,8 @@ html[lang="vi"][data-theme="dark"] .brand-text small {
   box-shadow: 0 10px 26px rgba(2, 6, 23, 0.55);
 }
 
-.header-version-pill:hover .header-ver-tooltip,
-.header-version-pill:focus-visible .header-ver-tooltip {
+.header-admin-pill:hover .header-ver-tooltip,
+.header-admin-pill:focus-visible .header-ver-tooltip {
   opacity: 1;
   visibility: visible;
   transform: translateX(-50%) translateY(0);
@@ -8549,48 +8588,6 @@ html[lang="vi"][data-theme="dark"] .version-badge {
   background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%) !important;
   color: #ffffff !important;
   border-color: #60a5fa !important;
-}
-
-/* Header Version Panel: match corner rectangle, height, border & fill of Area/Nav/Tools panels */
-html[lang] .version-badge.header-version-pill,
-.version-badge.header-version-pill,
-#headerVersionBtn {
-  height: 44px !important;
-  min-height: 44px !important;
-  padding: 0 12px !important;
-  border-radius: 12px !important;
-  border: 0.5px solid rgba(37, 99, 235, 0.28) !important;
-  background: linear-gradient(135deg, rgba(11, 107, 203, 0.08) 0%, rgba(124, 58, 237, 0.08) 100%) !important;
-  color: var(--accent) !important;
-  font-family: var(--font-mono) !important;
-  font-size: 0.78rem !important;
-  font-weight: 700 !important;
-  letter-spacing: 0.01em !important;
-  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.25) !important;
-  box-sizing: border-box !important;
-}
-
-html[lang][data-theme="dark"] .version-badge.header-version-pill,
-[data-theme="dark"] .version-badge.header-version-pill,
-[data-theme="dark"] #headerVersionBtn {
-  border: 0.5px solid rgba(96, 165, 250, 0.32) !important;
-  background: linear-gradient(135deg, rgba(56, 189, 248, 0.1) 0%, rgba(167, 139, 250, 0.1) 100%) !important;
-  color: #93c5fd !important;
-  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.08) !important;
-}
-
-html[lang] .version-badge.header-version-pill:hover,
-#headerVersionBtn:hover {
-  background: rgba(11, 107, 203, 0.18) !important;
-  border-color: var(--accent) !important;
-  color: var(--accent) !important;
-}
-
-html[lang][data-theme="dark"] .version-badge.header-version-pill:hover,
-[data-theme="dark"] #headerVersionBtn:hover {
-  background: rgba(56, 189, 248, 0.2) !important;
-  border-color: #60a5fa !important;
-  color: #ffffff !important;
 }
 
 /* 2. Area Switcher Same Height as Menu + Compact Rectangular Header Tools Panel */
@@ -12526,6 +12523,14 @@ tr.admin-row-drag-over td {
   text-decoration: underline;
 }
 
+.site-footer-version {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  letter-spacing: 0.01em;
+}
+
 /* ==========================================================================
    Admin GitLab Push Profile Selector Bar
    ========================================================================== */
@@ -12583,78 +12588,36 @@ tr.admin-row-drag-over td {
   opacity: 0.85;
 }
 
-/* Admin Login TEST Account Box & Spotlight Push Button */
-.admin-login-test-box {
-  margin-top: 12px;
-  padding: 10px 12px;
-  border-radius: var(--radius-md);
-  border: 1px dashed var(--accent);
-  background: var(--accent-tint);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+/* Superadmin Workspace Creator Swatches & Dropdown Item */
+.admin-dropdown-create-ws {
+  color: var(--accent) !important;
+  font-weight: 700 !important;
 }
 
-.admin-login-test-head {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-
-.admin-login-test-badge {
+.ws-color-swatches {
   display: inline-flex;
   align-items: center;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: var(--accent);
-  color: var(--accent-contrast);
-  font-size: 0.68rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-}
-
-.admin-login-test-title {
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--text);
-  flex: 1;
-}
-
-.admin-login-test-fill {
-  padding: 2px 8px;
-  border-radius: 5px;
-  border: 1px solid var(--accent);
-  background: var(--surface);
-  color: var(--accent);
-  font-size: 0.72rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background-color var(--transition-fast), color var(--transition-fast);
-}
-
-.admin-login-test-fill:hover {
-  background: var(--accent);
-  color: var(--accent-contrast);
-}
-
-.admin-login-test-creds {
-  display: flex;
+  gap: 5px;
   flex-wrap: wrap;
-  gap: 10px 16px;
-  font-size: 0.8rem;
-  color: var(--text-muted);
 }
 
-.admin-login-test-creds code {
-  font-family: var(--font-mono);
-  font-size: 0.79rem;
-  font-weight: 700;
-  color: var(--text);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  padding: 1px 6px;
-  user-select: all;
+.ws-color-swatch {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  padding: 0;
+  transition: transform var(--transition-fast), border-color var(--transition-fast);
+}
+
+.ws-color-swatch:hover {
+  transform: scale(1.1);
+}
+
+.ws-color-swatch.active {
+  border-color: var(--text);
+  box-shadow: 0 0 0 1px var(--surface);
 }
 
 @keyframes adminPushSpotlight {

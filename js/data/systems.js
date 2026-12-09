@@ -10,6 +10,8 @@
   var GITLAB_CONFIG_KEY = 'pouchen.gitlab_config';
   var GITLAB_PROFILES_KEY = 'pouchen.gitlab_profiles';
   var AREA_STORAGE_KEY = 'pouchen.current_area';
+  var CUSTOM_AREAS_STORAGE_KEY = 'pouchen.custom_areas';
+  var FLAGS_STATE_KEY = 'pouchen.flags_state';
 
   var DEFAULT_GITLAB = {
     id: 'default',
@@ -20,7 +22,7 @@
     branch: 'main'
   };
 
-  var AREAS = {
+  var DEFAULT_AREAS = {
     MM: {
       id: 'MM',
       name: 'Myanmar',
@@ -28,7 +30,10 @@
       org: 'Pouchen Myanmar Adidas · MM-IT PCB Team',
       flag: 'assets/flags/mm.svg',
       filePrefix: 'mm',
-      ipPattern: /^172\.23\./
+      ipPrefix: '172.23.',
+      subtitle: '172.23.x.x · PMA',
+      ipPattern: /^172\.23\./,
+      isDefault: true
     },
     TW: {
       id: 'TW',
@@ -37,7 +42,10 @@
       org: 'Pouchen Taiwan · TW-IT Team',
       flag: 'assets/flags/tw.svg',
       filePrefix: 'tw',
-      ipPattern: /^172\.17\./
+      ipPrefix: '172.17.',
+      subtitle: '172.17.x.x · Pouchen Taiwan',
+      ipPattern: /^172\.17\./,
+      isDefault: true
     },
     VN: {
       id: 'VN',
@@ -46,9 +54,200 @@
       org: 'Pouchen Vietnam · VN-IT Team',
       flag: 'assets/flags/vn.svg',
       filePrefix: 'vn',
-      ipPattern: /^172\.22\./
+      ipPrefix: '172.22.',
+      subtitle: '172.22.x.x · Pouchen Vietnam',
+      ipPattern: /^172\.22\./,
+      isDefault: true
     }
   };
+
+  var AREAS = {};
+  var customAreasState = {
+    serverAreas: [],
+    areas: [],
+    deletedFiles: [],
+    dirty: false
+  };
+  var flagsState = {
+    uploads: {}
+  };
+
+  function escapeRegExp(str) {
+    return String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  function normalizeIpPrefix(raw) {
+    var s = String(raw || '').trim().replace(/x/gi, '').replace(/\*/g, '').replace(/\.+$/, '');
+    if (!s) return '';
+    if (!/^\d{1,3}(?:\.\d{1,3}){0,2}$/.test(s)) return '';
+    return s + '.';
+  }
+
+  function buildIpPattern(ipPrefix) {
+    var clean = normalizeIpPrefix(ipPrefix);
+    if (!clean) return null;
+    try {
+      return new RegExp('^' + escapeRegExp(clean));
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function encodeSvgToBase64(svgText) {
+    var bytes = new TextEncoder().encode(String(svgText || ''));
+    var bin = '';
+    for (var i = 0; i < bytes.length; i++) {
+      bin += String.fromCharCode(bytes[i]);
+    }
+    return btoa(bin);
+  }
+
+  function generateRegionFlagSvg(code, accentColor) {
+    var c = String(code || 'XX').toUpperCase().slice(0, 6);
+    var bg = /^#[0-9a-f]{3,6}$/i.test(String(accentColor || '').trim()) ? String(accentColor).trim() : '#0b6bcb';
+    var fontSize = c.length <= 2 ? 15 : (c.length === 3 ? 12 : 9.5);
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 42 28" width="42" height="28">\n' +
+      '  <rect width="42" height="28" rx="4" fill="' + bg + '"/>\n' +
+      '  <rect x="0.75" y="0.75" width="40.5" height="26.5" rx="3.25" fill="none" stroke="rgba(255,255,255,0.32)" stroke-width="1.5"/>\n' +
+      '  <text x="21" y="14.5" fill="#ffffff" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="' + fontSize + '" font-weight="800" text-anchor="middle" dominant-baseline="central" letter-spacing="0.5">' + c + '</text>\n' +
+      '</svg>\n';
+  }
+
+  function resolveFlagSrc(flagPath) {
+    if (!flagPath || typeof flagPath !== 'string') return '';
+    var clean = flagPath.trim();
+    if (clean.indexOf('assets/flags/') === 0) {
+      var fname = clean.slice('assets/flags/'.length);
+      if (flagsState.uploads && flagsState.uploads[fname] && flagsState.uploads[fname].dataUrl) {
+        return flagsState.uploads[fname].dataUrl;
+      }
+    }
+    return clean;
+  }
+
+  function normalizeCustomAreaRecord(rec) {
+    if (!rec || typeof rec !== 'object') return null;
+    var code = String(rec.id || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+    if (!code || DEFAULT_AREAS[code]) return null;
+    var prefix = String(rec.filePrefix || code).toLowerCase().replace(/[^a-z0-9]/g, '') || code.toLowerCase();
+    var name = String(rec.name || code).trim() || code;
+    var title = String(rec.title || ('Pouchen ' + name)).trim() || ('Pouchen ' + name);
+    var org = String(rec.org || (title + ' · ' + code + '-IT Team')).trim() || (title + ' · ' + code + '-IT Team');
+    var ipPrefix = normalizeIpPrefix(rec.ipPrefix || '');
+    var flag = String(rec.flag || ('assets/flags/' + prefix + '.svg')).trim();
+    var subtitle = String(rec.subtitle || ((ipPrefix ? (ipPrefix + 'x.x · ') : '') + title)).trim();
+    return {
+      id: code,
+      name: name,
+      title: title,
+      org: org,
+      flag: flag,
+      filePrefix: prefix,
+      ipPrefix: ipPrefix,
+      subtitle: subtitle,
+      flagColor: rec.flagColor || '#0b6bcb',
+      ipPattern: buildIpPattern(ipPrefix),
+      isDefault: false,
+      isCustom: true
+    };
+  }
+
+  function serializeCustomAreaRecord(rec) {
+    return {
+      id: rec.id,
+      name: rec.name,
+      title: rec.title,
+      org: rec.org,
+      flag: rec.flag,
+      filePrefix: rec.filePrefix,
+      ipPrefix: rec.ipPrefix || '',
+      flagColor: rec.flagColor || '#0b6bcb'
+    };
+  }
+
+  function rebuildAreasRegistry(emitEvent) {
+    Object.keys(AREAS).forEach(function (k) { delete AREAS[k]; });
+    Object.keys(DEFAULT_AREAS).forEach(function (k) {
+      AREAS[k] = Object.assign({}, DEFAULT_AREAS[k]);
+    });
+    (customAreasState.areas || []).forEach(function (raw) {
+      var norm = normalizeCustomAreaRecord(raw);
+      if (norm && !AREAS[norm.id]) {
+        AREAS[norm.id] = norm;
+      }
+    });
+    window.POUCHEN_AREAS = AREAS;
+    if (emitEvent && typeof window !== 'undefined' && window.dispatchEvent) {
+      try {
+        window.dispatchEvent(new CustomEvent('pouchen:areaschange', { detail: getAvailableAreas() }));
+      } catch (e) {}
+    }
+  }
+
+  function loadCustomAreasLocalState() {
+    try {
+      var raw = localStorage.getItem(CUSTOM_AREAS_STORAGE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          if (Array.isArray(parsed.serverAreas)) {
+            customAreasState.serverAreas = parsed.serverAreas.map(normalizeCustomAreaRecord).filter(Boolean).map(serializeCustomAreaRecord);
+          }
+          if (Array.isArray(parsed.areas)) {
+            customAreasState.areas = parsed.areas.map(normalizeCustomAreaRecord).filter(Boolean).map(serializeCustomAreaRecord);
+          }
+          if (Array.isArray(parsed.deletedFiles)) {
+            customAreasState.deletedFiles = parsed.deletedFiles.filter(Boolean);
+          }
+          customAreasState.dirty = Boolean(parsed.dirty);
+        }
+      }
+    } catch (e) {}
+    try {
+      var rawFlags = localStorage.getItem(FLAGS_STATE_KEY);
+      if (rawFlags) {
+        var parsedFlags = JSON.parse(rawFlags);
+        if (parsedFlags && parsedFlags.uploads && typeof parsedFlags.uploads === 'object') {
+          flagsState.uploads = parsedFlags.uploads;
+        }
+      }
+    } catch (e) {}
+    rebuildAreasRegistry(false);
+  }
+
+  function saveCustomAreasLocalState() {
+    try {
+      localStorage.setItem(CUSTOM_AREAS_STORAGE_KEY, JSON.stringify({
+        serverAreas: customAreasState.serverAreas || [],
+        areas: customAreasState.areas || [],
+        deletedFiles: customAreasState.deletedFiles || [],
+        dirty: Boolean(customAreasState.dirty)
+      }));
+    } catch (e) {}
+    try {
+      localStorage.setItem(FLAGS_STATE_KEY, JSON.stringify({
+        uploads: flagsState.uploads || {}
+      }));
+    } catch (e) {}
+  }
+
+  function syncCustomAreasFromMeta(metaData) {
+    if (!metaData || typeof metaData !== 'object') return;
+    var serverList = Array.isArray(metaData.areas)
+      ? metaData.areas.map(normalizeCustomAreaRecord).filter(Boolean).map(serializeCustomAreaRecord)
+      : [];
+    customAreasState.serverAreas = serverList;
+    if (!customAreasState.dirty) {
+      customAreasState.areas = cloneJson(serverList);
+      customAreasState.deletedFiles = [];
+      saveCustomAreasLocalState();
+      rebuildAreasRegistry(true);
+    } else {
+      saveCustomAreasLocalState();
+    }
+  }
+
+  loadCustomAreasLocalState();
 
   var currentArea = 'MM';
   window.POUCHEN_AREAS = AREAS;
@@ -171,14 +370,13 @@
       var displayVer = /^\d/.test(ver) ? ('v' + ver) : ver;
       var formattedTs = formatUpdatedAt(catalogData.updatedAt);
       var oneLineTip = 'Released Version: ' + displayVer + (formattedTs ? ' · Last Updated: ' + formattedTs : '');
-      var hv = document.getElementById('headerVersion');
-      var hvb = document.getElementById('headerVersionBtn');
-      var hvt = document.getElementById('headerVersionTooltip');
+      var fv = document.getElementById('footerVersion');
       var av = document.getElementById('aboutVersionBadge');
       var avVal = document.getElementById('aboutVersionValue');
-      if (hv) hv.textContent = 'Ver : ' + ver;
-      if (hvt) hvt.textContent = oneLineTip;
-      if (hvb) hvb.setAttribute('aria-label', oneLineTip + ' (Admin Portal Ctrl+Alt+L)');
+      if (fv) {
+        fv.textContent = 'ver:' + ver;
+        fv.title = oneLineTip;
+      }
       if (avVal) avVal.textContent = displayVer;
       if (av) av.title = oneLineTip + ' · Click for Admin Portal (Ctrl+Alt+L)';
       var areaSub = document.getElementById('headerAreaSub');
@@ -208,9 +406,13 @@
   function getIpRegion(ip) {
     if (!ip) return null;
     var s = String(ip).trim();
-    if (s.indexOf('172.23.') === 0) return { code: 'MM', name: 'Myanmar (MM)' };
-    if (s.indexOf('172.17.') === 0) return { code: 'TW', name: 'Taiwan (TW)' };
-    if (s.indexOf('172.22.') === 0) return { code: 'VN', name: 'Vietnam (VN)' };
+    var areaKeys = Object.keys(AREAS);
+    for (var i = 0; i < areaKeys.length; i++) {
+      var a = AREAS[areaKeys[i]];
+      if (a && a.ipPattern && a.ipPattern.test(s)) {
+        return { code: a.id, name: a.name + ' (' + a.id + ')' };
+      }
+    }
     if (isInternalIpv4(s)) {
       return { code: 'LAN', name: 'Internal Network' };
     }
@@ -322,9 +524,10 @@
             try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
           }
 
-          // Prioritize Pouchen factory subnets: MM (172.23), TW (172.17), VN (172.22)
+          // Prioritize registered Pouchen regional subnets
           var matchPouchen = gatheredIps.find(function (ip) {
-            return ip.indexOf('172.23.') === 0 || ip.indexOf('172.17.') === 0 || ip.indexOf('172.22.') === 0;
+            var reg = getIpRegion(ip);
+            return Boolean(reg && reg.code && reg.code !== 'LAN');
           });
           if (matchPouchen) return resolve(matchPouchen);
 
@@ -359,7 +562,8 @@
             var addr = ice.candidate.address || '';
             if (addr && isInternalIpv4(addr) && gatheredIps.indexOf(addr) === -1) {
               gatheredIps.push(addr);
-              if (addr.indexOf('172.23.') === 0 || addr.indexOf('172.17.') === 0 || addr.indexOf('172.22.') === 0) {
+              var addrReg = getIpRegion(addr);
+              if (addrReg && addrReg.code !== 'LAN') {
                 finish();
                 return;
               }
@@ -371,8 +575,9 @@
               var foundIp = m[1];
               if (isInternalIpv4(foundIp) && gatheredIps.indexOf(foundIp) === -1) {
                 gatheredIps.push(foundIp);
-                // If it's a Pouchen regional subnet, finish immediately
-                if (foundIp.indexOf('172.23.') === 0 || foundIp.indexOf('172.17.') === 0 || foundIp.indexOf('172.22.') === 0) {
+                // If it's a registered Pouchen regional subnet, finish immediately
+                var fReg = getIpRegion(foundIp);
+                if (fReg && fReg.code !== 'LAN') {
                   finish();
                   return;
                 }
@@ -478,17 +683,10 @@
       setClientIp(ip || null);
       if (ip) {
         console.log('[Area] Detected client IPv4:', ip);
-        if (ip.indexOf('172.23.') === 0) {
-          setDetectedAreaRecord('MM');
-          return 'MM';
-        }
-        if (ip.indexOf('172.17.') === 0) {
-          setDetectedAreaRecord('TW');
-          return 'TW';
-        }
-        if (ip.indexOf('172.22.') === 0) {
-          setDetectedAreaRecord('VN');
-          return 'VN';
+        var detectedReg = getIpRegion(ip);
+        if (detectedReg && detectedReg.code && detectedReg.code !== 'LAN' && AREAS[detectedReg.code]) {
+          setDetectedAreaRecord(detectedReg.code);
+          return detectedReg.code;
         }
       }
 
@@ -545,6 +743,8 @@
         var metaData = jsons[3] || {};
         var memData = jsons[4] || {};
 
+        syncCustomAreasFromMeta(metaData);
+
         var rawCats = catData.categories || [{ id: 'all', serial: 0, key: 'category.all', label: { en: 'All', my: 'အားလုံး', 'zh-TW': '全部' } }];
         var normCats = normalizeSerialList(rawCats, true);
         var normTags = normalizeSerialList(tagData.tags || [], false);
@@ -566,6 +766,7 @@
         serverBaselineByArea[targetArea] = {
           version: metaData.version || '1.1.0',
           updatedAt: metaData.updatedAt || '',
+          _existsOnServer: true,
           systems: cloneJson(normSys),
           categories: cloneJson(normCats),
           tags: cloneJson(normTags),
@@ -598,9 +799,24 @@
   }
 
   function loadData(explicitArea) {
-    var determineAreaPromise = explicitArea ? Promise.resolve(explicitArea.toUpperCase()) : resolveInitialArea();
+    var metaBootstrapPromise = fetchNoCache('data/meta.json')
+      .then(function (r) { return r.ok ? r.json().catch(function () { return null; }) : null; })
+      .then(function (meta) {
+        if (meta) syncCustomAreasFromMeta(meta);
+        return meta;
+      })
+      .catch(function () { return null; });
 
-    return determineAreaPromise.then(function (selectedArea) {
+    var determineAreaPromise = metaBootstrapPromise.then(function (bootMeta) {
+      var areaPromise = explicitArea ? Promise.resolve(explicitArea.toUpperCase()) : resolveInitialArea();
+      return areaPromise.then(function (selectedArea) {
+        return { selectedArea: selectedArea, bootMeta: bootMeta };
+      });
+    });
+
+    return determineAreaPromise.then(function (ctx) {
+      var selectedArea = ctx.selectedArea;
+      var bootMeta = ctx.bootMeta;
       currentArea = (AREAS[selectedArea] ? selectedArea : 'MM');
       try {
         localStorage.setItem(AREA_STORAGE_KEY, currentArea);
@@ -617,10 +833,14 @@
       }
 
       if (savedData) {
-        return fetchNoCache('data/meta.json')
-          .then(function (r) { return r.ok ? r.json() : null; })
+        var checkMetaPromise = bootMeta
+          ? Promise.resolve(bootMeta)
+          : fetchNoCache('data/meta.json').then(function (r) { return r.ok ? r.json() : null; });
+
+        return checkMetaPromise
           .then(function (serverMeta) {
             if (serverMeta) {
+              syncCustomAreasFromMeta(serverMeta);
               var serverTs = serverMeta.updatedAt || '';
               var serverVer = serverMeta.version || '';
               var localTs = savedData.updatedAt || '';
@@ -696,57 +916,103 @@
   }
 
   function reloadFromServer() {
-    var storageKey = getStorageKey(currentArea);
+    var prevArea = currentArea;
+    var allAreaKeys = Object.keys(AREAS);
     try {
-      localStorage.removeItem(storageKey);
+      allAreaKeys.forEach(function (ak) {
+        localStorage.removeItem(getStorageKey(ak));
+      });
       localStorage.removeItem(WEBHOOK_STORAGE_KEY);
       localStorage.removeItem(ICONS_STATE_KEY);
       localStorage.removeItem(USERS_STORAGE_KEY);
+      localStorage.removeItem(CUSTOM_AREAS_STORAGE_KEY);
+      localStorage.removeItem(FLAGS_STATE_KEY);
       localStorage.removeItem('pouchen.card_order');
     } catch (e) {}
     iconsState.uploads = {};
     iconsState.deletes = {};
     iconsState.manifestDirty = false;
     usersState.dirty = false;
-    return Promise.all([
-      fetchAllFromServer(currentArea),
-      loadIconsManifest(),
-      loadUsers(true),
-      fetchAllRegionMembers(),
-      fetchAllRegionSystems()
-    ]).then(function (res) {
-      window.POUCHEN_ICONS = getIcons();
-      try {
-        window.dispatchEvent(new CustomEvent('pouchen:iconschange', { detail: window.POUCHEN_ICONS }));
-      } catch (e) {}
-      try {
-        window.dispatchEvent(new CustomEvent('pouchen:userschange', { detail: usersState.users }));
-      } catch (e) {}
-      window.dispatchEvent(new CustomEvent('pouchen:datachange', { detail: catalogData }));
-      return res[0];
-    });
+    customAreasState.areas = cloneJson(customAreasState.serverAreas || []);
+    customAreasState.deletedFiles = [];
+    customAreasState.dirty = false;
+    flagsState.uploads = {};
+    rebuildAreasRegistry(false);
+
+    return fetchNoCache('data/meta.json')
+      .then(function (r) { return r.ok ? r.json().catch(function () { return null; }) : null; })
+      .catch(function () { return null; })
+      .then(function (meta) {
+        if (meta) syncCustomAreasFromMeta(meta);
+        if (!AREAS[currentArea]) {
+          currentArea = 'MM';
+          try { localStorage.setItem(AREA_STORAGE_KEY, currentArea); } catch (e) {}
+        }
+        return Promise.all([
+          fetchAllFromServer(currentArea),
+          loadIconsManifest(),
+          loadUsers(true),
+          fetchAllRegionMembers(),
+          fetchAllRegionSystems()
+        ]);
+      })
+      .then(function (res) {
+        window.POUCHEN_ICONS = getIcons();
+        try {
+          window.dispatchEvent(new CustomEvent('pouchen:areaschange', { detail: getAvailableAreas() }));
+        } catch (e) {}
+        if (prevArea !== currentArea) {
+          try {
+            window.dispatchEvent(new CustomEvent('pouchen:areachange', { detail: { area: currentArea } }));
+          } catch (e) {}
+        }
+        try {
+          window.dispatchEvent(new CustomEvent('pouchen:iconschange', { detail: window.POUCHEN_ICONS }));
+        } catch (e) {}
+        try {
+          window.dispatchEvent(new CustomEvent('pouchen:userschange', { detail: usersState.users }));
+        } catch (e) {}
+        window.dispatchEvent(new CustomEvent('pouchen:datachange', { detail: catalogData }));
+        return res[0];
+      });
   }
 
   function markPushed(targetArea) {
     var a = (targetArea || currentArea).toUpperCase();
-    if (a !== currentArea) {
+    var pushedNow = new Date().toISOString();
+    Object.keys(AREAS).forEach(function (ak) {
+      if (ak === currentArea) return;
       try {
-        var otherKey = getStorageKey(a);
+        var otherKey = getStorageKey(ak);
         var rawOther = localStorage.getItem(otherKey);
         if (rawOther) {
           var parsedOther = JSON.parse(rawOther);
-          parsedOther._localDirty = false;
-          parsedOther._pushedAt = parsedOther.updatedAt || new Date().toISOString();
-          localStorage.setItem(otherKey, JSON.stringify(parsedOther, null, 2));
+          if (parsedOther && (parsedOther._localDirty || parsedOther._isNewWorkspace || ak === a)) {
+            parsedOther._localDirty = false;
+            delete parsedOther._isNewWorkspace;
+            parsedOther._pushedAt = parsedOther.updatedAt || pushedNow;
+            localStorage.setItem(otherKey, JSON.stringify(parsedOther, null, 2));
+            serverBaselineByArea[ak] = {
+              version: parsedOther.version || catalogData.version || '1.1.0',
+              updatedAt: parsedOther.updatedAt || '',
+              _existsOnServer: true,
+              systems: cloneJson(parsedOther.systems || []),
+              categories: cloneJson(parsedOther.categories || []),
+              tags: cloneJson(parsedOther.tags || []),
+              members: cloneJson(parsedOther.team || [])
+            };
+          }
         }
       } catch (e) {}
-      return;
-    }
+    });
+
     catalogData._localDirty = false;
-    catalogData._pushedAt = catalogData.updatedAt || new Date().toISOString();
+    delete catalogData._isNewWorkspace;
+    catalogData._pushedAt = catalogData.updatedAt || pushedNow;
     serverBaselineByArea[currentArea] = {
       version: catalogData.version || '1.1.0',
       updatedAt: catalogData.updatedAt || '',
+      _existsOnServer: true,
       systems: cloneJson(catalogData.systems || []),
       categories: cloneJson(catalogData.categories || []),
       tags: cloneJson(catalogData.tags || []),
@@ -756,8 +1022,18 @@
     usersState.dirty = false;
     usersState.inRepo = true;
     saveUsersLocalState();
+
+    customAreasState.serverAreas = cloneJson(customAreasState.areas || []);
+    customAreasState.deletedFiles = [];
+    customAreasState.dirty = false;
+    flagsState.uploads = {};
+    saveCustomAreasLocalState();
+
     try {
       localStorage.setItem(getStorageKey(currentArea), JSON.stringify(catalogData, null, 2));
+    } catch (e) {}
+    try {
+      window.dispatchEvent(new CustomEvent('pouchen:areaschange', { detail: getAvailableAreas() }));
     } catch (e) {}
     try {
       window.dispatchEvent(new CustomEvent('pouchen:datachange', { detail: catalogData }));
@@ -1455,7 +1731,278 @@
   }
 
   function getAvailableAreas() {
-    return Object.keys(AREAS).map(function (k) { return AREAS[k]; });
+    return Object.keys(AREAS).map(function (k) {
+      var a = AREAS[k];
+      return Object.assign({}, a, {
+        flagSrc: resolveFlagSrc(a.flag) || a.flag
+      });
+    });
+  }
+
+  function getAreaMeta(areaCode) {
+    var code = String(areaCode || currentArea).toUpperCase();
+    var a = AREAS[code] || AREAS.MM;
+    return Object.assign({}, a, {
+      flagSrc: resolveFlagSrc(a.flag) || a.flag
+    });
+  }
+
+  function buildStarterCategories() {
+    return [
+      { serial: 0, id: 'all', key: 'category.all', label: { en: 'All', my: 'အားလုံး', 'zh-TW': '全部', vi: 'All' } },
+      { serial: 1, id: 'production', key: 'category.production', label: { en: 'PRODUCTION', my: 'PRODUCTION', 'zh-TW': 'PRODUCTION', vi: 'PRODUCTION' } },
+      { serial: 2, id: 'uat-test', key: 'category.uat-test', label: { en: 'UAT-TEST', my: 'UAT-TEST', 'zh-TW': 'UAT-TEST', vi: 'UAT-TEST' } },
+      { serial: 3, id: 'it', key: 'category.it', label: { en: 'IT', my: 'IT', 'zh-TW': 'IT', vi: 'IT' } },
+      { serial: 4, id: 'other', key: 'category.other', label: { en: 'OTHER', my: 'OTHER', 'zh-TW': 'OTHER', vi: 'OTHER' } }
+    ];
+  }
+
+  function buildStarterTags() {
+    return [
+      { serial: 1, id: 'prd', key: 'tag.prd', label: { en: 'PRD', my: 'PRD', 'zh-TW': 'PRD', vi: 'PRD' } },
+      { serial: 2, id: 'qas', key: 'tag.qas', label: { en: 'QAS', my: 'QAS', 'zh-TW': 'QAS', vi: 'QAS' } },
+      { serial: 3, id: 'it', key: 'tag.it', label: { en: 'IT', my: 'IT', 'zh-TW': 'IT', vi: 'IT' } }
+    ];
+  }
+
+  function createWorkspace(payload) {
+    payload = payload || {};
+    var code = String(payload.id || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+    if (!code || code.length < 2) {
+      return { ok: false, error: 'Workspace code must be 2-6 uppercase letters or digits (e.g. ID, KH, BD).' };
+    }
+    if (AREAS[code]) {
+      return { ok: false, error: 'Workspace "' + code + '" already exists.' };
+    }
+    var name = String(payload.name || '').trim();
+    if (!name) {
+      return { ok: false, error: 'Country / Region name is required.' };
+    }
+
+    var prefix = code.toLowerCase();
+    var title = String(payload.title || '').trim() || ('Pouchen ' + name);
+    var org = String(payload.org || '').trim() || (title + ' · ' + code + '-IT Team');
+    var ipPrefix = normalizeIpPrefix(payload.ipPrefix || '');
+    var flagColor = /^#[0-9a-f]{3,6}$/i.test(String(payload.flagColor || '').trim()) ? String(payload.flagColor).trim() : '#0b6bcb';
+
+    var flagFileName = prefix + '.svg';
+    var flagDataUrl = '';
+    var flagBase64 = '';
+    if (payload.flagUpload && payload.flagUpload.base64 && payload.flagUpload.dataUrl) {
+      var upName = String(payload.flagUpload.name || 'flag.png');
+      var dotIdx = upName.lastIndexOf('.');
+      var ext = dotIdx > 0 ? upName.slice(dotIdx).toLowerCase() : '.png';
+      if (!/^\.(svg|png|jpe?g|webp|gif|ico)$/.test(ext)) ext = '.png';
+      flagFileName = prefix + ext;
+      flagDataUrl = payload.flagUpload.dataUrl;
+      flagBase64 = payload.flagUpload.base64;
+    } else {
+      var svgText = generateRegionFlagSvg(code, flagColor);
+      flagBase64 = encodeSvgToBase64(svgText);
+      flagDataUrl = 'data:image/svg+xml;base64,' + flagBase64;
+    }
+
+    var flagPath = 'assets/flags/' + flagFileName;
+    flagsState.uploads[flagFileName] = {
+      name: flagFileName,
+      path: flagPath,
+      dataUrl: flagDataUrl,
+      base64: flagBase64,
+      action: 'create'
+    };
+
+    var rec = serializeCustomAreaRecord({
+      id: code,
+      name: name,
+      title: title,
+      org: org,
+      flag: flagPath,
+      filePrefix: prefix,
+      ipPrefix: ipPrefix,
+      flagColor: flagColor
+    });
+
+    // Clear stale delete entries if re-creating same prefix
+    var paths = {
+      systems: 'data/' + prefix + 'systems.json',
+      categories: 'data/' + prefix + 'categories.json',
+      tags: 'data/' + prefix + 'tags.json',
+      members: 'data/' + prefix + 'members.json'
+    };
+    customAreasState.deletedFiles = (customAreasState.deletedFiles || []).filter(function (p) {
+      return p !== paths.systems && p !== paths.categories && p !== paths.tags && p !== paths.members && p !== flagPath;
+    });
+
+    customAreasState.areas.push(rec);
+    customAreasState.dirty = true;
+
+    var includeStarter = payload.includeStarterData !== false;
+    var nowIso = new Date().toISOString();
+    var initCats = includeStarter
+      ? buildStarterCategories()
+      : [{ serial: 0, id: 'all', key: 'category.all', label: { en: 'All', my: 'အားလုံး', 'zh-TW': '全部', vi: 'All' } }];
+    var initTags = includeStarter ? buildStarterTags() : [];
+    var initCatalog = {
+      version: catalogData.version || '1.1.0',
+      updatedAt: nowIso,
+      webhookUrl: catalogData.webhookUrl || DEFAULT_DATA.webhookUrl,
+      contactEmail: catalogData.contactEmail || DEFAULT_DATA.contactEmail,
+      categories: initCats,
+      tags: initTags,
+      systems: [],
+      team: [],
+      _localDirty: true,
+      _isNewWorkspace: true
+    };
+    try {
+      localStorage.setItem(getStorageKey(code), JSON.stringify(initCatalog, null, 2));
+    } catch (e) {}
+
+    serverBaselineByArea[code] = {
+      version: catalogData.version || '1.1.0',
+      updatedAt: '',
+      _existsOnServer: false,
+      systems: [],
+      categories: [],
+      tags: [],
+      members: []
+    };
+    allRegionSystemsByArea[code] = [];
+    allRegionMembersByArea[code] = [];
+
+    saveCustomAreasLocalState();
+    rebuildAreasRegistry(true);
+    catalogData.updatedAt = nowIso;
+    try {
+      window.dispatchEvent(new CustomEvent('pouchen:datachange', { detail: catalogData }));
+    } catch (e) {}
+
+    return { ok: true, area: getAreaMeta(code) };
+  }
+
+  function updateCustomWorkspace(id, payload) {
+    var code = String(id || '').toUpperCase();
+    if (!code || DEFAULT_AREAS[code]) {
+      return { ok: false, error: 'Built-in workspaces (MM, TW, VN) cannot be modified here.' };
+    }
+    var idx = (customAreasState.areas || []).findIndex(function (a) { return a.id === code; });
+    if (idx === -1) {
+      return { ok: false, error: 'Custom workspace "' + code + '" not found.' };
+    }
+    payload = payload || {};
+    var prev = customAreasState.areas[idx];
+    var name = payload.name !== undefined ? String(payload.name).trim() : prev.name;
+    if (!name) return { ok: false, error: 'Country / Region name is required.' };
+    var title = payload.title !== undefined ? (String(payload.title).trim() || ('Pouchen ' + name)) : prev.title;
+    var org = payload.org !== undefined ? (String(payload.org).trim() || (title + ' · ' + code + '-IT Team')) : prev.org;
+    var ipPrefix = payload.ipPrefix !== undefined ? normalizeIpPrefix(payload.ipPrefix) : prev.ipPrefix;
+    var flagColor = payload.flagColor && /^#[0-9a-f]{3,6}$/i.test(String(payload.flagColor).trim())
+      ? String(payload.flagColor).trim()
+      : (prev.flagColor || '#0b6bcb');
+
+    var flagPath = prev.flag;
+    var prefix = prev.filePrefix || code.toLowerCase();
+    if (payload.flagUpload && payload.flagUpload.base64 && payload.flagUpload.dataUrl) {
+      var upName = String(payload.flagUpload.name || 'flag.png');
+      var dotIdx = upName.lastIndexOf('.');
+      var ext = dotIdx > 0 ? upName.slice(dotIdx).toLowerCase() : '.png';
+      if (!/^\.(svg|png|jpe?g|webp|gif|ico)$/.test(ext)) ext = '.png';
+      var fname = prefix + ext;
+      flagPath = 'assets/flags/' + fname;
+      flagsState.uploads[fname] = {
+        name: fname,
+        path: flagPath,
+        dataUrl: payload.flagUpload.dataUrl,
+        base64: payload.flagUpload.base64,
+        action: (customAreasState.serverAreas || []).some(function (sa) { return sa.flag === flagPath; }) ? 'update' : 'create'
+      };
+    } else if (payload.flagColor && flagPath.indexOf('.svg') !== -1 && (!prev.flagColor || payload.flagColor !== prev.flagColor)) {
+      var fnameSvg = prefix + '.svg';
+      flagPath = 'assets/flags/' + fnameSvg;
+      var svgText = generateRegionFlagSvg(code, flagColor);
+      var b64 = encodeSvgToBase64(svgText);
+      flagsState.uploads[fnameSvg] = {
+        name: fnameSvg,
+        path: flagPath,
+        dataUrl: 'data:image/svg+xml;base64,' + b64,
+        base64: b64,
+        action: (customAreasState.serverAreas || []).some(function (sa) { return sa.flag === flagPath; }) ? 'update' : 'create'
+      };
+    }
+
+    customAreasState.areas[idx] = serializeCustomAreaRecord({
+      id: code,
+      name: name,
+      title: title,
+      org: org,
+      flag: flagPath,
+      filePrefix: prefix,
+      ipPrefix: ipPrefix,
+      flagColor: flagColor
+    });
+    customAreasState.dirty = true;
+    saveCustomAreasLocalState();
+    rebuildAreasRegistry(true);
+    syncGlobals();
+    try {
+      window.dispatchEvent(new CustomEvent('pouchen:datachange', { detail: catalogData }));
+    } catch (e) {}
+    return { ok: true, area: getAreaMeta(code) };
+  }
+
+  function deleteCustomWorkspace(id) {
+    var code = String(id || '').toUpperCase();
+    if (!code || DEFAULT_AREAS[code]) {
+      return { ok: false, error: 'Built-in workspaces (MM, TW, VN) cannot be deleted.' };
+    }
+    var target = (customAreasState.areas || []).find(function (a) { return a.id === code; });
+    if (!target) return { ok: false, error: 'Workspace "' + code + '" not found.' };
+
+    var prefix = target.filePrefix || code.toLowerCase();
+    var wasOnServer = (customAreasState.serverAreas || []).some(function (a) { return a.id === code; });
+    if (wasOnServer) {
+      var delList = [
+        'data/' + prefix + 'systems.json',
+        'data/' + prefix + 'categories.json',
+        'data/' + prefix + 'tags.json',
+        'data/' + prefix + 'members.json'
+      ];
+      if (target.flag && target.flag.indexOf('assets/flags/') === 0) {
+        delList.push(target.flag);
+      }
+      delList.forEach(function (p) {
+        if (customAreasState.deletedFiles.indexOf(p) === -1) {
+          customAreasState.deletedFiles.push(p);
+        }
+      });
+    }
+
+    if (target.flag && target.flag.indexOf('assets/flags/') === 0) {
+      var fName = target.flag.slice('assets/flags/'.length);
+      if (flagsState.uploads && flagsState.uploads[fName]) {
+        delete flagsState.uploads[fName];
+      }
+    }
+
+    customAreasState.areas = (customAreasState.areas || []).filter(function (a) { return a.id !== code; });
+    customAreasState.dirty = true;
+    try { localStorage.removeItem(getStorageKey(code)); } catch (e) {}
+    delete serverBaselineByArea[code];
+    delete allRegionSystemsByArea[code];
+    delete allRegionMembersByArea[code];
+
+    saveCustomAreasLocalState();
+    rebuildAreasRegistry(true);
+
+    if (currentArea === code) {
+      return switchArea('MM').then(function () {
+        return { ok: true, switchedTo: 'MM' };
+      });
+    }
+    try {
+      window.dispatchEvent(new CustomEvent('pouchen:datachange', { detail: catalogData }));
+    } catch (e) {}
+    return Promise.resolve({ ok: true });
   }
 
   function getRawData() {
@@ -1483,10 +2030,15 @@
   }
 
   function exportMetaJson() {
-    return JSON.stringify({
+    var out = {
       version: catalogData.version || '1.1.0',
       updatedAt: catalogData.updatedAt || new Date().toISOString()
-    }, null, 2);
+    };
+    if ((customAreasState.areas && customAreasState.areas.length > 0) ||
+        (customAreasState.serverAreas && customAreasState.serverAreas.length > 0)) {
+      out.areas = (customAreasState.areas || []).map(serializeCustomAreaRecord);
+    }
+    return JSON.stringify(out, null, 2);
   }
 
   function exportMembersJson() {
@@ -1941,22 +2493,24 @@
       fetchNoCache(paths.meta).catch(function () { return null; }),
       fetchNoCache(paths.members).catch(function () { return null; })
     ]).then(function (responses) {
+      var existsOnServer = Boolean(responses[0] && responses[0].ok);
       return Promise.all(responses.map(function (r) {
         return (r && r.ok) ? r.json().catch(function () { return {}; }) : {};
-      }));
-    }).then(function (jsons) {
-      serverBaselineByArea[targetArea] = {
-        version: (jsons[3] && jsons[3].version) || '1.1.0',
-        updatedAt: (jsons[3] && jsons[3].updatedAt) || '',
-        systems: cloneJson(normalizeSerialList((jsons[0] && jsons[0].systems) || [], false)),
-        categories: cloneJson(normalizeSerialList((jsons[1] && jsons[1].categories) || [], true)),
-        tags: cloneJson(normalizeSerialList((jsons[2] && jsons[2].tags) || [], false)),
-        members: cloneJson(normalizeSerialList((jsons[4] && jsons[4].members) || [], false))
-      };
-      try {
-        window.dispatchEvent(new CustomEvent('pouchen:datachange', { detail: catalogData }));
-      } catch (e) {}
-      return serverBaselineByArea[targetArea];
+      })).then(function (jsons) {
+        serverBaselineByArea[targetArea] = {
+          version: (jsons[3] && jsons[3].version) || '1.1.0',
+          updatedAt: (jsons[3] && jsons[3].updatedAt) || '',
+          _existsOnServer: existsOnServer,
+          systems: cloneJson(normalizeSerialList((jsons[0] && jsons[0].systems) || [], false)),
+          categories: cloneJson(normalizeSerialList((jsons[1] && jsons[1].categories) || [], true)),
+          tags: cloneJson(normalizeSerialList((jsons[2] && jsons[2].tags) || [], false)),
+          members: cloneJson(normalizeSerialList((jsons[4] && jsons[4].members) || [], false))
+        };
+        try {
+          window.dispatchEvent(new CustomEvent('pouchen:datachange', { detail: catalogData }));
+        } catch (e) {}
+        return serverBaselineByArea[targetArea];
+      });
     }).catch(function () {
       return null;
     });
@@ -2471,60 +3025,117 @@
     var totalAdded = 0;
     var totalRemoved = 0;
 
-    if (base) {
-      if (JSON.stringify(base.systems || []) !== JSON.stringify(catalogData.systems || [])) {
-        var oldSys = JSON.stringify({ systems: base.systems || [] }, null, 2);
-        var newSys = JSON.stringify({ systems: catalogData.systems || [] }, null, 2);
+    function pushAreaDiffs(areaCode, areaData, areaBase) {
+      var aPaths = getAreaFilePaths(areaCode);
+      var aMeta = AREAS[areaCode] || AREAS.MM;
+      var isNewArea = Boolean((areaBase && areaBase._existsOnServer === false) || areaData._isNewWorkspace);
+      var fileStatus = isNewArea ? 'added' : 'modified';
+
+      if (isNewArea || JSON.stringify((areaBase && areaBase.systems) || []) !== JSON.stringify(areaData.systems || [])) {
+        var oldSys = isNewArea ? '' : JSON.stringify({ systems: (areaBase && areaBase.systems) || [] }, null, 2);
+        var newSys = JSON.stringify({ version: areaData.version || '1.1.0', updatedAt: areaData.updatedAt || '', systems: areaData.systems || [] }, null, 2);
         var sysDiff = computeLineDiffHunks(oldSys, newSys);
-        files.push({ path: paths.systems, status: 'modified', kind: 'json', added: sysDiff.added, removed: sysDiff.removed, lines: sysDiff.lines });
+        files.push({ path: aPaths.systems, status: fileStatus, kind: 'json', added: sysDiff.added, removed: sysDiff.removed, lines: sysDiff.lines });
         totalAdded += sysDiff.added;
         totalRemoved += sysDiff.removed;
       }
-      if (JSON.stringify(base.categories || []) !== JSON.stringify(catalogData.categories || [])) {
-        var oldCat = JSON.stringify({ categories: base.categories || [] }, null, 2);
-        var newCat = JSON.stringify({ categories: catalogData.categories || [] }, null, 2);
+      if (isNewArea || JSON.stringify((areaBase && areaBase.categories) || []) !== JSON.stringify(areaData.categories || [])) {
+        var oldCat = isNewArea ? '' : JSON.stringify({ categories: (areaBase && areaBase.categories) || [] }, null, 2);
+        var newCat = JSON.stringify({ categories: areaData.categories || [] }, null, 2);
         var catDiff = computeLineDiffHunks(oldCat, newCat);
-        files.push({ path: paths.categories, status: 'modified', kind: 'json', added: catDiff.added, removed: catDiff.removed, lines: catDiff.lines });
+        files.push({ path: aPaths.categories, status: fileStatus, kind: 'json', added: catDiff.added, removed: catDiff.removed, lines: catDiff.lines });
         totalAdded += catDiff.added;
         totalRemoved += catDiff.removed;
       }
-      if (JSON.stringify(base.tags || []) !== JSON.stringify(catalogData.tags || [])) {
-        var oldTag = JSON.stringify({ tags: base.tags || [] }, null, 2);
-        var newTag = JSON.stringify({ tags: catalogData.tags || [] }, null, 2);
+      if (isNewArea || JSON.stringify((areaBase && areaBase.tags) || []) !== JSON.stringify(areaData.tags || [])) {
+        var oldTag = isNewArea ? '' : JSON.stringify({ tags: (areaBase && areaBase.tags) || [] }, null, 2);
+        var newTag = JSON.stringify({ tags: areaData.tags || [] }, null, 2);
         var tagDiff = computeLineDiffHunks(oldTag, newTag);
-        files.push({ path: paths.tags, status: 'modified', kind: 'json', added: tagDiff.added, removed: tagDiff.removed, lines: tagDiff.lines });
+        files.push({ path: aPaths.tags, status: fileStatus, kind: 'json', added: tagDiff.added, removed: tagDiff.removed, lines: tagDiff.lines });
         totalAdded += tagDiff.added;
         totalRemoved += tagDiff.removed;
       }
-      if (JSON.stringify(base.members || []) !== JSON.stringify(catalogData.team || [])) {
-        var curMeta = AREAS[currentArea] || AREAS.MM;
-        var oldMem = JSON.stringify({ organization: curMeta.org || 'IT Team', members: base.members || [] }, null, 2);
-        var newMem = JSON.stringify({ organization: curMeta.org || 'IT Team', members: catalogData.team || [] }, null, 2);
+      if (isNewArea || JSON.stringify((areaBase && areaBase.members) || []) !== JSON.stringify(areaData.team || [])) {
+        var oldMem = isNewArea ? '' : JSON.stringify({ organization: aMeta.org || 'IT Team', members: (areaBase && areaBase.members) || [] }, null, 2);
+        var newMem = JSON.stringify({ organization: aMeta.org || 'IT Team', members: areaData.team || [] }, null, 2);
         var memDiff = computeLineDiffHunks(oldMem, newMem);
-        files.push({ path: paths.members, status: 'modified', kind: 'json', added: memDiff.added, removed: memDiff.removed, lines: memDiff.lines });
+        files.push({ path: aPaths.members, status: fileStatus, kind: 'json', added: memDiff.added, removed: memDiff.removed, lines: memDiff.lines });
         totalAdded += memDiff.added;
         totalRemoved += memDiff.removed;
       }
-      if ((base.version || '') !== (catalogData.version || '') || files.length > 0) {
-        var oldMeta = JSON.stringify({ version: base.version || '1.1.0', updatedAt: base.updatedAt || '' }, null, 2);
-        var newMeta = exportMetaJson();
-        if (oldMeta !== newMeta) {
-          var metaDiff = computeLineDiffHunks(oldMeta, newMeta);
-          files.push({ path: paths.meta, status: 'modified', kind: 'json', added: metaDiff.added, removed: metaDiff.removed, lines: metaDiff.lines });
-          totalAdded += metaDiff.added;
-          totalRemoved += metaDiff.removed;
-        }
-      }
+    }
+
+    if (base) {
+      pushAreaDiffs(currentArea, catalogData, base);
     } else if (catalogData._localDirty) {
       files.push({
         path: paths.systems,
-        status: 'modified',
+        status: catalogData._isNewWorkspace ? 'added' : 'modified',
         kind: 'json',
         added: 1,
         removed: 0,
         lines: [{ type: 'sep', text: 'Local unsaved workspace modifications pending sync to ' + (cfg.branch || 'main') }]
       });
       totalAdded += 1;
+    }
+
+    // Also include any dirty/new other areas (e.g. newly created workspaces before switching)
+    Object.keys(AREAS).forEach(function (ak) {
+      if (ak === currentArea) return;
+      try {
+        var rawOther = localStorage.getItem(getStorageKey(ak));
+        if (!rawOther) return;
+        var parsedOther = JSON.parse(rawOther);
+        if (parsedOther && (parsedOther._localDirty || parsedOther._isNewWorkspace)) {
+          pushAreaDiffs(ak, parsedOther, serverBaselineByArea[ak] || { _existsOnServer: !parsedOther._isNewWorkspace });
+        }
+      } catch (e) {}
+    });
+
+    // Pending Flag Uploads & Deleted Workspace Files
+    Object.keys(flagsState.uploads || {}).forEach(function (fname) {
+      var fu = flagsState.uploads[fname];
+      if (!fu) return;
+      files.push({
+        path: fu.path,
+        name: fu.name,
+        status: fu.action === 'update' ? 'modified' : 'added',
+        kind: 'icon',
+        added: 1,
+        removed: 0,
+        previewSrc: fu.dataUrl || fu.path
+      });
+      totalAdded += 1;
+    });
+
+    (customAreasState.deletedFiles || []).forEach(function (delPath) {
+      files.push({
+        path: delPath,
+        name: delPath.split('/').pop(),
+        status: 'deleted',
+        kind: delPath.indexOf('assets/') === 0 ? 'icon' : 'json',
+        added: 0,
+        removed: 1,
+        previewSrc: delPath,
+        lines: [{ type: 'del', lineOld: 1, lineNew: null, text: 'Deleted workspace file: ' + delPath }]
+      });
+      totalRemoved += 1;
+    });
+
+    var areasChanged = JSON.stringify(customAreasState.serverAreas || []) !== JSON.stringify(customAreasState.areas || []);
+    if (areasChanged || (base && (base.version || '') !== (catalogData.version || '')) || files.length > 0) {
+      var oldMetaObj = { version: (base && base.version) || catalogData.version || '1.1.0', updatedAt: (base && base.updatedAt) || '' };
+      if (customAreasState.serverAreas && customAreasState.serverAreas.length > 0) {
+        oldMetaObj.areas = customAreasState.serverAreas;
+      }
+      var oldMeta = JSON.stringify(oldMetaObj, null, 2);
+      var newMeta = exportMetaJson();
+      if (oldMeta !== newMeta) {
+        var metaDiff = computeLineDiffHunks(oldMeta, newMeta);
+        files.push({ path: paths.meta, status: 'modified', kind: 'json', added: metaDiff.added, removed: metaDiff.removed, lines: metaDiff.lines });
+        totalAdded += metaDiff.added;
+        totalRemoved += metaDiff.removed;
+      }
     }
 
     if (JSON.stringify(usersState.serverUsers || []) !== JSON.stringify(usersState.users || [])) {
@@ -2600,6 +3211,57 @@
     };
   }
 
+  function getPendingWorkspacePushBundle() {
+    var extraAreaFiles = [];
+    Object.keys(AREAS).forEach(function (ak) {
+      if (ak === currentArea) return;
+      try {
+        var rawOther = localStorage.getItem(getStorageKey(ak));
+        if (!rawOther) return;
+        var parsedOther = JSON.parse(rawOther);
+        if (!parsedOther || (!parsedOther._localDirty && !parsedOther._isNewWorkspace)) return;
+        var aPaths = getAreaFilePaths(ak);
+        var aMeta = AREAS[ak] || AREAS.MM;
+        var isNew = Boolean(parsedOther._isNewWorkspace);
+        var nowTs = parsedOther.updatedAt || new Date().toISOString();
+        extraAreaFiles.push({
+          area: ak,
+          isNew: isNew,
+          path: aPaths.systems,
+          content: JSON.stringify({ version: parsedOther.version || catalogData.version || '1.1.0', updatedAt: nowTs, systems: parsedOther.systems || [] }, null, 2)
+        });
+        extraAreaFiles.push({
+          area: ak,
+          isNew: isNew,
+          path: aPaths.members,
+          content: JSON.stringify({ version: parsedOther.version || catalogData.version || '1.1.0', updatedAt: nowTs, organization: aMeta.org || 'IT Team', members: parsedOther.team || [] }, null, 2)
+        });
+        extraAreaFiles.push({
+          area: ak,
+          isNew: isNew,
+          path: aPaths.categories,
+          content: JSON.stringify({ categories: parsedOther.categories || [] }, null, 2)
+        });
+        extraAreaFiles.push({
+          area: ak,
+          isNew: isNew,
+          path: aPaths.tags,
+          content: JSON.stringify({ tags: parsedOther.tags || [] }, null, 2)
+        });
+      } catch (e) {}
+    });
+
+    var flagUploads = Object.keys(flagsState.uploads || {}).map(function (fname) {
+      return flagsState.uploads[fname];
+    }).filter(Boolean);
+
+    return {
+      extraAreaFiles: extraAreaFiles,
+      flagUploads: flagUploads,
+      deletedPaths: (customAreasState.deletedFiles || []).slice()
+    };
+  }
+
   function normalizeIconMatchKey(val) {
     var s = String(val || '').trim().replace(/^\.\//, '');
     if (!s) return '';
@@ -2643,6 +3305,12 @@
     switchArea: switchArea,
     getCurrentArea: getCurrentArea,
     getAvailableAreas: getAvailableAreas,
+    getAreaMeta: getAreaMeta,
+    createWorkspace: createWorkspace,
+    updateCustomWorkspace: updateCustomWorkspace,
+    deleteCustomWorkspace: deleteCustomWorkspace,
+    resolveFlagSrc: resolveFlagSrc,
+    getPendingWorkspacePushBundle: getPendingWorkspacePushBundle,
     getAreaFilePaths: getAreaFilePaths,
     getAllRegionMembers: getAllRegionMembers,
     getAllRegionTeams: getAllRegionTeams,

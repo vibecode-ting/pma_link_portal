@@ -55,7 +55,7 @@
         </a>
       </div>
 
-      <!-- CENTER: Area Switcher + Nav + Version Tag -->
+      <!-- CENTER: Area Switcher + Nav + Admin Login Button -->
       <div class="header-nav-group">
         <!-- Area Workspace Switcher -->
         <div class="area-switch-wrap" id="headerAreaSwitchWrap">
@@ -108,11 +108,18 @@
           <a href="#/about" class="nav-link" data-nav="about" data-i18n="nav.about">About</a>
         </nav>
 
-        <!-- Header Version Badge -->
-        <div class="header-ver-wrap">
-          <button type="button" id="headerVersionBtn" class="version-badge header-version-pill" aria-label="Admin Portal (Ctrl+Alt+L)">
-            <span id="headerVersion">Ver : Beta - TEST</span>
-            <span class="header-ver-tooltip" id="headerVersionTooltip" role="tooltip">Released Version: Beta - TEST</span>
+        <!-- Header Admin Login Button (Ctrl+Alt+L) -->
+        <div class="header-admin-wrap">
+          <button type="button" id="headerAdminBtn" class="header-admin-pill"
+                  data-i18n-attr="aria-label:header.adminAria"
+                  aria-label="Admin Panel Login (Ctrl+Alt+L)">
+            <svg class="header-admin-icon" viewBox="0 0 24 24" width="14" height="14" fill="none"
+                 stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            <span class="header-admin-label">ADMIN</span>
+            <span class="header-ver-tooltip" id="headerAdminTooltip" role="tooltip" data-i18n="header.adminTooltip">Admin Login (Ctrl+Alt+L)</span>
           </button>
         </div>
       </div>
@@ -1042,6 +1049,8 @@
           <span data-i18n="footer.madeBy">Made by</span>
           <a href="#/team?member=mm/tinghah" id="siteFooterAuthor" class="site-footer-author" title="View Htet Aung Hlaing (Ting) in MM IT Team">ting</a>
         </span>
+        <span class="site-footer-sep" aria-hidden="true">·</span>
+        <span class="site-footer-version" id="footerVersion">ver:Beta - 0.1.0</span>
       </span>
     </div>
   </footer>
