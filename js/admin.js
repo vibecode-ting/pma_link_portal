@@ -80,6 +80,14 @@
     } catch (e) {}
   }
 
+  function isTestRestrictedUser() {
+    var u = getCurrentUser();
+    if (!u) return false;
+    var uname = String(u.username || '').trim().toLowerCase();
+    var role = String(u.role || '').trim().toLowerCase();
+    return uname === 'test' || role === 'editor';
+  }
+
   function escapeHtml(str) {
     return (str || '')
       .replace(/&/g, '&amp;')
@@ -231,6 +239,17 @@
       '      <input type="password" id="adminPass" autocomplete="current-password" required placeholder="' + escapeHtml(t('admin.login.passwordPlaceholder', 'Enter admin password')) + '">' +
       '    </label>' +
       '    <div class="field-err" id="loginErr" style="display:none;"></div>' +
+      '    <div class="admin-login-test-box">' +
+      '      <div class="admin-login-test-head">' +
+      '        <span class="admin-login-test-badge">TEST</span>' +
+      '        <span class="admin-login-test-title">' + escapeHtml(t('admin.login.testTitle', 'Workspace Test Account')) + '</span>' +
+      '        <button type="button" class="admin-login-test-fill" id="btnFillTestCreds">' + escapeHtml(t('admin.login.fillTestBtn', 'Use TEST')) + '</button>' +
+      '      </div>' +
+      '      <div class="admin-login-test-creds">' +
+      '        <span>' + escapeHtml(t('admin.login.username', 'Username')) + ': <code>test</code></span>' +
+      '        <span>' + escapeHtml(t('admin.login.password', 'Password')) + ': <code>test@2026</code></span>' +
+      '      </div>' +
+      '    </div>' +
       '    <div class="form-footer" style="margin-top:16px;">' +
       '      <button type="submit" id="adminLoginSubmitBtn" class="btn btn-primary" style="width:100%;">' + escapeHtml(t('admin.login.submitBtn', 'Sign In to Admin Hub')) + '</button>' +
       '    </div>' +
@@ -238,6 +257,18 @@
       '</div>';
 
     document.body.appendChild(overlay);
+
+    var fillTestBtn = overlay.querySelector('#btnFillTestCreds');
+    if (fillTestBtn) {
+      fillTestBtn.addEventListener('click', function () {
+        var uEl = overlay.querySelector('#adminUser');
+        var pEl = overlay.querySelector('#adminPass');
+        if (uEl) uEl.value = 'test';
+        if (pEl) pEl.value = 'test@2026';
+        var errBox = overlay.querySelector('#loginErr');
+        if (errBox) errBox.style.display = 'none';
+      });
+    }
 
     overlay.querySelector('#closeLoginModal').addEventListener('click', closeLoginModal);
     overlay.addEventListener('click', function (e) {
@@ -611,7 +642,17 @@
         '    ' + adminSvg('lock', 22) +
         '  </div>' +
         '  <h2 style="font-size:1.25rem; font-weight:700; margin-bottom:8px; color:var(--text);">' + escapeHtml(t('admin.login.requiredTitle', 'Admin Authentication Required')) + '</h2>' +
-        '  <p style="color:var(--text-muted); font-size:0.88rem; line-height:1.5; margin-bottom:24px;">' + escapeHtml(t('admin.login.requiredDesc', 'Please authenticate with your administrator credentials to access the system administration portal.')) + '</p>' +
+        '  <p style="color:var(--text-muted); font-size:0.88rem; line-height:1.5; margin-bottom:18px;">' + escapeHtml(t('admin.login.requiredDesc', 'Please authenticate with your administrator credentials to access the system administration portal.')) + '</p>' +
+        '  <div class="admin-login-test-box" style="margin-bottom:20px; text-align:left;">' +
+        '    <div class="admin-login-test-head">' +
+        '      <span class="admin-login-test-badge">TEST</span>' +
+        '      <span class="admin-login-test-title">' + escapeHtml(t('admin.login.testTitle', 'Workspace Test Account')) + '</span>' +
+        '    </div>' +
+        '    <div class="admin-login-test-creds">' +
+        '      <span>' + escapeHtml(t('admin.login.username', 'Username')) + ': <code>test</code></span>' +
+        '      <span>' + escapeHtml(t('admin.login.password', 'Password')) + ': <code>test@2026</code></span>' +
+        '    </div>' +
+        '  </div>' +
         '  <div style="display:flex; flex-direction:column; gap:10px;">' +
         '    <button type="button" class="btn btn-primary admin-h9" id="btnPromptLogin" style="width:100%; justify-content:center;">' + escapeHtml(t('admin.login.signInBtn', 'Sign In (Ctrl+Alt+L)')) + '</button>' +
         '    <a href="#/gallery" class="btn btn-secondary admin-h9" style="width:100%; justify-content:center; text-decoration:none;">' + adminSvg('arrow-left', 14) + ' <span>' + escapeHtml(t('admin.login.returnToGallery', 'Return to Gallery')) + '</span></a>' +
@@ -630,6 +671,11 @@
     var userCount = (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.getUsers) ? window.POUCHEN_DATA_MANAGER.getUsers().length : 0;
     var activeUser = getCurrentUser();
     var activeUserLabel = (activeUser && activeUser.username) ? activeUser.username : '';
+    var isRestricted = isTestRestrictedUser();
+
+    if (isRestricted && ['systems', 'team', 'categories', 'tags', 'icons'].indexOf(currentTab) === -1 && !(currentTab === 'gitlab' && renderStandalone._allowRestrictedPush)) {
+      currentTab = 'systems';
+    }
 
     var curArea = window.POUCHEN_DATA_MANAGER ? window.POUCHEN_DATA_MANAGER.getCurrentArea() : 'MM';
     var curLang = window.POUCHEN_I18N ? window.POUCHEN_I18N.getLocale() : 'en';
@@ -647,12 +693,38 @@
       'tags': { group: t('admin.nav.workspace', 'WORKSPACE'), title: t('admin.nav.tags', 'Tags') },
       'icons': { group: t('admin.nav.workspace', 'WORKSPACE'), title: t('admin.nav.icons', 'Icons') },
       'users': { group: t('admin.nav.operations', 'OPERATIONS'), title: t('admin.nav.users', 'Admin Users') },
-      'gitlab': { group: t('admin.nav.operations', 'OPERATIONS'), title: t('admin.nav.gitlab', 'Git Push & Deploy') },
+      'gitlab': { group: isRestricted ? t('admin.nav.workspace', 'WORKSPACE') : t('admin.nav.operations', 'OPERATIONS'), title: t('admin.nav.gitlab', 'Git Push & Deploy') },
       'export': { group: t('admin.nav.operations', 'OPERATIONS'), title: t('admin.nav.export', 'Sync & Export JSON') },
       'webhook': { group: t('admin.nav.operations', 'OPERATIONS'), title: t('admin.nav.meta', 'Meta & Version') },
       'meta': { group: t('admin.nav.operations', 'OPERATIONS'), title: t('admin.nav.meta', 'Meta & Version') }
     };
     var activeMeta = tabMeta[currentTab] || { group: 'Workspace', title: 'Systems' };
+
+    var operationsSidebarHtml = isRestricted
+      ? ''
+      : (
+        '      <!-- Operations Group -->' +
+        '      <div class="admin-nav-section">' +
+        '        <div class="admin-nav-heading">' + escapeHtml(t('admin.nav.operations', 'OPERATIONS')) + '</div>' +
+        '        <button type="button" class="admin-nav-item ' + (currentTab === 'users' ? 'active' : '') + '" data-tab="users">' +
+        '          <span class="admin-nav-icon">' + adminSvg('user-check', 16) + '</span>' +
+        '          <span class="admin-nav-label">' + escapeHtml(t('admin.nav.users', 'Admin Users')) + '</span>' +
+        '          <span class="admin-nav-badge" id="badgeCountUsers">' + userCount + '</span>' +
+        '        </button>' +
+        '        <button type="button" class="admin-nav-item ' + (currentTab === 'gitlab' ? 'active' : '') + '" data-tab="gitlab">' +
+        '          <span class="admin-nav-icon">' + adminSvg('rocket', 16) + '</span>' +
+        '          <span class="admin-nav-label">' + escapeHtml(t('admin.nav.gitlab', 'Git Push & Deploy')) + '</span>' +
+        '        </button>' +
+        '        <button type="button" class="admin-nav-item ' + (currentTab === 'export' ? 'active' : '') + '" data-tab="export">' +
+        '          <span class="admin-nav-icon">' + adminSvg('download', 16) + '</span>' +
+        '          <span class="admin-nav-label">' + escapeHtml(t('admin.nav.export', 'Sync & Export JSON')) + '</span>' +
+        '        </button>' +
+        '        <button type="button" class="admin-nav-item ' + (currentTab === 'webhook' || currentTab === 'meta' ? 'active' : '') + '" data-tab="webhook">' +
+        '          <span class="admin-nav-icon">' + adminSvg('settings', 16) + '</span>' +
+        '          <span class="admin-nav-label">' + escapeHtml(t('admin.nav.meta', 'Meta & Version')) + '</span>' +
+        '        </button>' +
+        '      </div>'
+      );
 
     var html =
       '<div class="admin-shell" id="adminShell">' +
@@ -702,27 +774,7 @@
       '        </button>' +
       '      </div>' +
       '' +
-      '      <!-- Operations Group -->' +
-      '      <div class="admin-nav-section">' +
-      '        <div class="admin-nav-heading">' + escapeHtml(t('admin.nav.operations', 'OPERATIONS')) + '</div>' +
-      '        <button type="button" class="admin-nav-item ' + (currentTab === 'users' ? 'active' : '') + '" data-tab="users">' +
-      '          <span class="admin-nav-icon">' + adminSvg('user-check', 16) + '</span>' +
-      '          <span class="admin-nav-label">' + escapeHtml(t('admin.nav.users', 'Admin Users')) + '</span>' +
-      '          <span class="admin-nav-badge" id="badgeCountUsers">' + userCount + '</span>' +
-      '        </button>' +
-      '        <button type="button" class="admin-nav-item ' + (currentTab === 'gitlab' ? 'active' : '') + '" data-tab="gitlab">' +
-      '          <span class="admin-nav-icon">' + adminSvg('rocket', 16) + '</span>' +
-      '          <span class="admin-nav-label">' + escapeHtml(t('admin.nav.gitlab', 'Git Push & Deploy')) + '</span>' +
-      '        </button>' +
-      '        <button type="button" class="admin-nav-item ' + (currentTab === 'export' ? 'active' : '') + '" data-tab="export">' +
-      '          <span class="admin-nav-icon">' + adminSvg('download', 16) + '</span>' +
-      '          <span class="admin-nav-label">' + escapeHtml(t('admin.nav.export', 'Sync & Export JSON')) + '</span>' +
-      '        </button>' +
-      '        <button type="button" class="admin-nav-item ' + (currentTab === 'webhook' || currentTab === 'meta' ? 'active' : '') + '" data-tab="webhook">' +
-      '          <span class="admin-nav-icon">' + adminSvg('settings', 16) + '</span>' +
-      '          <span class="admin-nav-label">' + escapeHtml(t('admin.nav.meta', 'Meta & Version')) + '</span>' +
-      '        </button>' +
-      '      </div>' +
+      operationsSidebarHtml +
       '    </div>' +
       '' +
       '    <!-- Sidebar Footer -->' +
@@ -807,10 +859,12 @@
       '            <button type="button" class="admin-dropdown-item" id="btnAdminImportExcel">' +
       '              ' + adminSvg('upload', 14) + ' <span>' + escapeHtml(t('admin.topbar.importExcel', 'Import Excel (.xlsx)')) + '</span>' +
       '            </button>' +
-      '            <div class="admin-dropdown-divider"></div>' +
-      '            <button type="button" class="admin-dropdown-item" id="btnAdminDownloadJson">' +
-      '              ' + adminSvg('box', 14) + ' <span>' + escapeHtml(t('admin.topbar.downloadJson', 'Download JSON Files')) + '</span>' +
-      '            </button>' +
+      (!isRestricted
+        ? '            <div class="admin-dropdown-divider"></div>' +
+          '            <button type="button" class="admin-dropdown-item" id="btnAdminDownloadJson">' +
+          '              ' + adminSvg('box', 14) + ' <span>' + escapeHtml(t('admin.topbar.downloadJson', 'Download JSON Files')) + '</span>' +
+          '            </button>'
+        : '') +
       '          </div>' +
       '          <input type="file" id="adminExcelFileInput" accept=".xlsx" style="display:none;">' +
       '        </div>' +
@@ -1009,9 +1063,13 @@
     var quickSyncBtn = wrap.querySelector('#btnQuickGitSync');
     if (quickSyncBtn) {
       quickSyncBtn.addEventListener('click', function () {
+        renderStandalone._allowRestrictedPush = true;
         currentTab = 'gitlab';
         updateSidebarActive();
-        renderAdminTab('gitlab', document.getElementById('standaloneTabContent'));
+        var contentPane = document.getElementById('standaloneTabContent');
+        if (contentPane) {
+          renderGitLabTab(contentPane, undefined, true);
+        }
         var pushBtn = document.getElementById('btnPushToGitLab');
         if (pushBtn) {
           pushBtn.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1023,6 +1081,7 @@
     var logoutBtn = wrap.querySelector('#standaloneLogoutBtn');
     if (logoutBtn) {
       logoutBtn.addEventListener('click', function () {
+        renderStandalone._allowRestrictedPush = false;
         setAuthenticated(false);
         renderStandalone();
       });
@@ -1045,6 +1104,7 @@
 
     wrap.querySelectorAll('.admin-nav-item').forEach(function (btn) {
       btn.addEventListener('click', function () {
+        renderStandalone._allowRestrictedPush = false;
         currentTab = this.getAttribute('data-tab');
         updateSidebarActive();
         renderAdminTab(currentTab, document.getElementById('standaloneTabContent'));
@@ -1056,6 +1116,10 @@
 
   function renderAdminTab(tab, container) {
     if (!container) return;
+    if (isTestRestrictedUser() && (tab === 'users' || tab === 'export' || tab === 'webhook' || tab === 'meta' || (tab === 'gitlab' && !renderStandalone._allowRestrictedPush))) {
+      tab = 'systems';
+      currentTab = 'systems';
+    }
     if (tab === 'systems') renderSystemsTab(container);
     else if (tab === 'team') renderTeamTab(container);
     else if (tab === 'gitlab') renderGitLabTab(container);
@@ -1234,6 +1298,7 @@
      ========================================================================== */
 
   function renderSystemsTab(container) {
+    var isRestricted = isTestRestrictedUser();
     var rawSystems = window.POUCHEN_SYSTEMS || [];
     var systems = sortRowsForAdminTable(rawSystems, 'systems', {
       serial: function (s, idx) { return getItemSerialNum(s, idx + 1); },
@@ -1261,9 +1326,11 @@
       '      <button type="button" class="btn btn-primary admin-h9" id="btnAddNewSystem">' +
       '        ' + adminSvg('plus', 14) + ' <span>' + escapeHtml(t('admin.systems.addBtn', 'Add System')) + '</span>' +
       '      </button>' +
-      '      <button type="button" class="btn btn-outline-danger admin-h9" id="btnDeleteAllSystems" title="Delete All Systems">' +
-      '        ' + adminSvg('trash', 14) + ' <span>' + escapeHtml(t('admin.systems.deleteAllBtn', 'Delete All')) + '</span>' +
-      '      </button>' +
+      (!isRestricted
+        ? '      <button type="button" class="btn btn-outline-danger admin-h9" id="btnDeleteAllSystems" title="Delete All Systems">' +
+          '        ' + adminSvg('trash', 14) + ' <span>' + escapeHtml(t('admin.systems.deleteAllBtn', 'Delete All')) + '</span>' +
+          '      </button>'
+        : '') +
       '    </div>' +
       '  </div>' +
       '  <div class="admin-table-container">' +
@@ -1310,7 +1377,7 @@
         '  <td class="col-actions">' +
         '    <button type="button" class="admin-action-btn btn-edit-sys" data-id="' + escapeHtml(sys.id) + '" title="Edit system">' + adminSvg('edit', 14) + '</button>' +
         '    <button type="button" class="admin-action-btn btn-clone-sys" data-id="' + escapeHtml(sys.id) + '" title="Clone this system">' + adminSvg('copy', 14) + '</button>' +
-        '    <button type="button" class="admin-action-btn admin-action-danger btn-del-sys" data-id="' + escapeHtml(sys.id) + '" title="Delete system">' + adminSvg('trash', 14) + '</button>' +
+        (!isRestricted ? '    <button type="button" class="admin-action-btn admin-action-danger btn-del-sys" data-id="' + escapeHtml(sys.id) + '" title="Delete system">' + adminSvg('trash', 14) + '</button>' : '') +
         '  </td>' +
         '</tr>';
     });
@@ -1331,15 +1398,19 @@
       openSystemForm(null);
     });
 
-    container.querySelector('#btnDeleteAllSystems').addEventListener('click', function () {
-      var sysCount = (window.POUCHEN_SYSTEMS || []).length;
-      if (sysCount === 0) { alert('No systems to delete.'); return; }
-      if (confirm('Delete ALL ' + sysCount + ' systems? This cannot be undone.')) {
-        var allSys = (window.POUCHEN_SYSTEMS || []).slice();
-        allSys.forEach(function (s) { window.POUCHEN_DATA_MANAGER.deleteSystem(s.id); });
-        renderSystemsTab(container);
-      }
-    });
+    var delAllSysBtn = container.querySelector('#btnDeleteAllSystems');
+    if (delAllSysBtn) {
+      delAllSysBtn.addEventListener('click', function () {
+        if (isRestricted) return;
+        var sysCount = (window.POUCHEN_SYSTEMS || []).length;
+        if (sysCount === 0) { alert('No systems to delete.'); return; }
+        if (confirm('Delete ALL ' + sysCount + ' systems? This cannot be undone.')) {
+          var allSys = (window.POUCHEN_SYSTEMS || []).slice();
+          allSys.forEach(function (s) { window.POUCHEN_DATA_MANAGER.deleteSystem(s.id); });
+          renderSystemsTab(container);
+        }
+      });
+    }
 
     container.querySelectorAll('.btn-edit-sys').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -1386,6 +1457,7 @@
 
     container.querySelectorAll('.btn-del-sys').forEach(function (btn) {
       btn.addEventListener('click', function () {
+        if (isRestricted) return;
         var id = this.getAttribute('data-id');
         if (confirm('Are you sure you want to delete system "' + id + '"?')) {
           window.POUCHEN_DATA_MANAGER.deleteSystem(id);
@@ -1728,6 +1800,7 @@
      ========================================================================== */
 
   function renderTeamTab(container) {
+    var isRestricted = isTestRestrictedUser();
     var rawTeam = window.POUCHEN_TEAM || [];
     var team = sortRowsForAdminTable(rawTeam, 'team', {
       serial: function (m, idx) { return getItemSerialNum(m, idx + 1); },
@@ -1814,7 +1887,7 @@
         '  <td><span class="badge badge-beta">' + (m.backupSystems ? m.backupSystems.length : 0) + '</span> <small style="display:block; max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="' + escapeHtml(backupSysNames) + '">' + escapeHtml(backupSysNames) + '</small></td>' +
         '  <td class="col-actions">' +
         '    <button type="button" class="admin-action-btn btn-edit-member" data-id="' + escapeHtml(m.id) + '" title="Edit member">' + adminSvg('edit', 14) + '</button>' +
-        '    <button type="button" class="admin-action-btn admin-action-danger btn-del-member" data-id="' + escapeHtml(m.id) + '" title="Delete member">' + adminSvg('trash', 14) + '</button>' +
+        (!isRestricted ? '    <button type="button" class="admin-action-btn admin-action-danger btn-del-member" data-id="' + escapeHtml(m.id) + '" title="Delete member">' + adminSvg('trash', 14) + '</button>' : '') +
         '  </td>' +
         '</tr>';
     });
@@ -1845,6 +1918,7 @@
 
     container.querySelectorAll('.btn-del-member').forEach(function (btn) {
       btn.addEventListener('click', function () {
+        if (isRestricted) return;
         var id = this.getAttribute('data-id');
         if (confirm('Are you sure you want to delete member "' + id + '"?')) {
           window.POUCHEN_DATA_MANAGER.deleteTeamMember(id);
@@ -2196,6 +2270,7 @@
   }
 
   function renderCategoriesTab(container) {
+    var isRestricted = isTestRestrictedUser();
     var rawCategories = window.POUCHEN_CATEGORIES || [];
     var categories = sortRowsForAdminTable(rawCategories, 'categories', {
       serial: function (c, idx) { return c.id === 'all' ? 0 : getItemSerialNum(c, idx); },
@@ -2221,9 +2296,11 @@
       '      <button type="button" class="btn btn-primary admin-h9" id="btnAddCat">' +
       '        ' + adminSvg('plus', 14) + ' <span>' + escapeHtml(t('admin.categories.addBtn', 'Add Category')) + '</span>' +
       '      </button>' +
-      '      <button type="button" class="btn btn-outline-danger admin-h9" id="btnDeleteAllCats" title="Delete All Categories">' +
-      '        ' + adminSvg('trash', 14) + ' <span>' + escapeHtml(t('admin.systems.deleteAllBtn', 'Delete All')) + '</span>' +
-      '      </button>' +
+      (!isRestricted
+        ? '      <button type="button" class="btn btn-outline-danger admin-h9" id="btnDeleteAllCats" title="Delete All Categories">' +
+          '        ' + adminSvg('trash', 14) + ' <span>' + escapeHtml(t('admin.systems.deleteAllBtn', 'Delete All')) + '</span>' +
+          '      </button>'
+        : '') +
       '    </div>' +
       '  </div>' +
       '  <div class="admin-table-container">' +
@@ -2250,7 +2327,7 @@
         (c.id === 'all'
           ? '<span class="admin-lock-badge">' + adminSvg('lock', 12) + ' <span>' + escapeHtml(t('admin.categories.systemDefault', 'System Default')) + '</span></span>'
           : '<button type="button" class="admin-action-btn btn-edit-cat" data-id="' + escapeHtml(c.id) + '" title="Edit category">' + adminSvg('edit', 14) + '</button>' +
-            '<button type="button" class="admin-action-btn admin-action-danger btn-del-cat" data-id="' + escapeHtml(c.id) + '" title="Delete category">' + adminSvg('trash', 14) + '</button>') +
+            (!isRestricted ? '<button type="button" class="admin-action-btn admin-action-danger btn-del-cat" data-id="' + escapeHtml(c.id) + '" title="Delete category">' + adminSvg('trash', 14) + '</button>' : '')) +
         '  </td>' +
         '</tr>';
     });
@@ -2266,13 +2343,17 @@
       openSimpleTaxonomyForm('category', null, function () { renderCategoriesTab(container); });
     });
 
-    container.querySelector('#btnDeleteAllCats').addEventListener('click', function () {
-      if (confirm('Delete ALL categories (except system "all")? This cannot be undone.')) {
-        var cats = (window.POUCHEN_CATEGORIES || []).filter(function (c) { return c.id !== 'all'; });
-        cats.forEach(function (c) { window.POUCHEN_DATA_MANAGER.deleteCategory(c.id); });
-        renderCategoriesTab(container);
-      }
-    });
+    var delAllCatsBtn = container.querySelector('#btnDeleteAllCats');
+    if (delAllCatsBtn) {
+      delAllCatsBtn.addEventListener('click', function () {
+        if (isRestricted) return;
+        if (confirm('Delete ALL categories (except system "all")? This cannot be undone.')) {
+          var cats = (window.POUCHEN_CATEGORIES || []).filter(function (c) { return c.id !== 'all'; });
+          cats.forEach(function (c) { window.POUCHEN_DATA_MANAGER.deleteCategory(c.id); });
+          renderCategoriesTab(container);
+        }
+      });
+    }
 
     container.querySelectorAll('.btn-edit-cat').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -2284,6 +2365,7 @@
 
     container.querySelectorAll('.btn-del-cat').forEach(function (btn) {
       btn.addEventListener('click', function () {
+        if (isRestricted) return;
         var id = this.getAttribute('data-id');
         if (confirm('Delete category "' + id + '"?')) {
           window.POUCHEN_DATA_MANAGER.deleteCategory(id);
@@ -2310,6 +2392,7 @@
   }
 
   function renderTagsTab(container) {
+    var isRestricted = isTestRestrictedUser();
     var rawTags = window.POUCHEN_TAGS || [];
     var tags = sortRowsForAdminTable(rawTags, 'tags', {
       serial: function (tg, idx) { return getItemSerialNum(tg, idx + 1); },
@@ -2335,9 +2418,11 @@
       '      <button type="button" class="btn btn-primary admin-h9" id="btnAddTag">' +
       '        ' + adminSvg('plus', 14) + ' <span>' + escapeHtml(t('admin.tags.addBtn', 'Add Tag')) + '</span>' +
       '      </button>' +
-      '      <button type="button" class="btn btn-outline-danger admin-h9" id="btnDeleteAllTags" title="Delete All Tags">' +
-      '        ' + adminSvg('trash', 14) + ' <span>' + escapeHtml(t('admin.systems.deleteAllBtn', 'Delete All')) + '</span>' +
-      '      </button>' +
+      (!isRestricted
+        ? '      <button type="button" class="btn btn-outline-danger admin-h9" id="btnDeleteAllTags" title="Delete All Tags">' +
+          '        ' + adminSvg('trash', 14) + ' <span>' + escapeHtml(t('admin.systems.deleteAllBtn', 'Delete All')) + '</span>' +
+          '      </button>'
+        : '') +
       '    </div>' +
       '  </div>' +
       '  <div class="admin-table-container">' +
@@ -2358,7 +2443,7 @@
         '  <td><strong>' + escapeHtml(labelEn) + '</strong> <span class="admin-text-sub">(' + escapeHtml(tag.key || '') + ')</span></td>' +
         '  <td class="col-actions">' +
         '    <button type="button" class="admin-action-btn btn-edit-tag" data-id="' + escapeHtml(tag.id) + '" title="Edit tag">' + adminSvg('edit', 14) + '</button>' +
-        '    <button type="button" class="admin-action-btn admin-action-danger btn-del-tag" data-id="' + escapeHtml(tag.id) + '" title="Delete tag">' + adminSvg('trash', 14) + '</button>' +
+        (!isRestricted ? '    <button type="button" class="admin-action-btn admin-action-danger btn-del-tag" data-id="' + escapeHtml(tag.id) + '" title="Delete tag">' + adminSvg('trash', 14) + '</button>' : '') +
         '  </td>' +
         '</tr>';
     });
@@ -2374,13 +2459,17 @@
       openSimpleTaxonomyForm('tag', null, function () { renderTagsTab(container); });
     });
 
-    container.querySelector('#btnDeleteAllTags').addEventListener('click', function () {
-      if (confirm('Delete ALL tags? This cannot be undone.')) {
-        var tagsList = (window.POUCHEN_TAGS || []).slice();
-        tagsList.forEach(function (t) { window.POUCHEN_DATA_MANAGER.deleteTag(t.id); });
-        renderTagsTab(container);
-      }
-    });
+    var delAllTagsBtn = container.querySelector('#btnDeleteAllTags');
+    if (delAllTagsBtn) {
+      delAllTagsBtn.addEventListener('click', function () {
+        if (isRestricted) return;
+        if (confirm('Delete ALL tags? This cannot be undone.')) {
+          var tagsList = (window.POUCHEN_TAGS || []).slice();
+          tagsList.forEach(function (t) { window.POUCHEN_DATA_MANAGER.deleteTag(t.id); });
+          renderTagsTab(container);
+        }
+      });
+    }
 
     container.querySelectorAll('.btn-edit-tag').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -2392,6 +2481,7 @@
 
     container.querySelectorAll('.btn-del-tag').forEach(function (btn) {
       btn.addEventListener('click', function () {
+        if (isRestricted) return;
         var id = this.getAttribute('data-id');
         if (confirm('Delete tag "' + id + '"?')) {
           window.POUCHEN_DATA_MANAGER.deleteTag(id);
@@ -2438,6 +2528,7 @@
   }
 
   function renderIconsTab(container) {
+    var isRestricted = isTestRestrictedUser();
     var dm = window.POUCHEN_DATA_MANAGER;
     var icons = (dm && dm.getIcons) ? dm.getIcons() : [];
     var pending = (dm && dm.getPendingIconChanges) ? dm.getPendingIconChanges() : { uploads: [], deletes: [], hasChanges: false };
@@ -2519,7 +2610,7 @@
           '  <div class="admin-icon-actions">' +
           '    <button type="button" class="admin-action-btn btn-view-icon-full" data-icon-name="' + escapeHtml(ic.name) + '" title="' + escapeHtml(t('admin.icons.viewFullTitle', 'View full-size image')) + '">' + adminSvg('maximize-2', 14) + '</button>' +
           '    <button type="button" class="admin-action-btn btn-copy-icon-path" data-path="' + escapeHtml(ic.path) + '" title="Copy path: ' + escapeHtml(ic.path) + '">' + adminSvg('copy', 14) + '</button>' +
-          '    <button type="button" class="admin-action-btn admin-action-danger btn-del-icon" data-name="' + escapeHtml(ic.name) + '" data-used="' + usedCount + '" data-files="' + escapeHtml(grouped.map(function (g) { return g.file; }).join(', ')) + '" title="Delete icon file">' + adminSvg('trash', 14) + '</button>' +
+          (!isRestricted ? '    <button type="button" class="admin-action-btn admin-action-danger btn-del-icon" data-name="' + escapeHtml(ic.name) + '" data-used="' + usedCount + '" data-files="' + escapeHtml(grouped.map(function (g) { return g.file; }).join(', ')) + '" title="Delete icon file">' + adminSvg('trash', 14) + '</button>' : '') +
           '  </div>' +
           '</div>';
       });
@@ -2624,6 +2715,7 @@
 
     container.querySelectorAll('.btn-del-icon').forEach(function (btn) {
       btn.addEventListener('click', function () {
+        if (isRestricted) return;
         var name = this.getAttribute('data-name');
         var used = parseInt(this.getAttribute('data-used') || '0', 10);
         var files = this.getAttribute('data-files') || '';
@@ -2882,9 +2974,14 @@
     });
   }
 
-  function renderGitLabTab(container, preservedLog) {
+  function renderGitLabTab(container, preservedLog, highlightPush) {
     var dm = window.POUCHEN_DATA_MANAGER;
+    var isRestricted = isTestRestrictedUser();
     var gitCfg = dm.getGitLabConfig();
+    if (isRestricted && !gitCfg.isDefault && dm.setActiveGitLabProfile) {
+      dm.setActiveGitLabProfile('default');
+      gitCfg = dm.getGitLabConfig();
+    }
     var profiles = dm.getGitLabProfiles ? dm.getGitLabProfiles() : [];
     var diffSummary = dm.getGitDiffSummary ? dm.getGitDiffSummary() : { hasChanges: false, totalFiles: 0, files: [] };
     var webhookUrl = window.POUCHEN_WEBHOOK_URL || (window.POUCHEN_CONFIG ? window.POUCHEN_CONFIG.teamsWebhookUrl : '');
@@ -2913,28 +3010,35 @@
 
     var html =
       '<div class="admin-card" style="padding:24px;">' +
-      '  <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">' + adminSvg('rocket', 20) + ' <h3 style="margin:0; font-size:1.15rem; font-weight:700;">' + escapeHtml(t('admin.gitlab.title', 'Git Push & GitLab Workflow Auto-Deployment')) + '</h3></div>' +
+      '  <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:8px;">' +
+      '    <div style="display:flex; align-items:center; gap:10px;">' + adminSvg('rocket', 20) + ' <h3 style="margin:0; font-size:1.15rem; font-weight:700;">' + escapeHtml(t('admin.gitlab.title', 'Git Push & GitLab Workflow Auto-Deployment')) + '</h3></div>' +
+      (isRestricted ? '    <button type="button" class="btn btn-secondary btn-sm" id="btnGitBackToSystems">' + adminSvg('arrow-left', 13) + ' <span>' + escapeHtml(t('admin.gitlab.backToWorkspace', 'Back to Systems')) + '</span></button>' : '') +
+      '  </div>' +
       '  <p style="color:var(--text-muted); font-size:0.9rem; margin:8px 0 16px;">' +
       '    Sync your live systems, team assignments, and uploaded/deleted icons directly into branch <code>' + escapeHtml(gitCfg.branch || 'main') + '</code> on internal GitLab ' +
       '    (<code>' + escapeHtml(gitCfg.url) + '/' + escapeHtml(gitCfg.projectId) + '</code>). ' +
-      '    The Default Profile pushes directly to <code>main</code> (triggering GitLab Pages deploy). Custom profiles push with your own token to a new branch.' +
+      (isRestricted
+        ? 'Click <strong>Push &amp; Trigger Auto-Redeploy</strong> below to push your workspace updates directly to <code>main</code>.'
+        : 'The Default Profile pushes directly to <code>main</code> (triggering GitLab Pages deploy). Custom profiles push with your own token to a new branch.') +
       '  </p>' +
       diffBannerHtml +
 
-      '  <div class="admin-git-profile-bar">' +
-      '    <div class="admin-git-profile-select-group">' +
-      '      <label for="gitProfileSelect" class="admin-git-profile-label">' + escapeHtml(t('admin.gitlab.profileLabel', 'Active Push Profile')) + '</label>' +
-      '      <select id="gitProfileSelect" class="admin-git-profile-select">' + profileOptionsHtml + '</select>' +
-      (gitCfg.isDefault
-        ? '<span class="badge badge-active" style="font-size:0.7rem;">' + escapeHtml(t('admin.gitlab.defaultProfileBadge', 'Default · main only · Encrypted Token')) + '</span>'
-        : '<span class="badge badge-beta" style="font-size:0.7rem;">' + escapeHtml(t('admin.gitlab.customProfileBadge', 'Custom Profile · New Branch')) + '</span>') +
-      '    </div>' +
-      '    <div class="admin-git-profile-actions">' +
-      '      <button type="button" class="btn btn-secondary btn-sm" id="btnNewGitProfile">' + adminSvg('plus', 13) + ' <span>' + escapeHtml(t('admin.gitlab.newProfileBtn', 'New Profile')) + '</span></button>' +
-      (!gitCfg.isDefault ? '      <button type="button" class="btn btn-ghost btn-sm" id="btnResetGitSettings"><span>' + escapeHtml(t('admin.gitlab.useDefaultBtn', 'Use Default Profile')) + '</span></button>' : '') +
-      (!gitCfg.isDefault ? '      <button type="button" class="btn btn-ghost btn-sm" id="btnDeleteGitProfile" style="color:var(--danger);">' + adminSvg('trash', 13) + ' <span>' + escapeHtml(t('admin.gitlab.deleteProfileBtn', 'Delete')) + '</span></button>' : '') +
-      '    </div>' +
-      '  </div>' +
+      (!isRestricted
+        ? '  <div class="admin-git-profile-bar">' +
+          '    <div class="admin-git-profile-select-group">' +
+          '      <label for="gitProfileSelect" class="admin-git-profile-label">' + escapeHtml(t('admin.gitlab.profileLabel', 'Active Push Profile')) + '</label>' +
+          '      <select id="gitProfileSelect" class="admin-git-profile-select">' + profileOptionsHtml + '</select>' +
+          (gitCfg.isDefault
+            ? '<span class="badge badge-active" style="font-size:0.7rem;">' + escapeHtml(t('admin.gitlab.defaultProfileBadge', 'Default · main only · Encrypted Token')) + '</span>'
+            : '<span class="badge badge-beta" style="font-size:0.7rem;">' + escapeHtml(t('admin.gitlab.customProfileBadge', 'Custom Profile · New Branch')) + '</span>') +
+          '    </div>' +
+          '    <div class="admin-git-profile-actions">' +
+          '      <button type="button" class="btn btn-secondary btn-sm" id="btnNewGitProfile">' + adminSvg('plus', 13) + ' <span>' + escapeHtml(t('admin.gitlab.newProfileBtn', 'New Profile')) + '</span></button>' +
+          (!gitCfg.isDefault ? '      <button type="button" class="btn btn-ghost btn-sm" id="btnResetGitSettings"><span>' + escapeHtml(t('admin.gitlab.useDefaultBtn', 'Use Default Profile')) + '</span></button>' : '') +
+          (!gitCfg.isDefault ? '      <button type="button" class="btn btn-ghost btn-sm" id="btnDeleteGitProfile" style="color:var(--danger);">' + adminSvg('trash', 13) + ' <span>' + escapeHtml(t('admin.gitlab.deleteProfileBtn', 'Delete')) + '</span></button>' : '') +
+          '    </div>' +
+          '  </div>'
+        : '') +
 
       (!gitCfg.isDefault
         ? '  <div class="form-row" style="margin-bottom:12px;">' +
@@ -2988,11 +3092,11 @@
       '  </div>' +
 
       '  <div style="display:flex; gap:10px; margin-top:20px; flex-wrap:wrap; align-items:center;">' +
-      '    <button type="button" class="btn btn-primary btn-gitlab-cta admin-h9" id="btnPushToGitLab">' + adminSvg('zap', 14) + ' <span>' + (gitCfg.isDefault ? escapeHtml(t('admin.gitlab.pushBtn', 'Push & Trigger Auto-Redeploy')) : escapeHtml(t('admin.gitlab.pushNewBranchBtn', 'Push to Branch'))) + '</span></button>' +
-      (!gitCfg.isDefault ? '    <button type="button" class="btn btn-secondary admin-h9" id="btnSaveGitSettings">' + adminSvg('save', 14) + ' <span>' + escapeHtml(t('admin.gitlab.saveProfileBtn', 'Save Profile')) + '</span></button>' : '') +
-      '    <button type="button" class="btn btn-secondary admin-h9" id="btnTriggerWebhookSync">' + adminSvg('message-square', 14) + ' <span>' + escapeHtml(t('admin.gitlab.syncTeamsBtn', 'Sync to Teams')) + '</span></button>' +
-      '    <button type="button" class="btn btn-secondary admin-h9" id="btnDownloadAllJson">' + adminSvg('download', 14) + ' <span>' + escapeHtml(t('admin.gitlab.downloadBtn', 'Download JSON')) + '</span></button>' +
-      '    <button type="button" class="btn btn-secondary admin-h9" id="btnCopyGitCli">' + adminSvg('clipboard', 14) + ' <span>' + escapeHtml(t('admin.gitlab.copyCliBtn', 'Copy Git CLI')) + '</span></button>' +
+      '    <button type="button" class="btn btn-primary btn-gitlab-cta admin-h9' + ((isRestricted || highlightPush) ? ' btn-push-spotlight' : '') + '" id="btnPushToGitLab">' + adminSvg('zap', 14) + ' <span>' + (gitCfg.isDefault ? escapeHtml(t('admin.gitlab.pushBtn', 'Push & Trigger Auto-Redeploy')) : escapeHtml(t('admin.gitlab.pushNewBranchBtn', 'Push to Branch'))) + '</span></button>' +
+      ((!gitCfg.isDefault && !isRestricted) ? '    <button type="button" class="btn btn-secondary admin-h9" id="btnSaveGitSettings">' + adminSvg('save', 14) + ' <span>' + escapeHtml(t('admin.gitlab.saveProfileBtn', 'Save Profile')) + '</span></button>' : '') +
+      '    <button type="button" class="btn btn-secondary admin-h9' + (isRestricted ? ' admin-btn-restricted' : '') + '" id="btnTriggerWebhookSync"' + (isRestricted ? ' disabled aria-disabled="true" title="Restricted for TEST account"' : '') + '>' + adminSvg('message-square', 14) + ' <span>' + escapeHtml(t('admin.gitlab.syncTeamsBtn', 'Sync to Teams')) + '</span></button>' +
+      '    <button type="button" class="btn btn-secondary admin-h9' + (isRestricted ? ' admin-btn-restricted' : '') + '" id="btnDownloadAllJson"' + (isRestricted ? ' disabled aria-disabled="true" title="Restricted for TEST account"' : '') + '>' + adminSvg('download', 14) + ' <span>' + escapeHtml(t('admin.gitlab.downloadBtn', 'Download JSON')) + '</span></button>' +
+      '    <button type="button" class="btn btn-secondary admin-h9' + (isRestricted ? ' admin-btn-restricted' : '') + '" id="btnCopyGitCli"' + (isRestricted ? ' disabled aria-disabled="true" title="Restricted for TEST account"' : '') + '>' + adminSvg('clipboard', 14) + ' <span>' + escapeHtml(t('admin.gitlab.copyCliBtn', 'Copy Git CLI')) + '</span></button>' +
       '  </div>' +
 
       '  <div class="sync-status-terminal" id="gitlabSyncLog">' + escapeHtml(preservedLog || defaultLogText) + '</div>' +
@@ -3000,6 +3104,15 @@
       '<div id="gitProfileModal" class="admin-submodal" hidden></div>';
 
     container.innerHTML = html;
+
+    var backSysBtn = container.querySelector('#btnGitBackToSystems');
+    if (backSysBtn) {
+      backSysBtn.addEventListener('click', function () {
+        renderStandalone._allowRestrictedPush = false;
+        currentTab = 'systems';
+        renderStandalone();
+      });
+    }
 
     var inspectBtn = container.querySelector('#btnGitLabInspectDiff');
     if (inspectBtn) {
@@ -3394,6 +3507,7 @@
     });
 
     container.querySelector('#btnTriggerWebhookSync').addEventListener('click', function () {
+      if (isRestricted) return;
       if (!webhookUrl) {
         alert('Please configure the webhook URL first in the config.');
         return;
@@ -3418,6 +3532,7 @@
     });
 
     container.querySelector('#btnDownloadAllJson').addEventListener('click', function () {
+      if (isRestricted) return;
       var curArea = dm.getCurrentArea ? dm.getCurrentArea() : 'MM';
       var paths = dm.getAreaFilePaths ? dm.getAreaFilePaths(curArea) : { systems: 'data/mmsystems.json', members: 'data/mmmembers.json', categories: 'data/mmcategories.json', tags: 'data/mmtags.json' };
       var files = [
@@ -3443,6 +3558,7 @@
     });
 
     container.querySelector('#btnCopyGitCli').addEventListener('click', function () {
+      if (isRestricted) return;
       var branch = document.getElementById('gitBranch') ? document.getElementById('gitBranch').value.trim() : 'main';
       var cmd = 'git add data/ assets/icons/ && git commit -m "chore(catalog): sync data and icons" && git push origin ' + (branch || 'main');
       navigator.clipboard.writeText(cmd).then(function () {
