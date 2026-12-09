@@ -359,7 +359,7 @@ def import_area(area_code, input_path=None):
             'category': r.get('category') or 'production',
             'tags': [t.strip().lower() for t in tags_raw.split(',') if t.strip()],
             'status': r.get('status') or 'active',
-            'icon': r.get('icon') or 'assets/icons/mes.png',
+            'icon': r.get('icon') or 'assets/icons/system.png',
             'handledBy': r.get('handled by') or r.get('handledby') or r.get('handler') or '',
             'backupBy': [b.strip() for b in backups_raw.split(',') if b.strip()],
             'hideFromAll': hide_val in ['yes', 'true', '1'],

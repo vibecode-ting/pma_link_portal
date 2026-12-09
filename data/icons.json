@@ -9,6 +9,7 @@
     { "name": "meta_wh.png", "path": "assets/icons/meta_wh.png" },
     { "name": "prd_mps.png", "path": "assets/icons/prd_mps.png" },
     { "name": "qas_mps.png", "path": "assets/icons/qas_mps.png" },
+    { "name": "system.png", "path": "assets/icons/system.png" },
     { "name": "ting.png", "path": "assets/icons/ting.png" }
   ]
 }

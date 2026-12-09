@@ -8,12 +8,15 @@
 
   var WEBHOOK_STORAGE_KEY = 'pouchen.admin_webhook';
   var GITLAB_CONFIG_KEY = 'pouchen.gitlab_config';
+  var GITLAB_PROFILES_KEY = 'pouchen.gitlab_profiles';
   var AREA_STORAGE_KEY = 'pouchen.current_area';
 
   var DEFAULT_GITLAB = {
+    id: 'default',
+    name: 'Default Project Profile (main only)',
     url: 'https://pcggit.pouchen.com',
     projectId: 'pmait/link_portal',
-    token: '',
+    encryptedToken: 'ENCv1:5ed49e33b4e144c2f82baca50dd830ff:e932c91b13eea6865190bcf26eeb95addf9d73d17608dc6ddc94143fa09b37e7ab1c6b661dc0e14c729a004cf6acd75e01bdbe35b61e:6f9c697c1ad0a2c9f4db958098b8c61bf71eb63493aaf7e7cee6a59eb0a9ed60',
     branch: 'main'
   };
 
@@ -1125,62 +1128,305 @@
     persistData();
   }
 
-  function getDefaultGitLabConfig() {
+  function concatBytes(a, b) {
+    var out = new Uint8Array(a.length + b.length);
+    out.set(a, 0);
+    out.set(b, a.length);
+    return out;
+  }
+
+  function getGitTokenMasterKey() {
+    var enc = new TextEncoder();
+    var seed = AREAS.MM.org + '|' + DEFAULT_GITLAB.url + '|' + DEFAULT_GITLAB.projectId + '|pcb-it-git-v1';
+    return sha256Bytes(enc.encode(seed));
+  }
+
+  function encryptGitToken(plainText) {
+    var raw = String(plainText || '').trim();
+    if (!raw) return '';
+    if (raw.indexOf('ENCv1:') === 0) return raw;
+    var enc = new TextEncoder();
+    var saltHex = generateSaltHex(16);
+    var saltBytes = hexToBytes(saltHex);
+    var masterKey = getGitTokenMasterKey();
+    var encKey = hmacSha256Bytes(masterKey, concatBytes(saltBytes, enc.encode(':enc')));
+    var macKey = hmacSha256Bytes(masterKey, concatBytes(saltBytes, enc.encode(':mac')));
+    var plainBytes = enc.encode(raw);
+    var cipherBytes = new Uint8Array(plainBytes.length);
+    var blk = null;
+    for (var i = 0; i < plainBytes.length; i++) {
+      if (i % 32 === 0) {
+        var ctr = new Uint8Array(4);
+        new DataView(ctr.buffer).setUint32(0, Math.floor(i / 32), false);
+        blk = hmacSha256Bytes(encKey, concatBytes(saltBytes, ctr));
+      }
+      cipherBytes[i] = plainBytes[i] ^ blk[i % 32];
+    }
+    var mac = hmacSha256Bytes(macKey, concatBytes(saltBytes, cipherBytes));
+    return 'ENCv1:' + saltHex + ':' + bytesToHex(cipherBytes) + ':' + bytesToHex(mac);
+  }
+
+  function decryptGitToken(tokenOrEnc) {
+    var s = String(tokenOrEnc || '').trim();
+    if (!s) return '';
+    if (s.indexOf('ENCv1:') !== 0) return s;
+    var parts = s.split(':');
+    if (parts.length !== 4) return '';
+    var saltBytes = hexToBytes(parts[1]);
+    var cipherBytes = hexToBytes(parts[2]);
+    var macHex = String(parts[3] || '').toLowerCase();
+    if (!saltBytes.length || !cipherBytes.length || macHex.length !== 64) return '';
+    var enc = new TextEncoder();
+    var masterKey = getGitTokenMasterKey();
+    var encKey = hmacSha256Bytes(masterKey, concatBytes(saltBytes, enc.encode(':enc')));
+    var macKey = hmacSha256Bytes(masterKey, concatBytes(saltBytes, enc.encode(':mac')));
+    var expectedMac = bytesToHex(hmacSha256Bytes(macKey, concatBytes(saltBytes, cipherBytes)));
+    if (!constantTimeEqualHex(expectedMac, macHex)) return '';
+    var plainBytes = new Uint8Array(cipherBytes.length);
+    var blk = null;
+    for (var i = 0; i < cipherBytes.length; i++) {
+      if (i % 32 === 0) {
+        var ctr = new Uint8Array(4);
+        new DataView(ctr.buffer).setUint32(0, Math.floor(i / 32), false);
+        blk = hmacSha256Bytes(encKey, concatBytes(saltBytes, ctr));
+      }
+      plainBytes[i] = cipherBytes[i] ^ blk[i % 32];
+    }
+    return new TextDecoder().decode(plainBytes);
+  }
+
+  function isValidCustomBranch(branchName) {
+    var b = String(branchName || '').trim();
+    if (!b) return false;
+    if (b.toLowerCase() === 'main') return false;
+    if (/[\s~^:?*\[\\]/.test(b)) return false;
+    if (b.indexOf('..') !== -1 || b.charAt(0) === '/' || b.slice(-1) === '/') return false;
+    return true;
+  }
+
+  function getDefaultGitLabProfile() {
     var cfgGl = (window.POUCHEN_CONFIG && window.POUCHEN_CONFIG.gitlab) || {};
+    var cfgToken = String(cfgGl.token || '').trim();
+    var rawEnc = cfgToken ? encryptGitToken(cfgToken) : DEFAULT_GITLAB.encryptedToken;
     return {
+      id: 'default',
+      name: DEFAULT_GITLAB.name,
+      isDefault: true,
+      branchLocked: true,
       url: String(cfgGl.url || '').trim() || DEFAULT_GITLAB.url,
       projectId: String(cfgGl.projectId || '').trim() || DEFAULT_GITLAB.projectId,
-      token: String(cfgGl.token || '').trim() || DEFAULT_GITLAB.token,
-      branch: String(cfgGl.branch || '').trim() || DEFAULT_GITLAB.branch
+      encryptedToken: rawEnc,
+      branch: 'main',
+      hasToken: Boolean(decryptGitToken(rawEnc))
     };
   }
 
-  function getGitLabConfig() {
-    var def = getDefaultGitLabConfig();
-    var savedObj = null;
+  function readGitLabProfileStore() {
+    var store = { activeProfileId: 'default', profiles: [] };
     try {
-      var saved = localStorage.getItem(GITLAB_CONFIG_KEY);
-      if (saved) savedObj = JSON.parse(saved);
+      var rawStore = localStorage.getItem(GITLAB_PROFILES_KEY);
+      if (rawStore) {
+        var parsed = JSON.parse(rawStore);
+        if (parsed && typeof parsed === 'object') {
+          store.activeProfileId = String(parsed.activeProfileId || 'default').trim() || 'default';
+          if (Array.isArray(parsed.profiles)) {
+            store.profiles = parsed.profiles.filter(function (p) {
+              return p && typeof p === 'object' && p.id && p.id !== 'default';
+            });
+          }
+        }
+        return store;
+      }
+
+      // Migrate legacy personal token (if any) into a custom non-main profile while defaulting active profile to default
+      var legacyRaw = localStorage.getItem(GITLAB_CONFIG_KEY);
+      if (legacyRaw) {
+        var legacy = JSON.parse(legacyRaw);
+        if (legacy && typeof legacy === 'object') {
+          var legacyToken = String(legacy.token || '').trim();
+          if (legacyToken) {
+            var legacyBranch = String(legacy.branch || '').trim();
+            if (!isValidCustomBranch(legacyBranch)) legacyBranch = 'feat/custom-update';
+            store.profiles.push({
+              id: 'custom-migrated',
+              name: 'Custom Profile (Migrated)',
+              url: String(legacy.url || '').trim() || DEFAULT_GITLAB.url,
+              projectId: String(legacy.projectId || '').trim() || DEFAULT_GITLAB.projectId,
+              encryptedToken: encryptGitToken(legacyToken),
+              branch: legacyBranch,
+              createdAt: new Date().toISOString()
+            });
+          }
+        }
+        localStorage.removeItem(GITLAB_CONFIG_KEY);
+        localStorage.setItem(GITLAB_PROFILES_KEY, JSON.stringify(store));
+      }
     } catch (e) {}
-    savedObj = (savedObj && typeof savedObj === 'object') ? savedObj : {};
-    var savedToken = String(savedObj.token || '').trim();
-    var hasCustomSettings = Boolean(
-      (savedObj.url && String(savedObj.url).trim() !== def.url) ||
-      (savedObj.projectId && String(savedObj.projectId).trim() !== def.projectId) ||
-      (savedObj.branch && String(savedObj.branch).trim() !== def.branch) ||
-      savedToken
-    );
+    return store;
+  }
+
+  function writeGitLabProfileStore(store) {
+    try {
+      localStorage.setItem(GITLAB_PROFILES_KEY, JSON.stringify(store));
+    } catch (e) {}
+  }
+
+  function getGitLabProfiles() {
+    var def = getDefaultGitLabProfile();
+    var store = readGitLabProfileStore();
+    var customList = (store.profiles || []).map(function (p) {
+      var branchClean = String(p.branch || '').trim();
+      if (!isValidCustomBranch(branchClean)) branchClean = 'feat/custom-update';
+      var encTok = String(p.encryptedToken || '').trim();
+      return {
+        id: String(p.id),
+        name: String(p.name || 'Custom Profile').trim(),
+        isDefault: false,
+        branchLocked: false,
+        url: String(p.url || '').trim() || def.url,
+        projectId: String(p.projectId || '').trim() || def.projectId,
+        encryptedToken: encTok,
+        branch: branchClean,
+        hasToken: Boolean(decryptGitToken(encTok)),
+        createdAt: p.createdAt || ''
+      };
+    });
+    return [def].concat(customList);
+  }
+
+  function getActiveGitLabProfile() {
+    var store = readGitLabProfileStore();
+    var profiles = getGitLabProfiles();
+    var found = profiles.find(function (p) { return p.id === store.activeProfileId; });
+    return found || profiles[0];
+  }
+
+  function setActiveGitLabProfile(profileId) {
+    var targetId = String(profileId || 'default').trim() || 'default';
+    var profiles = getGitLabProfiles();
+    var exists = profiles.some(function (p) { return p.id === targetId; });
+    var store = readGitLabProfileStore();
+    store.activeProfileId = exists ? targetId : 'default';
+    writeGitLabProfileStore(store);
+    return getGitLabConfig();
+  }
+
+  function saveGitLabProfile(payload) {
+    payload = payload || {};
+    var def = getDefaultGitLabProfile();
+    var reqId = String(payload.id || '').trim();
+    if (reqId === 'default') {
+      return { ok: false, error: 'Default profile is locked to main branch and cannot be modified.' };
+    }
+    var name = String(payload.name || '').trim();
+    if (!name) {
+      return { ok: false, error: 'Profile name is required.' };
+    }
+    var branch = String(payload.branch || '').trim();
+    if (!branch) {
+      return { ok: false, error: 'Target branch name is required for a custom profile.' };
+    }
+    if (branch.toLowerCase() === 'main') {
+      return { ok: false, error: 'Custom profiles cannot push directly to "main". Enter a new or feature branch (e.g. feat/catalog-update). Use the Default Profile for main.' };
+    }
+    if (!isValidCustomBranch(branch)) {
+      return { ok: false, error: 'Invalid Git branch name "' + branch + '". Avoid spaces or special characters.' };
+    }
+
+    var store = readGitLabProfileStore();
+    var existingIdx = reqId ? store.profiles.findIndex(function (p) { return p.id === reqId; }) : -1;
+    var rawToken = String(payload.token || '').trim();
+    var encToken = '';
+
+    if (existingIdx !== -1) {
+      encToken = rawToken ? encryptGitToken(rawToken) : String(store.profiles[existingIdx].encryptedToken || '');
+      if (!decryptGitToken(encToken)) {
+        return { ok: false, error: 'Personal Access Token is required.' };
+      }
+      store.profiles[existingIdx] = Object.assign({}, store.profiles[existingIdx], {
+        name: name,
+        url: String(payload.url || '').trim() || def.url,
+        projectId: String(payload.projectId || '').trim() || def.projectId,
+        encryptedToken: encToken,
+        branch: branch,
+        updatedAt: new Date().toISOString()
+      });
+      store.activeProfileId = reqId;
+    } else {
+      if (!rawToken) {
+        return { ok: false, error: 'Personal Access Token is required for a new profile.' };
+      }
+      encToken = encryptGitToken(rawToken);
+      var newId = 'prof-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+      store.profiles.push({
+        id: newId,
+        name: name,
+        url: String(payload.url || '').trim() || def.url,
+        projectId: String(payload.projectId || '').trim() || def.projectId,
+        encryptedToken: encToken,
+        branch: branch,
+        createdAt: new Date().toISOString()
+      });
+      store.activeProfileId = newId;
+    }
+
+    writeGitLabProfileStore(store);
+    return { ok: true, config: getGitLabConfig() };
+  }
+
+  function deleteGitLabProfile(profileId) {
+    var targetId = String(profileId || '').trim();
+    if (!targetId || targetId === 'default') {
+      return { ok: false, error: 'Cannot delete the Default Project Profile.' };
+    }
+    var store = readGitLabProfileStore();
+    store.profiles = (store.profiles || []).filter(function (p) { return p.id !== targetId; });
+    if (store.activeProfileId === targetId) {
+      store.activeProfileId = 'default';
+    }
+    writeGitLabProfileStore(store);
+    return { ok: true, config: getGitLabConfig() };
+  }
+
+  function getGitLabConfig() {
+    var def = getDefaultGitLabProfile();
+    var active = getActiveGitLabProfile();
+    var resolvedToken = decryptGitToken(active.encryptedToken || '');
+    var resolvedBranch = active.isDefault ? 'main' : active.branch;
     return {
-      url: String(savedObj.url || '').trim() || def.url,
-      projectId: String(savedObj.projectId || '').trim() || def.projectId,
-      token: savedToken || def.token,
-      branch: String(savedObj.branch || '').trim() || def.branch,
-      hasDefaultToken: Boolean(def.token),
-      hasPersonalToken: Boolean(savedToken),
-      usingDefaultToken: Boolean(!savedToken && def.token),
-      hasCustomOverride: hasCustomSettings
+      profileId: active.id,
+      profileName: active.name,
+      isDefault: Boolean(active.isDefault),
+      branchLocked: Boolean(active.isDefault),
+      url: active.url || def.url,
+      projectId: active.projectId || def.projectId,
+      token: resolvedToken,
+      branch: resolvedBranch,
+      hasDefaultToken: Boolean(def.hasToken),
+      hasPersonalToken: Boolean(!active.isDefault && resolvedToken),
+      usingDefaultToken: Boolean(active.isDefault && resolvedToken),
+      hasCustomOverride: Boolean(!active.isDefault)
     };
   }
 
   function setGitLabConfig(cfg) {
     cfg = cfg || {};
-    var def = getDefaultGitLabConfig();
-    var clean = {
-      url: String(cfg.url || '').trim() || def.url,
-      projectId: String(cfg.projectId || '').trim() || def.projectId,
-      token: String(cfg.token || '').trim(),
-      branch: String(cfg.branch || '').trim() || def.branch
-    };
-    try {
-      localStorage.setItem(GITLAB_CONFIG_KEY, JSON.stringify(clean));
-    } catch (e) {}
+    var active = getActiveGitLabProfile();
+    if (active.isDefault) {
+      return { ok: false, error: 'Default profile is locked to main branch. Create a new profile to use your own token and branch.' };
+    }
+    return saveGitLabProfile({
+      id: active.id,
+      name: cfg.name || active.name,
+      url: cfg.url || active.url,
+      projectId: cfg.projectId || active.projectId,
+      token: cfg.token || '',
+      branch: cfg.branch || active.branch
+    });
   }
 
   function resetGitLabConfig() {
-    try {
-      localStorage.removeItem(GITLAB_CONFIG_KEY);
-    } catch (e) {}
-    return getGitLabConfig();
+    return setActiveGitLabProfile('default');
   }
 
   function setWebhookUrl(url) {
@@ -2450,6 +2696,11 @@
     updateTeamMember: updateTeamMember,
     deleteTeamMember: deleteTeamMember,
     deleteMember: deleteTeamMember,
+    getGitLabProfiles: getGitLabProfiles,
+    getActiveGitLabProfile: getActiveGitLabProfile,
+    setActiveGitLabProfile: setActiveGitLabProfile,
+    saveGitLabProfile: saveGitLabProfile,
+    deleteGitLabProfile: deleteGitLabProfile,
     getGitLabConfig: getGitLabConfig,
     setGitLabConfig: setGitLabConfig,
     resetGitLabConfig: resetGitLabConfig,

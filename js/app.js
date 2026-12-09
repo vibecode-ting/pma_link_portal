@@ -85,31 +85,51 @@
     default: '<svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>'
   };
 
+  var DEFAULT_SYSTEM_ICON = 'assets/icons/system.png';
+
+  function getFallbackSystemIconSrc() {
+    return (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.resolveIconSrc)
+      ? window.POUCHEN_DATA_MANAGER.resolveIconSrc(DEFAULT_SYSTEM_ICON)
+      : DEFAULT_SYSTEM_ICON;
+  }
+
+  window.POUCHEN_ON_SYS_ICON_ERR = function (imgEl) {
+    if (!imgEl || imgEl.dataset.fallbackApplied === '1') {
+      if (imgEl) imgEl.style.display = 'none';
+      return;
+    }
+    imgEl.dataset.fallbackApplied = '1';
+    var fb = getFallbackSystemIconSrc();
+    imgEl.src = fb;
+    if (imgEl.previousElementSibling && imgEl.previousElementSibling.classList && imgEl.previousElementSibling.classList.contains('card-thumb-bg')) {
+      imgEl.previousElementSibling.dataset.fallbackApplied = '1';
+      imgEl.previousElementSibling.src = fb;
+    }
+  };
+
   /**
    * Render System Icon — smart blur: only blur if image is NOT 2:1 aspect ratio
-   * Uses an img with onload to detect aspect ratio and conditionally show blur background
+   * Falls back to assets/icons/system.png when unassigned or if image fails to load.
    */
   function renderSystemIcon(iconPath) {
-    if (!iconPath) iconPath = 'default';
-    var isImage = iconPath.indexOf('/') !== -1 ||
-      iconPath.indexOf('.') !== -1 ||
-      iconPath.indexOf('http') === 0;
-
-    if (isImage) {
-      var resolvedPath = (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.resolveIconSrc)
-        ? window.POUCHEN_DATA_MANAGER.resolveIconSrc(iconPath)
-        : iconPath;
-      var escapedSrc = escapeHtml(resolvedPath);
-      return '<div class="card-thumb-wrapper">' +
-        '<img src="' + escapedSrc + '" class="card-thumb-bg" aria-hidden="true">' +
-        '<img src="' + escapedSrc + '" class="card-thumb-img" alt="logo" loading="lazy"' +
-        ' onload="(function(img){if(img.closest&&img.closest(\'.table-icon-wrap\')){img.style.objectFit=\'contain\';return;}var r=img.naturalWidth/img.naturalHeight;var bg=img.previousSibling;if(bg){if(r>=1.7&&r<=2.3){bg.style.display=\'none\';img.style.objectFit=\'cover\';}else{bg.style.display=\'\';img.style.objectFit=\'contain\';}};})(this)"' +
-        ' onerror="this.style.display=\'none\';">' +
-        '</div>';
-    }
-
-    var svg = ICONS[iconPath] || ICONS.default;
-    return '<span class="system-icon-svg">' + svg + '</span>';
+    var cleanPath = (iconPath && typeof iconPath === 'string') ? iconPath.trim() : '';
+    var isImage = Boolean(cleanPath) && (
+      cleanPath.indexOf('/') !== -1 ||
+      cleanPath.indexOf('.') !== -1 ||
+      cleanPath.indexOf('http') === 0 ||
+      cleanPath.indexOf('data:') === 0
+    );
+    var targetPath = isImage ? cleanPath : DEFAULT_SYSTEM_ICON;
+    var resolvedPath = (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.resolveIconSrc)
+      ? window.POUCHEN_DATA_MANAGER.resolveIconSrc(targetPath)
+      : targetPath;
+    var escapedSrc = escapeHtml(resolvedPath);
+    return '<div class="card-thumb-wrapper">' +
+      '<img src="' + escapedSrc + '" class="card-thumb-bg" aria-hidden="true" onerror="window.POUCHEN_ON_SYS_ICON_ERR&&window.POUCHEN_ON_SYS_ICON_ERR(this)">' +
+      '<img src="' + escapedSrc + '" class="card-thumb-img" alt="logo" loading="lazy"' +
+      ' onload="(function(img){if(img.closest&&img.closest(\'.table-icon-wrap\')){img.style.objectFit=\'contain\';return;}var r=img.naturalWidth/img.naturalHeight;var bg=img.previousSibling;if(bg){if(r>=1.7&&r<=2.3){bg.style.display=\'none\';img.style.objectFit=\'cover\';}else{bg.style.display=\'\';img.style.objectFit=\'contain\';}};})(this)"' +
+      ' onerror="window.POUCHEN_ON_SYS_ICON_ERR&&window.POUCHEN_ON_SYS_ICON_ERR(this)">' +
+      '</div>';
   }
 
   function formatMetaTimestamp(isoStr) {

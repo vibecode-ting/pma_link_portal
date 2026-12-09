@@ -708,7 +708,7 @@
             category: o['category'] || 'production',
             tags: tagsStr ? tagsStr.split(',').map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean) : [],
             status: o['status'] || 'active',
-            icon: o['icon'] || 'assets/icons/mes.png',
+            icon: o['icon'] || 'assets/icons/system.png',
             handledBy: o['handled by'] || o['handledby'] || o['handler'] || '',
             backupBy: backupStr ? backupStr.split(',').map(function (s) { return s.trim(); }).filter(Boolean) : [],
             hideFromAll: isHide,

@@ -1285,15 +1285,16 @@
     systems.forEach(function (sys, idx) {
       var nameEn = (sys.name && sys.name.en) ? sys.name.en : sys.id;
       var serialVal = getItemSerialNum(sys, idx + 1);
-      var iconDisplay = '';
-      if (sys.icon && (sys.icon.indexOf('/') !== -1 || sys.icon.indexOf('.') !== -1)) {
-        var resolvedSysIcon = (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.resolveIconSrc)
-          ? window.POUCHEN_DATA_MANAGER.resolveIconSrc(sys.icon)
-          : sys.icon;
-        iconDisplay = '<img src="' + escapeHtml(resolvedSysIcon) + '" style="width:26px; height:26px; border-radius:4px; object-fit:contain;" alt="icon">';
-      } else {
-        iconDisplay = '<span class="card-category">' + escapeHtml(sys.icon || 'icon') + '</span>';
-      }
+      var rawSysIcon = (sys.icon && (sys.icon.indexOf('/') !== -1 || sys.icon.indexOf('.') !== -1 || sys.icon.indexOf('http') === 0 || sys.icon.indexOf('data:') === 0))
+        ? sys.icon
+        : 'assets/icons/system.png';
+      var resolvedSysIcon = (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.resolveIconSrc)
+        ? window.POUCHEN_DATA_MANAGER.resolveIconSrc(rawSysIcon)
+        : rawSysIcon;
+      var fallbackSysIcon = (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.resolveIconSrc)
+        ? window.POUCHEN_DATA_MANAGER.resolveIconSrc('assets/icons/system.png')
+        : 'assets/icons/system.png';
+      var iconDisplay = '<img src="' + escapeHtml(resolvedSysIcon) + '" style="width:26px; height:26px; border-radius:4px; object-fit:contain;" alt="icon" onerror="if(!this.dataset.fb){this.dataset.fb=\'1\';this.src=\'' + escapeHtml(fallbackSysIcon) + '\';}else{this.style.display=\'none\';}">';
 
       html += '<tr data-id="' + escapeHtml(sys.id) + '">' +
         '  <td><div class="admin-serial-cell"><span class="admin-drag-handle' + (canDrag ? '' : ' is-disabled') + '" title="' + (canDrag ? 'Drag row to reorder' : 'Sort by Serial ▲ to drag-reorder') + '">' + adminSvg('grip', 14) + '</span><input type="number" min="1" step="1" class="admin-serial-input" data-id="' + escapeHtml(sys.id) + '" value="' + escapeHtml(String(serialVal)) + '" aria-label="Serial"></div></td>' +
@@ -1473,13 +1474,13 @@
       '    <div class="form-row">' +
       '      <label class="field">' +
       '        <span class="field-label">System Icon (Filename auto-prefixed with assets/icons/)</span>' +
-      '        <input type="text" id="sysIcon" list="sysIconList" value="' + (sys ? escapeHtml(sys.icon || '') : 'assets/icons/mes.png') + '" placeholder="e.g. mes.png or assets/icons/mes.png">' +
+      '        <input type="text" id="sysIcon" list="sysIconList" value="' + (sys ? escapeHtml(sys.icon || '') : 'assets/icons/system.png') + '" placeholder="assets/icons/system.png">' +
       '        <datalist id="sysIconList">' +
       ((window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.getIcons) ? window.POUCHEN_DATA_MANAGER.getIcons() : []).map(function (ic) {
         return '<option value="' + escapeHtml(ic.path) + '">' + escapeHtml(ic.name) + '</option>';
       }).join('') +
       '</datalist>' +
-      '        <span class="field-hint">Type or select filename from <code>assets/icons/</code> (manage files in ICONS tab)</span>' +
+      '        <span class="field-hint">Type or select filename from <code>assets/icons/</code> (default: <code>assets/icons/system.png</code>)</span>' +
       '      </label>' +
       '      <label class="field">' +
       '        <span class="field-label">Support Handler (IT Team Contact)</span>' +
@@ -2881,9 +2882,10 @@
     });
   }
 
-  function renderGitLabTab(container) {
+  function renderGitLabTab(container, preservedLog) {
     var dm = window.POUCHEN_DATA_MANAGER;
     var gitCfg = dm.getGitLabConfig();
+    var profiles = dm.getGitLabProfiles ? dm.getGitLabProfiles() : [];
     var diffSummary = dm.getGitDiffSummary ? dm.getGitDiffSummary() : { hasChanges: false, totalFiles: 0, files: [] };
     var webhookUrl = window.POUCHEN_WEBHOOK_URL || (window.POUCHEN_CONFIG ? window.POUCHEN_CONFIG.teamsWebhookUrl : '');
 
@@ -2894,67 +2896,108 @@
         '</div>'
       : '<div class="admin-git-clean-banner">' + adminSvg('check-circle', 15) + ' <span>' + escapeHtml(t('admin.diff.noChanges', 'Working tree is clean — no pending data or icon changes.')) + '</span></div>';
 
+    var profileOptionsHtml = profiles.map(function (p) {
+      var sel = p.id === gitCfg.profileId ? ' selected' : '';
+      var label = p.isDefault
+        ? (p.name + ' (main only)')
+        : (p.name + ' → ' + p.branch);
+      return '<option value="' + escapeHtml(p.id) + '"' + sel + '>' + escapeHtml(label) + '</option>';
+    }).join('');
+
+    var defaultLogText =
+      '--- GitLab CI/CD Auto-Deploy Console ready ---\n' +
+      'Active Profile    : ' + gitCfg.profileName + (gitCfg.isDefault ? ' (Encrypted Project Token)' : ' (Personal Token)') + '\n' +
+      'Target Repository : ' + gitCfg.url + '/' + gitCfg.projectId + '.git\n' +
+      'Target Branch     : ' + (gitCfg.branch || 'main') + (gitCfg.isDefault ? ' [locked to main]' : ' [auto-created if new]') + '\n' +
+      'Click [Push & Trigger Auto-Redeploy] to commit ALL changed data/*.json files and assets/icons/* to ' + (gitCfg.branch || 'main') + '.';
+
     var html =
       '<div class="admin-card" style="padding:24px;">' +
-      '  <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">' + adminSvg('rocket', 20) + ' <h3 style="margin:0; font-size:1.15rem; font-weight:700;">Git Push &amp; GitLab Workflow Auto-Deployment</h3></div>' +
+      '  <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">' + adminSvg('rocket', 20) + ' <h3 style="margin:0; font-size:1.15rem; font-weight:700;">' + escapeHtml(t('admin.gitlab.title', 'Git Push & GitLab Workflow Auto-Deployment')) + '</h3></div>' +
       '  <p style="color:var(--text-muted); font-size:0.9rem; margin:8px 0 16px;">' +
       '    Sync your live systems, team assignments, and uploaded/deleted icons directly into branch <code>' + escapeHtml(gitCfg.branch || 'main') + '</code> on internal GitLab ' +
       '    (<code>' + escapeHtml(gitCfg.url) + '/' + escapeHtml(gitCfg.projectId) + '</code>). ' +
-      '    Every push to <code>main</code> automatically triggers the GitLab CI/CD workflow (<code>.gitlab-ci.yml</code>) ' +
-      '    to build and redeploy the site to GitLab Pages.' +
+      '    The Default Profile pushes directly to <code>main</code> (triggering GitLab Pages deploy). Custom profiles push with your own token to a new branch.' +
       '  </p>' +
       diffBannerHtml +
 
+      '  <div class="admin-git-profile-bar">' +
+      '    <div class="admin-git-profile-select-group">' +
+      '      <label for="gitProfileSelect" class="admin-git-profile-label">' + escapeHtml(t('admin.gitlab.profileLabel', 'Active Push Profile')) + '</label>' +
+      '      <select id="gitProfileSelect" class="admin-git-profile-select">' + profileOptionsHtml + '</select>' +
+      (gitCfg.isDefault
+        ? '<span class="badge badge-active" style="font-size:0.7rem;">' + escapeHtml(t('admin.gitlab.defaultProfileBadge', 'Default · main only · Encrypted Token')) + '</span>'
+        : '<span class="badge badge-beta" style="font-size:0.7rem;">' + escapeHtml(t('admin.gitlab.customProfileBadge', 'Custom Profile · New Branch')) + '</span>') +
+      '    </div>' +
+      '    <div class="admin-git-profile-actions">' +
+      '      <button type="button" class="btn btn-secondary btn-sm" id="btnNewGitProfile">' + adminSvg('plus', 13) + ' <span>' + escapeHtml(t('admin.gitlab.newProfileBtn', 'New Profile')) + '</span></button>' +
+      (!gitCfg.isDefault ? '      <button type="button" class="btn btn-ghost btn-sm" id="btnResetGitSettings"><span>' + escapeHtml(t('admin.gitlab.useDefaultBtn', 'Use Default Profile')) + '</span></button>' : '') +
+      (!gitCfg.isDefault ? '      <button type="button" class="btn btn-ghost btn-sm" id="btnDeleteGitProfile" style="color:var(--danger);">' + adminSvg('trash', 13) + ' <span>' + escapeHtml(t('admin.gitlab.deleteProfileBtn', 'Delete')) + '</span></button>' : '') +
+      '    </div>' +
+      '  </div>' +
+
+      (!gitCfg.isDefault
+        ? '  <div class="form-row" style="margin-bottom:12px;">' +
+          '    <label class="field" style="grid-column: 1 / -1;">' +
+          '      <span class="field-label">' + escapeHtml(t('admin.gitlab.profileName', 'Profile Name')) + '</span>' +
+          '      <input type="text" id="gitProfileName" value="' + escapeHtml(gitCfg.profileName || '') + '" placeholder="e.g. Ting Feature Branch">' +
+          '    </label>' +
+          '  </div>'
+        : '') +
+
       '  <div class="form-row">' +
       '    <label class="field">' +
-      '      <span class="field-label">GitLab Instance URL</span>' +
-      '      <input type="text" id="gitUrl" value="' + escapeHtml(gitCfg.url) + '" placeholder="https://pcggit.pouchen.com">' +
+      '      <span class="field-label">' + escapeHtml(t('admin.gitlab.instanceUrl', 'GitLab Instance URL')) + '</span>' +
+      '      <input type="text" id="gitUrl" value="' + escapeHtml(gitCfg.url) + '" placeholder="https://pcggit.pouchen.com"' + (gitCfg.isDefault ? ' readonly' : '') + '>' +
       '    </label>' +
       '    <label class="field">' +
-      '      <span class="field-label">GitLab Project ID / Path</span>' +
-      '      <input type="text" id="gitProjectId" value="' + escapeHtml(gitCfg.projectId) + '" placeholder="pmait/link_portal">' +
+      '      <span class="field-label">' + escapeHtml(t('admin.gitlab.projectId', 'GitLab Project ID / Path')) + '</span>' +
+      '      <input type="text" id="gitProjectId" value="' + escapeHtml(gitCfg.projectId) + '" placeholder="pmait/link_portal"' + (gitCfg.isDefault ? ' readonly' : '') + '>' +
       '    </label>' +
       '  </div>' +
 
       '  <div class="form-row" style="margin-top:12px;">' +
       '    <label class="field">' +
-      '      <span class="field-label">GitLab Personal Access Token / Trigger Token' +
-      (gitCfg.usingDefaultToken
-        ? ' <span class="badge badge-active" style="margin-left:6px; font-size:0.68rem;">Default Project Profile Active</span>'
-        : (gitCfg.hasPersonalToken ? ' <span class="badge badge-beta" style="margin-left:6px; font-size:0.68rem;">Personal Override</span>' : '')) +
+      '      <span class="field-label">' + escapeHtml(t('admin.gitlab.token', 'GitLab Personal Access Token / Trigger Token')) +
+      (gitCfg.isDefault
+        ? ' <span class="badge badge-active" style="margin-left:6px; font-size:0.68rem;">Encrypted Default Token</span>'
+        : ' <span class="badge badge-beta" style="margin-left:6px; font-size:0.68rem;">Encrypted Personal Token</span>') +
       '</span>' +
-      '      <input type="password" id="gitToken" value="' + (gitCfg.hasPersonalToken ? escapeHtml(gitCfg.token) : '') + '" placeholder="' + (gitCfg.usingDefaultToken ? 'Default project token active (optional: paste your own glpat-... to override)' : 'glpat-xxxxxxxxxxxxxxxxxxxx') + '">' +
+      (gitCfg.isDefault
+        ? '<input type="password" id="gitToken" value="" readonly disabled placeholder="•••••••••••••••••••••••••••••••• (Encrypted Project Token Active)">'
+        : '<input type="password" id="gitToken" value="" placeholder="' + (gitCfg.hasPersonalToken ? 'Saved encrypted token active (enter new glpat-... to replace)' : 'glpat-xxxxxxxxxxxxxxxxxxxx') + '">') +
       '      <span class="field-hint">' +
-      (gitCfg.usingDefaultToken
-        ? 'Using default project GitLab token from <code>config.js</code> / CI. Leave blank to push with default, or enter your own token to override.'
-        : (gitCfg.hasPersonalToken && gitCfg.hasDefaultToken
-          ? 'Using your personal browser token instead of the project default. Clear or click Reset to Default to revert.'
-          : 'Token with <code>api</code> or <code>write_repository</code> scope. Stored locally in browser.')) +
+      (gitCfg.isDefault
+        ? escapeHtml(t('admin.gitlab.defaultTokenHint', 'Encrypted project token active. Default profile pushes directly to main only. Click "+ New Profile" to push with your own token to a new branch.'))
+        : escapeHtml(t('admin.gitlab.customTokenHint', 'Your personal token is encrypted locally in browser storage. Leave blank to keep your saved token.'))) +
       '</span>' +
       '    </label>' +
       '    <label class="field">' +
-      '      <span class="field-label">Target Git Branch</span>' +
-      '      <input type="text" id="gitBranch" value="' + escapeHtml(gitCfg.branch || 'main') + '">' +
-      '      <span class="field-hint">Pushes directly trigger GitLab Pages build stage</span>' +
+      '      <span class="field-label">' + escapeHtml(t('admin.gitlab.branch', 'Target Git Branch')) +
+      (gitCfg.isDefault ? ' <span class="badge badge-active" style="margin-left:6px; font-size:0.68rem;">Locked: main only</span>' : '') +
+      '</span>' +
+      (gitCfg.isDefault
+        ? '<input type="text" id="gitBranch" value="main" readonly disabled>'
+        : '<input type="text" id="gitBranch" value="' + escapeHtml(gitCfg.branch || '') + '" placeholder="e.g. feat/catalog-update">') +
+      '      <span class="field-hint">' +
+      (gitCfg.isDefault
+        ? escapeHtml(t('admin.gitlab.defaultBranchHint', 'Default profile can push directly to main branch only (triggers GitLab Pages deploy).'))
+        : escapeHtml(t('admin.gitlab.customBranchHint', 'Must be a new or non-main branch (e.g. feat/my-update). Created automatically from main if missing.'))) +
+      '</span>' +
       '    </label>' +
       '  </div>' +
 
       '  <div style="display:flex; gap:10px; margin-top:20px; flex-wrap:wrap; align-items:center;">' +
-      '    <button type="button" class="btn btn-primary btn-gitlab-cta admin-h9" id="btnPushToGitLab">' + adminSvg('zap', 14) + ' <span>Push &amp; Trigger Auto-Redeploy</span></button>' +
-      '    <button type="button" class="btn btn-secondary admin-h9" id="btnSaveGitSettings">' + adminSvg('save', 14) + ' <span>Save Git Settings</span></button>' +
-      (gitCfg.hasCustomOverride ? '    <button type="button" class="btn btn-ghost admin-h9" id="btnResetGitSettings"><span>Use Default Profile</span></button>' : '') +
-      '    <button type="button" class="btn btn-secondary admin-h9" id="btnTriggerWebhookSync">' + adminSvg('message-square', 14) + ' <span>Sync to Teams</span></button>' +
-      '    <button type="button" class="btn btn-secondary admin-h9" id="btnDownloadAllJson">' + adminSvg('download', 14) + ' <span>Download JSON</span></button>' +
-      '    <button type="button" class="btn btn-secondary admin-h9" id="btnCopyGitCli">' + adminSvg('clipboard', 14) + ' <span>Copy Git CLI</span></button>' +
+      '    <button type="button" class="btn btn-primary btn-gitlab-cta admin-h9" id="btnPushToGitLab">' + adminSvg('zap', 14) + ' <span>' + (gitCfg.isDefault ? escapeHtml(t('admin.gitlab.pushBtn', 'Push & Trigger Auto-Redeploy')) : escapeHtml(t('admin.gitlab.pushNewBranchBtn', 'Push to Branch'))) + '</span></button>' +
+      (!gitCfg.isDefault ? '    <button type="button" class="btn btn-secondary admin-h9" id="btnSaveGitSettings">' + adminSvg('save', 14) + ' <span>' + escapeHtml(t('admin.gitlab.saveProfileBtn', 'Save Profile')) + '</span></button>' : '') +
+      '    <button type="button" class="btn btn-secondary admin-h9" id="btnTriggerWebhookSync">' + adminSvg('message-square', 14) + ' <span>' + escapeHtml(t('admin.gitlab.syncTeamsBtn', 'Sync to Teams')) + '</span></button>' +
+      '    <button type="button" class="btn btn-secondary admin-h9" id="btnDownloadAllJson">' + adminSvg('download', 14) + ' <span>' + escapeHtml(t('admin.gitlab.downloadBtn', 'Download JSON')) + '</span></button>' +
+      '    <button type="button" class="btn btn-secondary admin-h9" id="btnCopyGitCli">' + adminSvg('clipboard', 14) + ' <span>' + escapeHtml(t('admin.gitlab.copyCliBtn', 'Copy Git CLI')) + '</span></button>' +
       '  </div>' +
 
-      '  <div class="sync-status-terminal" id="gitlabSyncLog">' +
-      '--- GitLab CI/CD Auto-Deploy Console ready ---\n' +
-      'Target Repository : ' + escapeHtml(gitCfg.url) + '/' + escapeHtml(gitCfg.projectId) + '.git\n' +
-      'Target Branch     : ' + escapeHtml(gitCfg.branch || 'main') + '\n' +
-      'Click [Push &amp; Trigger Auto-Redeploy] to commit ALL changed data/*.json files and assets/icons/* to ' + escapeHtml(gitCfg.branch || 'main') + '.' +
-      '  </div>' +
-      '</div>';
+      '  <div class="sync-status-terminal" id="gitlabSyncLog">' + escapeHtml(preservedLog || defaultLogText) + '</div>' +
+      '</div>' +
+      '<div id="gitProfileModal" class="admin-submodal" hidden></div>';
 
     container.innerHTML = html;
 
@@ -2974,45 +3017,191 @@
       }
     }
 
-    container.querySelector('#btnSaveGitSettings').addEventListener('click', function () {
-      var enteredToken = document.getElementById('gitToken').value.trim();
-      var cfg = {
-        url: document.getElementById('gitUrl').value.trim() || gitCfg.url || 'https://pcggit.pouchen.com',
-        projectId: document.getElementById('gitProjectId').value.trim() || gitCfg.projectId || 'pmait/link_portal',
-        token: enteredToken,
-        branch: document.getElementById('gitBranch').value.trim() || gitCfg.branch || 'main'
-      };
-      dm.setGitLabConfig(cfg);
-      refreshAdminDiffBadge();
-      renderGitLabTab(container);
-      appendLog(enteredToken
-        ? '[OK] Personal GitLab override saved in browser storage.'
-        : (gitCfg.hasDefaultToken ? '[OK] GitLab settings saved (using default project token).' : '[OK] GitLab configuration saved in browser storage.'));
-    });
+    function getCurrentLogText() {
+      var logEl = document.getElementById('gitlabSyncLog');
+      return logEl ? logEl.textContent : '';
+    }
+
+    function openNewGitProfileModal() {
+      var modal = container.querySelector('#gitProfileModal');
+      if (!modal) return;
+      var todayTag = new Date().toISOString().split('T')[0].replace(/-/g, '');
+      var suggestedBranch = 'feat/catalog-' + todayTag;
+
+      modal.innerHTML =
+        '<div class="admin-submodal-content" style="max-width:540px;">' +
+        '  <div class="admin-modal-header">' +
+        '    <h3>' + escapeHtml(t('admin.gitlab.newProfileTitle', 'Create Custom GitLab Push Profile')) + '</h3>' +
+        '    <button type="button" class="admin-close-btn" id="closeGitProfModal" aria-label="Close">' + adminSvg('x', 16) + '</button>' +
+        '  </div>' +
+        '  <form id="newGitProfileForm" class="form admin-form">' +
+        '    <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:4px;">Push with your own GitLab token to a new or feature branch (never directly to <code>main</code>). Your token is encrypted locally in browser storage.</p>' +
+        '    <label class="field">' +
+        '      <span class="field-label">' + escapeHtml(t('admin.gitlab.profileName', 'Profile Name')) + ' *</span>' +
+        '      <input type="text" id="newGitProfName" required placeholder="e.g. My Dev Branch">' +
+        '    </label>' +
+        '    <div class="form-row">' +
+        '      <label class="field">' +
+        '        <span class="field-label">' + escapeHtml(t('admin.gitlab.instanceUrl', 'GitLab Instance URL')) + '</span>' +
+        '        <input type="text" id="newGitProfUrl" required value="' + escapeHtml(gitCfg.url || 'https://pcggit.pouchen.com') + '">' +
+        '      </label>' +
+        '      <label class="field">' +
+        '        <span class="field-label">' + escapeHtml(t('admin.gitlab.projectId', 'GitLab Project ID / Path')) + '</span>' +
+        '        <input type="text" id="newGitProfProjectId" required value="' + escapeHtml(gitCfg.projectId || 'pmait/link_portal') + '">' +
+        '      </label>' +
+        '    </div>' +
+        '    <label class="field">' +
+        '      <span class="field-label">Your GitLab Personal Access Token *</span>' +
+        '      <input type="password" id="newGitProfToken" required placeholder="glpat-xxxxxxxxxxxxxxxxxxxx" autocomplete="off">' +
+        '      <span class="field-hint">Needs <code>api</code> or <code>write_repository</code> scope. Encrypted before saving.</span>' +
+        '    </label>' +
+        '    <label class="field">' +
+        '      <span class="field-label">New Target Branch (non-main) *</span>' +
+        '      <input type="text" id="newGitProfBranch" required value="' + escapeHtml(suggestedBranch) + '" placeholder="e.g. feat/my-update">' +
+        '      <span class="field-hint">Cannot be <code>main</code>. If this branch does not exist on GitLab yet, it will be created from <code>main</code> when you push.</span>' +
+        '    </label>' +
+        '    <div id="newGitProfErr" style="display:none; color:var(--danger); font-size:0.84rem; font-weight:600; padding:8px 10px; border-radius:6px; background:var(--danger-bg);"></div>' +
+        '    <div class="form-footer" style="display:flex; justify-content:flex-end; gap:8px; margin-top:8px;">' +
+        '      <button type="button" class="btn btn-secondary" id="cancelGitProfModal">Cancel</button>' +
+        '      <button type="submit" class="btn btn-primary">' + adminSvg('plus', 14) + ' <span>Create &amp; Use Profile</span></button>' +
+        '    </div>' +
+        '  </form>' +
+        '</div>';
+
+      modal.hidden = false;
+      var closeFn = function () { modal.hidden = true; };
+      modal.querySelector('#closeGitProfModal').addEventListener('click', closeFn);
+      modal.querySelector('#cancelGitProfModal').addEventListener('click', closeFn);
+      modal.addEventListener('click', function (ev) {
+        if (ev.target === modal) closeFn();
+      });
+
+      modal.querySelector('#newGitProfileForm').addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var errBox = modal.querySelector('#newGitProfErr');
+        var res = dm.saveGitLabProfile({
+          name: modal.querySelector('#newGitProfName').value.trim(),
+          url: modal.querySelector('#newGitProfUrl').value.trim(),
+          projectId: modal.querySelector('#newGitProfProjectId').value.trim(),
+          token: modal.querySelector('#newGitProfToken').value.trim(),
+          branch: modal.querySelector('#newGitProfBranch').value.trim()
+        });
+        if (!res || !res.ok) {
+          errBox.textContent = (res && res.error) || 'Could not create profile.';
+          errBox.style.display = 'block';
+          return;
+        }
+        closeFn();
+        renderGitLabTab(container);
+        appendLog('[OK] Created and activated custom profile "' + res.config.profileName + '" targeting branch "' + res.config.branch + '".');
+      });
+    }
+
+    var profSelect = container.querySelector('#gitProfileSelect');
+    if (profSelect) {
+      profSelect.addEventListener('change', function () {
+        if (dm.setActiveGitLabProfile) {
+          dm.setActiveGitLabProfile(this.value);
+        }
+        renderGitLabTab(container);
+      });
+    }
+
+    var newProfBtn = container.querySelector('#btnNewGitProfile');
+    if (newProfBtn) {
+      newProfBtn.addEventListener('click', openNewGitProfileModal);
+    }
+
+    var delProfBtn = container.querySelector('#btnDeleteGitProfile');
+    if (delProfBtn && dm.deleteGitLabProfile) {
+      delProfBtn.addEventListener('click', function () {
+        if (!gitCfg.isDefault && confirm('Delete custom GitLab profile "' + gitCfg.profileName + '"?')) {
+          dm.deleteGitLabProfile(gitCfg.profileId);
+          renderGitLabTab(container);
+          appendLog('[OK] Deleted custom profile and switched back to Default Project Profile (main).');
+        }
+      });
+    }
+
+    var saveGitBtn = container.querySelector('#btnSaveGitSettings');
+    if (saveGitBtn) {
+      saveGitBtn.addEventListener('click', function () {
+        var profNameEl = document.getElementById('gitProfileName');
+        var enteredToken = document.getElementById('gitToken').value.trim();
+        var enteredBranch = document.getElementById('gitBranch').value.trim();
+        var res = dm.saveGitLabProfile({
+          id: gitCfg.profileId,
+          name: profNameEl ? profNameEl.value.trim() : gitCfg.profileName,
+          url: document.getElementById('gitUrl').value.trim() || gitCfg.url || 'https://pcggit.pouchen.com',
+          projectId: document.getElementById('gitProjectId').value.trim() || gitCfg.projectId || 'pmait/link_portal',
+          token: enteredToken,
+          branch: enteredBranch
+        });
+        if (!res || !res.ok) {
+          alert((res && res.error) || 'Could not save GitLab profile.');
+          return;
+        }
+        refreshAdminDiffBadge();
+        renderGitLabTab(container);
+        appendLog('[OK] Saved custom profile "' + res.config.profileName + '" (branch: ' + res.config.branch + ', token encrypted).');
+      });
+    }
 
     var resetGitBtn = container.querySelector('#btnResetGitSettings');
     if (resetGitBtn && dm.resetGitLabConfig) {
       resetGitBtn.addEventListener('click', function () {
         dm.resetGitLabConfig();
         renderGitLabTab(container);
-        appendLog('[OK] Reverted to default project GitLab profile.');
+        appendLog('[OK] Switched to Default Project Profile (main branch only).');
       });
     }
 
     container.querySelector('#btnPushToGitLab').addEventListener('click', function () {
-      var enteredToken = document.getElementById('gitToken').value.trim();
       var resolvedCfg = dm.getGitLabConfig();
-      var cfg = {
-        url: document.getElementById('gitUrl').value.trim() || resolvedCfg.url || 'https://pcggit.pouchen.com',
-        projectId: document.getElementById('gitProjectId').value.trim() || resolvedCfg.projectId || 'pmait/link_portal',
-        token: enteredToken || resolvedCfg.token || '',
-        branch: document.getElementById('gitBranch').value.trim() || resolvedCfg.branch || 'main'
-      };
-      if (enteredToken) {
-        dm.setGitLabConfig(cfg);
+      var cfg;
+
+      if (resolvedCfg.isDefault) {
+        // Default profile is strictly locked to main branch and encrypted project token
+        cfg = {
+          profileId: 'default',
+          profileName: resolvedCfg.profileName,
+          isDefault: true,
+          url: resolvedCfg.url || 'https://pcggit.pouchen.com',
+          projectId: resolvedCfg.projectId || 'pmait/link_portal',
+          token: resolvedCfg.token || '',
+          branch: 'main'
+        };
+      } else {
+        var profNameEl = document.getElementById('gitProfileName');
+        var enteredToken = document.getElementById('gitToken').value.trim();
+        var enteredBranch = document.getElementById('gitBranch').value.trim();
+        var saveRes = dm.saveGitLabProfile({
+          id: resolvedCfg.profileId,
+          name: profNameEl ? profNameEl.value.trim() : resolvedCfg.profileName,
+          url: document.getElementById('gitUrl').value.trim() || resolvedCfg.url || 'https://pcggit.pouchen.com',
+          projectId: document.getElementById('gitProjectId').value.trim() || resolvedCfg.projectId || 'pmait/link_portal',
+          token: enteredToken,
+          branch: enteredBranch
+        });
+        if (!saveRes || !saveRes.ok) {
+          var errMsg = (saveRes && saveRes.error) || 'Invalid custom GitLab profile settings.';
+          appendLog('[ERR] ' + errMsg);
+          alert(errMsg);
+          return;
+        }
+        cfg = dm.getGitLabConfig();
       }
 
-      appendLog('Starting synchronization to GitLab...');
+      if (cfg.isDefault && cfg.branch !== 'main') {
+        appendLog('[ERR] Default profile can push directly to main branch only.');
+        return;
+      }
+      if (!cfg.isDefault && cfg.branch.toLowerCase() === 'main') {
+        appendLog('[ERR] Custom profiles must push to a new/non-main branch.');
+        return;
+      }
+
+      appendLog('Starting synchronization to GitLab (' + cfg.profileName + ' → ' + cfg.branch + ')...');
       var curArea = dm.getCurrentArea ? dm.getCurrentArea() : 'MM';
       var areaPaths = dm.getAreaFilePaths ? dm.getAreaFilePaths(curArea) : { systems: 'data/mmsystems.json', members: 'data/mmmembers.json', categories: 'data/mmcategories.json', tags: 'data/mmtags.json', meta: 'data/meta.json' };
       appendLog('1/4 Preparing ' + curArea + ' workspace data files (' + (window.POUCHEN_SYSTEMS ? window.POUCHEN_SYSTEMS.length : 0) + ' systems, ' + (window.POUCHEN_TEAM ? window.POUCHEN_TEAM.length : 0) + ' members)...');
@@ -3037,9 +3226,10 @@
           type: 'git_sync',
           system: 'Internal System Gallery',
           contact: 'Admin Portal',
-          message: 'Updated system catalog, categories, tags, meta, icons, and IT team assignments exported and deployed to GitLab Pages.',
+          message: 'Updated system catalog, categories, tags, meta, icons, and IT team assignments exported and pushed to GitLab.',
           timestamp: new Date().toISOString(),
           facts: [
+            { name: 'Profile', value: cfg.profileName },
             { name: 'Target Branch', value: cfg.branch },
             { name: 'Systems Count', value: String(window.POUCHEN_SYSTEMS ? window.POUCHEN_SYSTEMS.length : 0) },
             { name: 'Team Members Count', value: String(window.POUCHEN_TEAM ? window.POUCHEN_TEAM.length : 0) },
@@ -3054,16 +3244,16 @@
       }
 
       if (!cfg.token) {
-        appendLog('[WARN] GitLab Access Token not provided in settings.');
-        appendLog('[INFO] To push directly via browser, enter your Personal Access Token above.');
-        appendLog('[INFO] Alternatively, run the following command in terminal:');
-        appendLog('  git add data/ assets/icons/ && git commit -m "chore: sync all data & icons" && git push origin ' + cfg.branch);
+        appendLog('[WARN] GitLab Access Token not provided.');
+        appendLog('[INFO] Create a custom profile with your token or use the Default Project Profile.');
         return;
       }
 
-      appendLog('3/4 Committing changed files to GitLab API: ' + cfg.url + '/api/v4/projects/' + encodeURIComponent(cfg.projectId) + '/repository/commits');
+      var baseUrl = cfg.url.replace(/\/+$/, '');
+      var encodedProj = encodeURIComponent(cfg.projectId);
+      var commitUrl = baseUrl + '/api/v4/projects/' + encodedProj + '/repository/commits';
+      appendLog('3/4 Checking target branch "' + cfg.branch + '" & committing changed files...');
 
-      var commitUrl = cfg.url.replace(/\/+$/, '') + '/api/v4/projects/' + encodeURIComponent(cfg.projectId) + '/repository/commits';
       var diffNow = dm.getGitDiffSummary ? dm.getGitDiffSummary() : null;
       var changedPaths = {};
       if (diffNow && diffNow.files) {
@@ -3109,31 +3299,47 @@
         });
       }
 
-      var prepareUsersActionPromise;
-      if (changedPaths['data/user.json'] && dm.exportUsersJson) {
-        var userFileCheckUrl = cfg.url.replace(/\/+$/, '') +
-          '/api/v4/projects/' + encodeURIComponent(cfg.projectId) +
-          '/repository/files/' + encodeURIComponent('data/user.json') +
-          '?ref=' + encodeURIComponent(cfg.branch || 'main');
-        prepareUsersActionPromise = fetch(userFileCheckUrl, {
-          headers: { 'PRIVATE-TOKEN': cfg.token },
-          cache: 'no-store'
-        }).then(function (r) {
-          return r.ok ? 'update' : 'create';
-        }).catch(function () {
-          return (dm.isUsersInRepo && dm.isUsersInRepo()) ? 'update' : 'create';
-        }).then(function (act) {
-          commitActions.push({
-            action: act,
-            file_path: 'data/user.json',
-            content: dm.exportUsersJson()
+      var checkBranchPromise = cfg.isDefault
+        ? Promise.resolve(false)
+        : fetch(baseUrl + '/api/v4/projects/' + encodedProj + '/repository/branches/' + encodeURIComponent(cfg.branch), {
+            headers: { 'PRIVATE-TOKEN': cfg.token },
+            cache: 'no-store'
+          }).then(function (r) {
+            if (r.status === 404) {
+              appendLog('  * Branch "' + cfg.branch + '" does not exist yet — creating new branch from "main"...');
+              return true;
+            }
+            return false;
+          }).catch(function () {
+            return false;
           });
-        });
-      } else {
-        prepareUsersActionPromise = Promise.resolve();
-      }
 
-      prepareUsersActionPromise.then(function () {
+      var isNewBranchFlag = false;
+      checkBranchPromise.then(function (isNewBranch) {
+        isNewBranchFlag = isNewBranch;
+        if (changedPaths['data/user.json'] && dm.exportUsersJson) {
+          var checkRef = isNewBranch ? 'main' : (cfg.branch || 'main');
+          var userFileCheckUrl = baseUrl +
+            '/api/v4/projects/' + encodedProj +
+            '/repository/files/' + encodeURIComponent('data/user.json') +
+            '?ref=' + encodeURIComponent(checkRef);
+          return fetch(userFileCheckUrl, {
+            headers: { 'PRIVATE-TOKEN': cfg.token },
+            cache: 'no-store'
+          }).then(function (r) {
+            return r.ok ? 'update' : 'create';
+          }).catch(function () {
+            return (dm.isUsersInRepo && dm.isUsersInRepo()) ? 'update' : 'create';
+          }).then(function (act) {
+            commitActions.push({
+              action: act,
+              file_path: 'data/user.json',
+              content: dm.exportUsersJson()
+            });
+          });
+        }
+        return Promise.resolve();
+      }).then(function () {
         if (commitActions.length === 0) {
           appendLog('[OK] Working tree is clean — no changed files to commit.');
           return null;
@@ -3143,6 +3349,9 @@
           commit_message: 'chore(catalog): auto-update ' + curArea + ' area catalog, team, users, and icons from Admin Hub',
           actions: commitActions
         };
+        if (isNewBranchFlag && !cfg.isDefault) {
+          commitPayload.start_branch = 'main';
+        }
 
         return fetch(commitUrl, {
           method: 'POST',
@@ -3162,9 +3371,14 @@
             }
             refreshAdminDiffBadge();
             return r.json().then(function (res) {
-              appendLog('[OK] SUCCESS! Commit ' + (res.short_id || res.id || 'ok') + ' pushed to branch ' + cfg.branch + '.');
-              appendLog('[DEPLOY] GitLab CI/CD Pipeline has started! Portal will automatically redeploy in 1-2 minutes.');
-              renderGitLabTab(container);
+              appendLog('[OK] SUCCESS! Commit ' + (res.short_id || res.id || 'ok') + ' pushed to ' + (isNewBranchFlag ? 'new branch ' : 'branch ') + cfg.branch + '.');
+              if (cfg.isDefault) {
+                appendLog('[DEPLOY] GitLab CI/CD Pipeline has started on main! Portal will automatically redeploy in 1-2 minutes.');
+              } else {
+                var mrUrl = baseUrl + '/' + cfg.projectId + '/-/merge_requests/new?merge_request%5Bsource_branch%5D=' + encodeURIComponent(cfg.branch);
+                appendLog('[MR] Open Merge Request to main: ' + mrUrl);
+              }
+              renderGitLabTab(container, getCurrentLogText());
             });
           } else {
             return r.text().then(function (txt) {
