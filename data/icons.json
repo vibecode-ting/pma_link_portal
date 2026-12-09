@@ -1,15 +1,121 @@
 {
-  "updatedAt": "2026-12-01T07:35:00.000Z",
+  "updatedAt": "2026-12-09T04:08:04.000Z",
   "icons": [
-    { "name": "avatar.svg", "path": "assets/icons/avatar.svg" },
-    { "name": "dd.png", "path": "assets/icons/dd.png" },
-    { "name": "henry.png", "path": "assets/icons/henry.png" },
-    { "name": "issue_log.png", "path": "assets/icons/issue_log.png" },
-    { "name": "mes.png", "path": "assets/icons/mes.png" },
-    { "name": "meta_wh.png", "path": "assets/icons/meta_wh.png" },
-    { "name": "prd_mps.png", "path": "assets/icons/prd_mps.png" },
-    { "name": "qas_mps.png", "path": "assets/icons/qas_mps.png" },
-    { "name": "system.png", "path": "assets/icons/system.png" },
-    { "name": "ting.png", "path": "assets/icons/ting.png" }
+    {
+      "name": "ams.png",
+      "path": "assets/icons/ams.png"
+    },
+    {
+      "name": "ase.png",
+      "path": "assets/icons/ase.png"
+    },
+    {
+      "name": "avatar.svg",
+      "path": "assets/icons/avatar.svg"
+    },
+    {
+      "name": "cms.png",
+      "path": "assets/icons/cms.png"
+    },
+    {
+      "name": "dd.png",
+      "path": "assets/icons/dd.png"
+    },
+    {
+      "name": "henry.png",
+      "path": "assets/icons/henry.png"
+    },
+    {
+      "name": "issue_log.png",
+      "path": "assets/icons/issue_log.png"
+    },
+    {
+      "name": "jumpserver.png",
+      "path": "assets/icons/jumpserver.png"
+    },
+    {
+      "name": "meta_wh.png",
+      "path": "assets/icons/meta_wh.png"
+    },
+    {
+      "name": "mm_synology.png",
+      "path": "assets/icons/mm_synology.png"
+    },
+    {
+      "name": "mps_prd.png",
+      "path": "assets/icons/mps_prd.png"
+    },
+    {
+      "name": "mps_qas.png",
+      "path": "assets/icons/mps_qas.png"
+    },
+    {
+      "name": "paing.png",
+      "path": "assets/icons/paing.png"
+    },
+    {
+      "name": "qmgt_prd.png",
+      "path": "assets/icons/qmgt_prd.png"
+    },
+    {
+      "name": "qmgt_qas.png",
+      "path": "assets/icons/qmgt_qas.png"
+    },
+    {
+      "name": "sch_prd.png",
+      "path": "assets/icons/sch_prd.png"
+    },
+    {
+      "name": "sch_qas.png",
+      "path": "assets/icons/sch_qas.png"
+    },
+    {
+      "name": "shoe_legacy.png",
+      "path": "assets/icons/shoe_legacy.png"
+    },
+    {
+      "name": "shoe_mes_prd.png",
+      "path": "assets/icons/shoe_mes_prd.png"
+    },
+    {
+      "name": "shoe_mes_qas.png",
+      "path": "assets/icons/shoe_mes_qas.png"
+    },
+    {
+      "name": "sole_legacy.png",
+      "path": "assets/icons/sole_legacy.png"
+    },
+    {
+      "name": "sole_mes_prd.png",
+      "path": "assets/icons/sole_mes_prd.png"
+    },
+    {
+      "name": "sole_mes_qas.png",
+      "path": "assets/icons/sole_mes_qas.png"
+    },
+    {
+      "name": "system.png",
+      "path": "assets/icons/system.png"
+    },
+    {
+      "name": "telephone.png",
+      "path": "assets/icons/telephone.png"
+    },
+    {
+      "name": "ting.png",
+      "path": "assets/icons/ting.png"
+    },
+    {
+      "name": "tw_synology.png",
+      "path": "assets/icons/tw_synology.png"
+    },
+    {
+      "name": "wms_prd.png",
+      "path": "assets/icons/wms_prd.png"
+    },
+    {
+      "name": "wms_qas.png",
+      "path": "assets/icons/wms_qas.png"
+    }
   ]
 }
