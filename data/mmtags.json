@@ -24,24 +24,24 @@
     },
     {
       "serial": 3,
-      "id": "shoe",
-      "key": "tag.shoe",
+      "id": "wms",
+      "key": "tag.wms",
       "label": {
-        "en": "SHOE",
-        "my": "SHOE",
-        "zh-TW": "SHOE",
-        "vi": "SHOE"
+        "en": "WMS",
+        "my": "WMS",
+        "zh-TW": "WMS",
+        "vi": "WMS"
       }
     },
     {
       "serial": 4,
-      "id": "sole",
-      "key": "tag.sole",
+      "id": "reportlegacy",
+      "key": "tag.reportlegacy",
       "label": {
-        "en": "SOLE",
-        "my": "SOLE",
-        "zh-TW": "SOLE",
-        "vi": "SOLE"
+        "en": "REPORT LEGACY",
+        "my": "REPORT LEGACY",
+        "zh-TW": "REPORT LEGACY",
+        "vi": "REPORT LEGACY"
       }
     },
     {
@@ -68,17 +68,28 @@
     },
     {
       "serial": 7,
-      "id": "reportlegacy",
-      "key": "tag.reportlegacy",
+      "id": "shoe",
+      "key": "tag.shoe",
       "label": {
-        "en": "REPORT LEGACY",
-        "my": "REPORT LEGACY",
-        "zh-TW": "REPORT LEGACY",
-        "vi": "REPORT LEGACY"
+        "en": "SHOE",
+        "my": "SHOE",
+        "zh-TW": "SHOE",
+        "vi": "SHOE"
       }
     },
     {
       "serial": 8,
+      "id": "sole",
+      "key": "tag.sole",
+      "label": {
+        "en": "SOLE",
+        "my": "SOLE",
+        "zh-TW": "SOLE",
+        "vi": "SOLE"
+      }
+    },
+    {
+      "serial": 9,
       "id": "b150",
       "key": "tag.b150",
       "label": {
@@ -89,7 +100,7 @@
       }
     },
     {
-      "serial": 9,
+      "serial": 10,
       "id": "b160",
       "key": "tag.b160",
       "label": {
@@ -100,7 +111,7 @@
       }
     },
     {
-      "serial": 10,
+      "serial": 11,
       "id": "it",
       "key": "tag.it",
       "label": {
@@ -111,7 +122,7 @@
       }
     },
     {
-      "serial": 11,
+      "serial": 12,
       "id": "ga",
       "key": "tag.ga",
       "label": {
