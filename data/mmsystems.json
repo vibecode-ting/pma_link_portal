@@ -1,6 +1,6 @@
 {
   "version": "Beta - 0.1.0",
-  "updatedAt": "2026-12-09T02:29:07.612Z",
+  "updatedAt": "2026-12-09T04:31:12.830Z",
   "systems": [
     {
       "serial": 1,
@@ -240,13 +240,13 @@
       "url": "https://webpcb-mmyg.pouchen.com",
       "category": "production",
       "tags": [
-        "shoe",
-        "b150",
+        "reportlegacy",
         "prd",
-        "reportlegacy"
+        "shoe",
+        "b150"
       ],
       "status": "active",
-      "icon": "assets/icons/mes.png",
+      "icon": "assets/icons/shoe_legacy.png",
       "handledBy": "tinghah",
       "backupBy": [
         "harrylihhz",
@@ -269,13 +269,13 @@
       "url": "https://webpcb-mmyg.pouchen.com",
       "category": "production",
       "tags": [
-        "sole",
-        "b150",
+        "reportlegacy",
         "prd",
-        "reportlegacy"
+        "sole",
+        "b150"
       ],
       "status": "active",
-      "icon": "assets/icons/mes.png",
+      "icon": "assets/icons/sole_legacy.png",
       "handledBy": "harrylihhz",
       "backupBy": [
         "tinghah",
@@ -298,13 +298,13 @@
       "url": "https://webpcagtest-mm-pma.pouchen.com/",
       "category": "uat-test",
       "tags": [
-        "shoe",
-        "b150",
+        "reportlegacy",
         "qas",
-        "reportlegacy"
+        "shoe",
+        "b150"
       ],
       "status": "active",
-      "icon": "assets/icons/mes.png",
+      "icon": "assets/icons/shoe_legacy.png",
       "handledBy": "tinghah",
       "backupBy": [
         "harrylihhz",
@@ -327,13 +327,13 @@
       "url": "https://webpcagtest-mm-pma.pouchen.com/",
       "category": "uat-test",
       "tags": [
-        "sole",
-        "b150",
+        "reportlegacy",
         "qas",
-        "reportlegacy"
+        "sole",
+        "b150"
       ],
       "status": "active",
-      "icon": "assets/icons/mes.png",
+      "icon": "assets/icons/sole_legacy.png",
       "handledBy": "harrylihhz",
       "backupBy": [
         "tinghah",
@@ -461,7 +461,7 @@
         "it"
       ],
       "status": "active",
-      "icon": "assets/icons/mes.png",
+      "icon": "assets/icons/telephone.png",
       "handledBy": "",
       "backupBy": [],
       "hideFromAll": false,
@@ -574,7 +574,7 @@
       "category": "production",
       "tags": [],
       "status": "active",
-      "icon": "assets/icons/mes.png",
+      "icon": "assets/icons/wms_prd.png",
       "handledBy": "",
       "backupBy": [],
       "hideFromAll": false,
@@ -595,7 +595,7 @@
       "category": "uat-test",
       "tags": [],
       "status": "active",
-      "icon": "assets/icons/mes.png",
+      "icon": "assets/icons/wms_qas.png",
       "handledBy": "",
       "backupBy": [],
       "hideFromAll": false,
@@ -616,7 +616,7 @@
       "category": "uat-test",
       "tags": [],
       "status": "active",
-      "icon": "assets/icons/mes.png",
+      "icon": "assets/icons/qmgt_qas.png",
       "handledBy": "",
       "backupBy": [],
       "hideFromAll": false,
@@ -637,7 +637,7 @@
       "category": "uat-test",
       "tags": [],
       "status": "active",
-      "icon": "assets/icons/mes.png",
+      "icon": "assets/icons/qmgt_qas.png",
       "handledBy": "",
       "backupBy": [],
       "hideFromAll": false,
@@ -658,7 +658,7 @@
       "category": "production",
       "tags": [],
       "status": "active",
-      "icon": "assets/icons/mes.png",
+      "icon": "assets/icons/qmgt_prd.png",
       "handledBy": "",
       "backupBy": [],
       "hideFromAll": false,
@@ -681,7 +681,7 @@
         "it"
       ],
       "status": "active",
-      "icon": "assets/icons/mes.png",
+      "icon": "assets/icons/cms.png",
       "handledBy": "",
       "backupBy": [],
       "hideFromAll": false,
@@ -704,7 +704,7 @@
         "ga"
       ],
       "status": "active",
-      "icon": "assets/icons/mes.png",
+      "icon": "assets/icons/ams.png",
       "handledBy": "",
       "backupBy": [],
       "hideFromAll": false,
