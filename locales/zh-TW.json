@@ -502,6 +502,7 @@
   "admin.users.activeCheckbox": "啟用帳號（允許登入 Admin 後台）",
   "admin.users.passwordMismatch": "兩次輸入的密碼不一致。",
   "admin.users.savedToast": "已儲存管理員設定至本機，請推送以部署 data/user.json。",
+  "gallery.keepCatTag": "保留分類+標籤",
   "gallery.multiTag": "多標籤篩選",
   "gallery.hideItHover": "隱藏懸停 IT 資訊",
   "gallery.gridView": "網格檢視",

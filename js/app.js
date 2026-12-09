@@ -12,6 +12,7 @@
   }
 
   var activeTags = new Set();
+  var keepCatTagMode = false;
   var isMultiTagMode = false;
   var hideItHoverMode = true;
   var searchQuery = '';
@@ -25,6 +26,8 @@
   var cardOrder = [];
 
   try {
+    var savedKeepCatTag = localStorage.getItem('pouchen.keep_cat_tag');
+    if (savedKeepCatTag !== null) keepCatTagMode = savedKeepCatTag === 'true';
     var savedMultiTag = localStorage.getItem('pouchen.multi_tag');
     if (savedMultiTag !== null) isMultiTagMode = savedMultiTag === 'true';
     var savedHideHover = localStorage.getItem('pouchen.hide_it_hover');
@@ -47,6 +50,7 @@
   var teamSearchClear = document.getElementById('teamSearchClear');
   var categorySelectEl = document.getElementById('categorySelect');
   var tagChipsEl = document.getElementById('tagChips');
+  var chkKeepCatTagEl = document.getElementById('chkKeepCatTag');
   var chkMultiTagEl = document.getElementById('chkMultiTag');
   var chkHideItHoverEl = document.getElementById('chkHideItHover');
   var clearFiltersBtn = document.getElementById('clearFilters');
@@ -237,6 +241,16 @@
     }
   }
 
+  function syncKeepCatTagUI() {
+    if (!chkKeepCatTagEl) chkKeepCatTagEl = document.getElementById('chkKeepCatTag');
+    if (!chkKeepCatTagEl) return;
+    chkKeepCatTagEl.checked = keepCatTagMode;
+    chkKeepCatTagEl.onchange = function () {
+      keepCatTagMode = !!this.checked;
+      try { localStorage.setItem('pouchen.keep_cat_tag', keepCatTagMode ? 'true' : 'false'); } catch (e) {}
+    };
+  }
+
   function syncMultiTagUI() {
     if (!chkMultiTagEl) chkMultiTagEl = document.getElementById('chkMultiTag');
     if (tagChipsEl) {
@@ -418,14 +432,17 @@
     tagChipsEl.querySelectorAll('.tag-tab').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var tagId = this.getAttribute('data-tag');
-        activeCategory = 'all';
-        if (categorySelectEl) categorySelectEl.value = 'all';
+        if (!keepCatTagMode) {
+          activeCategory = 'all';
+          if (categorySelectEl) categorySelectEl.value = 'all';
+        }
         applyTagSelection(tagId);
         updateTagTabActiveStates();
         updateGallery();
         syncUrlState();
       });
     });
+    renderBorderLegends();
   }
 
   /* Density & View Mode Setup (Default 6 Cards in Grid View) */
@@ -685,35 +702,33 @@
     var wrap = document.getElementById('galleryBorderLegends');
     if (!wrap) return;
     var tags = sortListBySerial(window.POUCHEN_TAGS || [], false);
-    var html = '';
+    var itemsHtml = '';
+    var hasCustomBorder = false;
     tags.forEach(function (tg) {
       var cfg = getTagBorderConfig(tg);
       if (!cfg) return;
-      var idLow = String(tg.id || '').toLowerCase();
+      hasCustomBorder = true;
       var labelEn = ((tg.label && tg.label.en) || tg.id || '').toUpperCase();
-      var text = '';
-      if (idLow === 'prd' && cfg.color === '#10b981' && cfg.px === 2) {
-        var prdTxt = t('gallery.legend.prd');
-        text = (prdTxt && prdTxt !== 'gallery.legend.prd') ? prdTxt : 'PRD: Green border';
-      } else if (idLow === 'qas' && cfg.color === '#f59e0b' && cfg.px === 2) {
-        var qasTxt = t('gallery.legend.qas');
-        text = (qasTxt && qasTxt !== 'gallery.legend.qas') ? qasTxt : 'QAS: Gold border';
-      } else {
-        text = labelEn + ' (' + cfg.px + 'px)';
-      }
       var swWidth = Math.min(4, Math.max(1, cfg.px));
-      html += '<span class="border-legend-item" title="' + escapeHtml(labelEn + ' border: ' + cfg.px + 'px ' + cfg.color) + '">' +
+      var text = labelEn + ' (' + cfg.px + 'px)';
+      itemsHtml += '<span class="border-legend-item" title="' + escapeHtml(labelEn + ' border: ' + cfg.px + 'px ' + cfg.color) + '">' +
         '<span class="legend-swatch" style="border-color:' + escapeHtml(cfg.color) + ';border-width:' + swWidth + 'px;background:' + escapeHtml(hexToRgba(cfg.color, 0.14)) + ';" aria-hidden="true"></span>' +
         '<span>' + escapeHtml(text) + '</span>' +
         '</span>';
     });
+    if (!hasCustomBorder) {
+      wrap.hidden = true;
+      wrap.innerHTML = '';
+      return;
+    }
+    wrap.hidden = false;
     var normTxt = t('gallery.legend.normal');
     if (!normTxt || normTxt === 'gallery.legend.normal') normTxt = 'Normal';
-    html += '<span class="border-legend-item" title="Standard / Other systems display a neutral border">' +
+    itemsHtml += '<span class="border-legend-item" title="Standard / Other systems display a neutral border">' +
       '<span class="legend-swatch is-normal" aria-hidden="true"></span>' +
       '<span>' + escapeHtml(normTxt) + '</span>' +
       '</span>';
-    wrap.innerHTML = html;
+    wrap.innerHTML = itemsHtml;
   }
 
   /* Render Gallery (Grid and Table Views) */
@@ -1065,8 +1080,10 @@
           e.stopPropagation();
           var tagId = this.getAttribute('data-tag');
           if (tagId) {
-            activeCategory = 'all';
-            if (categorySelectEl) categorySelectEl.value = 'all';
+            if (!keepCatTagMode) {
+              activeCategory = 'all';
+              if (categorySelectEl) categorySelectEl.value = 'all';
+            }
             if (!isMultiTagMode) {
               activeTags.clear();
             }
@@ -1387,6 +1404,10 @@
       if (activeTags.size > 1) {
         isMultiTagMode = true;
         if (chkMultiTagEl) chkMultiTagEl.checked = true;
+      }
+      if (activeCategory !== 'all' && activeTags.size > 0) {
+        keepCatTagMode = true;
+        if (chkKeepCatTagEl) chkKeepCatTagEl.checked = true;
       }
     }
 
@@ -2842,6 +2863,7 @@
       readUrlState();
       syncHeaderMeta();
       renderCategoryDropdown();
+      syncKeepCatTagUI();
       syncMultiTagUI();
       syncHideItHoverUI();
       renderTagTabs();
@@ -2872,8 +2894,10 @@
     if (categorySelectEl) {
       categorySelectEl.addEventListener('change', function () {
         activeCategory = this.value;
-        activeTags.clear();
-        updateTagTabActiveStates();
+        if (!keepCatTagMode) {
+          activeTags.clear();
+          updateTagTabActiveStates();
+        }
         updateGallery();
         syncUrlState();
       });
@@ -3082,6 +3106,7 @@
       startQuoteTypingAnimation();
       renderAboutTaglines();
       renderCategoryDropdown();
+      syncKeepCatTagUI();
       syncMultiTagUI();
       syncHideItHoverUI();
       updateTagTabActiveStates();

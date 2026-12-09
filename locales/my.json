@@ -502,6 +502,7 @@
   "admin.users.activeCheckbox": "အကောင့် ဖွင့်ထားမည် (Admin Hub သို့ ဝင်နိုင်မည်)",
   "admin.users.passwordMismatch": "စကားဝှက် နှစ်ခု မတူညီပါ။",
   "admin.users.savedToast": "Admin အကောင့်ကို သိမ်းဆည်းပြီးပါပြီ။ data/user.json ကို Push လုပ်ပါ။",
+  "gallery.keepCatTag": "ကဏ္ဍ+တဂ် တွဲသုံး",
   "gallery.multiTag": "တဂ်အများရွေး",
   "gallery.hideItHover": "Hover IT ဖျောက်ရန်",
   "gallery.gridView": "Grid View",

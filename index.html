@@ -232,7 +232,7 @@
       <div class="gallery-filter-bar">
         <!-- ROW 1: Search & Actions -->
         <div class="gallery-toolbar-row1">
-          <!-- Left: Unified Categories + Wide Search Systems (~45% width) -->
+          <!-- Left: Unified Categories + Compact Search Systems -->
           <div class="unified-search-group">
             <div class="category-select-wrap">
               <select id="categorySelect" class="filter-category-select" aria-label="Filter by Category"></select>
@@ -258,8 +258,18 @@
             </div>
           </div>
 
-          <!-- Right: Primary Request URL + Secondary Export Bookmarks -->
+          <!-- Right: Filter Toggles + Primary Request URL + Secondary Export Bookmarks -->
           <div class="gallery-toolbar-row1-actions">
+            <label class="toolbar-switch-pill" for="chkKeepCatTag" title="Keep Category & Tag filters combined without mutual reset (OFF = clicking one resets the other)">
+              <input type="checkbox" id="chkKeepCatTag">
+              <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+              <span class="switch-label" data-i18n="gallery.keepCatTag">Keep Cat+Tag</span>
+            </label>
+            <label class="toolbar-switch-pill" for="chkMultiTag" title="Allow selecting multiple tags (unchecked = single selector)">
+              <input type="checkbox" id="chkMultiTag">
+              <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+              <span class="switch-label" data-i18n="gallery.multiTag">Multi-Tag</span>
+            </label>
             <button type="button" id="btnRequestUrl" class="btn-request-url" title="Request a new system to be added">
               <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
               <span data-i18n="gallery.requestUrl">Request URL</span>
@@ -275,7 +285,7 @@
           </div>
         </div>
 
-        <!-- ROW 2: Scalable Tag Bar + Multi-Tag & Clear Filter -->
+        <!-- ROW 2: Scalable Tag Bar + Clear Filter -->
         <div class="gallery-toolbar-row2">
           <div class="gallery-tags-strip">
             <div class="tags-tabs" id="tagChips" role="group" aria-label="Filter by tag"></div>
@@ -285,33 +295,15 @@
               <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
               <span data-i18n="gallery.clearFilters">Clear Filter</span>
             </button>
-            <label class="toolbar-switch-pill" for="chkMultiTag" title="Allow selecting multiple tags (unchecked = single selector)">
-              <input type="checkbox" id="chkMultiTag">
-              <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
-              <span class="switch-label" data-i18n="gallery.multiTag">Multi-Tag</span>
-            </label>
           </div>
         </div>
       </div>
 
-      <!-- ROW 3: Results Count + Border Legends (Left) & Hide IT Hover + View Toggle (Right above grid) -->
+      <!-- ROW 3: Results Count + Auto Border Legends (Left) & Hide IT Hover + View Toggle (Right above grid) -->
       <div class="gallery-sub-bar">
         <div class="gallery-sub-left">
           <span class="result-count" id="resultCount" role="status" aria-live="polite"></span>
-          <div class="gallery-border-legends" id="galleryBorderLegends" aria-label="System card border legend">
-            <span class="border-legend-item" title="PRD systems display an emerald green border">
-              <span class="legend-swatch is-prd" aria-hidden="true"></span>
-              <span data-i18n="gallery.legend.prd">PRD: Green border</span>
-            </span>
-            <span class="border-legend-item" title="QAS systems display a gold/amber border">
-              <span class="legend-swatch is-qas" aria-hidden="true"></span>
-              <span data-i18n="gallery.legend.qas">QAS: Gold border</span>
-            </span>
-            <span class="border-legend-item" title="Standard / Other systems display a neutral border">
-              <span class="legend-swatch is-normal" aria-hidden="true"></span>
-              <span data-i18n="gallery.legend.normal">Normal</span>
-            </span>
-          </div>
+          <div class="gallery-border-legends" id="galleryBorderLegends" aria-label="System card border legend"></div>
         </div>
         <div class="gallery-row3-controls">
           <label class="toolbar-switch-pill" for="chkHideItHover" title="Hide Main Support IT contact info on hover — click System IT button to flip card">

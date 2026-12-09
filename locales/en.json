@@ -502,6 +502,7 @@
   "admin.users.activeCheckbox": "Account Enabled (can sign in to Admin Hub)",
   "admin.users.passwordMismatch": "Passwords do not match.",
   "admin.users.savedToast": "Admin user saved in local workspace. Push to deploy data/user.json.",
+  "gallery.keepCatTag": "Keep Cat+Tag",
   "gallery.multiTag": "Multi-Tag",
   "gallery.hideItHover": "Hide IT Hover",
   "gallery.gridView": "Grid View",

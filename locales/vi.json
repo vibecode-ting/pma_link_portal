@@ -502,6 +502,7 @@
   "admin.users.activeCheckbox": "Kích hoạt tài khoản (được phép đăng nhập Admin Hub)",
   "admin.users.passwordMismatch": "Mật khẩu xác nhận không khớp.",
   "admin.users.savedToast": "Đã lưu tài khoản vào phiên làm việc. Hãy đẩy Git để áp dụng data/user.json.",
+  "gallery.keepCatTag": "Giữ Loại+Thẻ",
   "gallery.multiTag": "Chọn nhiều thẻ",
   "gallery.hideItHover": "Ẩn IT khi di chuột",
   "gallery.gridView": "Dạng lưới",
