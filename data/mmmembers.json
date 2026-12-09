@@ -1,6 +1,6 @@
 {
-  "version": "Beta - TEST",
-  "updatedAt": "2026-12-02T09:09:08.531Z",
+  "version": "Beta - 0.1.0",
+  "updatedAt": "2026-12-09T04:31:12.830Z",
   "organization": "Pouchen Myanmar Adidas · MM-IT PCB Team",
   "members": [
     {
@@ -25,7 +25,8 @@
         "SHOE MES PRD",
         "SHOE MES QAS",
         "SHOE MPS PRD",
-        "SHOE MPS QAS"
+        "SHOE MPS QAS",
+        "SHOE REPORT LEGACY"
       ],
       "backupSystems": []
     },
@@ -50,7 +51,8 @@
       "mainSystems": [
         "SOLE MES PRD",
         "SOLE MES QAS",
-        "IT PCB WH Metabase"
+        "IT PCB WH Metabase",
+        "SOLE REPORT LEGACY"
       ],
       "backupSystems": []
     },
