@@ -1,6 +1,6 @@
 {
-  "version": "Beta - TEST",
-  "updatedAt": "2026-12-02T09:09:08.531Z",
+  "version": "Beta - 0.1.0",
+  "updatedAt": "2026-12-09T02:29:07.612Z",
   "systems": [
     {
       "serial": 1,
@@ -15,12 +15,12 @@
       "category": "production",
       "tags": [
         "mes",
-        "shoe",
         "prd",
+        "shoe",
         "b150"
       ],
       "status": "active",
-      "icon": "assets/icons/mes.png",
+      "icon": "assets/icons/shoe_mes_prd.png",
       "handledBy": "tinghah",
       "backupBy": [
         "harrylihhz",
@@ -44,12 +44,12 @@
       "category": "production",
       "tags": [
         "mes",
-        "sole",
         "prd",
+        "sole",
         "b150"
       ],
       "status": "active",
-      "icon": "assets/icons/mes.png",
+      "icon": "assets/icons/sole_mes_prd.png",
       "handledBy": "harrylihhz",
       "backupBy": [
         "tinghah",
@@ -73,12 +73,12 @@
       "category": "uat-test",
       "tags": [
         "mes",
-        "shoe",
         "qas",
+        "shoe",
         "b160"
       ],
       "status": "active",
-      "icon": "assets/icons/mes.png",
+      "icon": "assets/icons/shoe_mes_qas.png",
       "handledBy": "tinghah",
       "backupBy": [
         "harrylihhz",
@@ -102,12 +102,12 @@
       "category": "uat-test",
       "tags": [
         "mes",
-        "sole",
         "qas",
+        "sole",
         "b160"
       ],
       "status": "active",
-      "icon": "assets/icons/mes.png",
+      "icon": "assets/icons/sole_mes_qas.png",
       "handledBy": "harrylihhz",
       "backupBy": [
         "tinghah",
@@ -131,12 +131,12 @@
       "category": "production",
       "tags": [
         "mps",
-        "shoe",
         "prd",
+        "shoe",
         "b150"
       ],
       "status": "active",
-      "icon": "assets/icons/prd_mps.png",
+      "icon": "assets/icons/mps_prd.png",
       "handledBy": "tinghah",
       "backupBy": [
         "harrylihhz",
@@ -160,12 +160,12 @@
       "category": "uat-test",
       "tags": [
         "mps",
-        "shoe",
         "qas",
+        "shoe",
         "b160"
       ],
       "status": "active",
-      "icon": "assets/icons/qas_mps.png",
+      "icon": "assets/icons/mps_qas.png",
       "handledBy": "tinghah",
       "backupBy": [
         "harrylihhz",
@@ -359,7 +359,7 @@
         "it"
       ],
       "status": "active",
-      "icon": "assets/icons/mes.png",
+      "icon": "assets/icons/sch_prd.png",
       "handledBy": "",
       "backupBy": [
         "tinghah",
@@ -386,7 +386,7 @@
         "it"
       ],
       "status": "active",
-      "icon": "assets/icons/mes.png",
+      "icon": "assets/icons/sch_qas.png",
       "handledBy": "",
       "backupBy": [
         "tinghah",
@@ -438,7 +438,7 @@
         "it"
       ],
       "status": "active",
-      "icon": "assets/icons/meta_wh.png",
+      "icon": "assets/icons/ase.png",
       "handledBy": "",
       "backupBy": [],
       "hideFromAll": false,
@@ -484,7 +484,7 @@
         "it"
       ],
       "status": "active",
-      "icon": "assets/icons/syno.png",
+      "icon": "assets/icons/mm_synology.png",
       "handledBy": "",
       "backupBy": [],
       "hideFromAll": false,
@@ -507,7 +507,7 @@
         "it"
       ],
       "status": "active",
-      "icon": "assets/icons/syno.png",
+      "icon": "assets/icons/tw_synology.png",
       "handledBy": "",
       "backupBy": [],
       "hideFromAll": false,
@@ -530,7 +530,7 @@
         "it"
       ],
       "status": "active",
-      "icon": "assets/icons/jump.png",
+      "icon": "assets/icons/jumpserver.png",
       "handledBy": "",
       "backupBy": [],
       "hideFromAll": false,
@@ -553,7 +553,7 @@
         "it"
       ],
       "status": "active",
-      "icon": "assets/icons/jump.png",
+      "icon": "assets/icons/jumpserver.png",
       "handledBy": "",
       "backupBy": [],
       "hideFromAll": false,
