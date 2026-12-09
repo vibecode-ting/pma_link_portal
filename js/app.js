@@ -2931,6 +2931,16 @@
       });
     }
 
+    // Footer author link: scroll cleanly to top if already viewing mm/tinghah
+    var footerAuthorLink = document.getElementById('siteFooterAuthor');
+    if (footerAuthorLink) {
+      footerAuthorLink.addEventListener('click', function () {
+        if (window.location.hash === '#/team?member=mm/tinghah') {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      });
+    }
+
     // Hash routing
     window.addEventListener('hashchange', handleRoute);
 

@@ -31,7 +31,7 @@
 4. **i18n:** All user-facing UI strings use `data-i18n` / `t('key')` and must be added to `en.json`, `my.json`, and `zh-TW.json`.
 5. **System Cards & Admin:**
    - `hideFromAll: true` systems are hidden from `ALL` categories and shown only when filtered by their tags.
-   - `sysId` (Slug ID) is editable in Admin; duplicate Slug IDs and duplicate System URLs are forbidden.
+   - `sysId` (Slug ID) is editable in Admin; duplicate Slug IDs are forbidden, while duplicate System URLs are allowed.
    - QAS-tagged systems show `QAS` badges before & after the system name; `.status-dot` appears at the start of the URL row.
 6. **Team Page:** Main & Backup systems visibility is controlled by `#chkTeamShowSystems` (works in both light & dark themes).
 7. **Secrets:** **Never** commit `config.js` (webhook secrets).

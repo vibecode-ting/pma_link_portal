@@ -1658,15 +1658,9 @@
       var oldId = sys ? sys.id : '';
       var id = document.getElementById('sysId').value.trim();
       var url = document.getElementById('sysUrl').value.trim();
-      var normUrl = url.toLowerCase().replace(/\/+$/, '');
       var existingSystems = window.POUCHEN_SYSTEMS || [];
       var dupId = existingSystems.find(function (s) { return s.id === id && (!isEdit || s.id !== oldId); });
       if (dupId) { alert('Duplicate System Slug ID "' + id + '". Please use a unique Slug ID.'); return; }
-      var dupUrl = existingSystems.find(function (s) {
-        var sUrl = (s.url || '').trim().toLowerCase().replace(/\/+$/, '');
-        return sUrl && sUrl === normUrl && (!isEdit || s.id !== oldId);
-      });
-      if (dupUrl) { alert('Duplicate System URL "' + url + '" already exists on system "' + dupUrl.id + '".'); return; }
       var cat = document.getElementById('sysCat').value;
       var status = document.getElementById('sysStatus').value;
       var icon = document.getElementById('sysIcon').value.trim();

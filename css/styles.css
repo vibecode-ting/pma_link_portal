@@ -95,7 +95,7 @@
 }
 
 /* ==========================================================================
-   2. RESET & BASE (100% WIDTH LAYOUT, NO FOOTER)
+   2. RESET & BASE (100% WIDTH LAYOUT)
    ========================================================================== */
 
 *, *::before, *::after {
@@ -2341,8 +2341,7 @@ button, input, select, textarea {
    8. ENTERPRISE ADMIN SHELL (VERCEL / LINEAR / SHADCN AESTHETIC)
    ========================================================================== */
 
-body.admin-mode-active #siteHeader,
-body.admin-mode-active .site-footer {
+body.admin-mode-active #siteHeader {
   display: none !important;
 }
 
@@ -12454,4 +12453,75 @@ tr.admin-row-drag-over td {
     right: 16px;
     width: auto;
   }
+}
+
+/* ==========================================================================
+   Site Footer (Non-frozen, visible at document bottom across all pages)
+   ========================================================================== */
+.site-footer {
+  position: static;
+  width: 100%;
+  margin-top: auto;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding: 12px 24px;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+.site-footer-inner {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.site-footer-credits {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  line-height: 1.4;
+}
+
+.site-footer-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.site-footer-copyright {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.site-footer-sep {
+  opacity: 0.45;
+  user-select: none;
+}
+
+.site-footer-madeby {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.site-footer-author {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: none;
+  border-radius: 4px;
+  padding: 1px 4px;
+  transition: color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.site-footer-author:hover {
+  color: var(--accent-hover);
+  background: var(--accent-tint);
+  text-decoration: underline;
 }
