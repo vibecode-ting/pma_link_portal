@@ -9057,14 +9057,14 @@ html[lang="vi"] .tag-tab {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  gap: 5px !important;
+  gap: 6px !important;
   flex: 0 0 auto !important;
   width: auto !important;
   min-width: 0 !important;
-  height: 28px !important;
-  padding: 0 11px !important;
+  height: 30px !important;
+  padding: 0 9px 0 10px !important;
   border-radius: 9999px !important;
-  border: 1px solid #e2e8f0 !important;
+  border: 1px solid #cbd5e1 !important;
   background: #ffffff !important;
   color: #334155 !important;
   font-family: var(--font-sans) !important;
@@ -9075,13 +9075,19 @@ html[lang="vi"] .tag-tab {
   white-space: nowrap !important;
   user-select: none !important;
   cursor: pointer !important;
-  box-shadow: none !important;
-  transform: none !important;
-  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease, box-shadow 120ms ease !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06) !important;
+  transform: translateY(0) !important;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease !important;
 }
 
 .tag-tab[hidden] {
   display: none !important;
+}
+
+.tag-tab .tag-filter-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  opacity: 0.72;
 }
 
 .tag-tab .tag-check-icon {
@@ -9089,8 +9095,31 @@ html[lang="vi"] .tag-tab {
   flex-shrink: 0;
 }
 
-.tags-tabs.is-multi-tag .tag-tab.active .tag-check-icon {
+.tag-tab.active .tag-filter-icon,
+.tag-tab[aria-pressed="true"] .tag-filter-icon {
+  display: none;
+}
+
+.tag-tab.active .tag-check-icon,
+.tag-tab[aria-pressed="true"] .tag-check-icon {
   display: inline-flex;
+}
+
+.tag-tab .tag-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9999px;
+  background: #f1f5f9;
+  color: #475569;
+  font-family: var(--font-mono);
+  font-size: 0.67rem;
+  font-weight: 700;
+  line-height: 1;
+  transition: background-color 140ms ease, color 140ms ease;
 }
 
 html[data-theme="dark"] .tag-tab,
@@ -9101,17 +9130,28 @@ html[lang="vi"][data-theme="dark"] .tag-tab {
   background: #1e293b !important;
   border-color: #334155 !important;
   color: #cbd5e1 !important;
-  box-shadow: none !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
+}
+
+html[data-theme="dark"] .tag-tab .tag-count {
+  background: rgba(15, 23, 42, 0.72);
+  color: #94a3b8;
 }
 
 .tag-tab:hover,
 html[lang="my"] .tag-tab:hover,
 html[lang="zh-TW"] .tag-tab:hover,
 html[lang="vi"] .tag-tab:hover {
-  background: #f8fafc !important;
-  border-color: #cbd5e1 !important;
-  color: #0f172a !important;
-  box-shadow: none !important;
+  background: #eff6ff !important;
+  border-color: #93c5fd !important;
+  color: #1d4ed8 !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 3px 6px -1px rgba(15, 23, 42, 0.08), 0 2px 4px -2px rgba(15, 23, 42, 0.06) !important;
+}
+
+.tag-tab:hover .tag-count {
+  background: #dbeafe;
+  color: #1d4ed8;
 }
 
 html[data-theme="dark"] .tag-tab:hover,
@@ -9119,40 +9159,87 @@ html[lang="my"][data-theme="dark"] .tag-tab:hover,
 html[lang="zh-TW"][data-theme="dark"] .tag-tab:hover,
 html[lang="vi"][data-theme="dark"] .tag-tab:hover {
   background: #334155 !important;
-  border-color: #475569 !important;
+  border-color: #64748b !important;
   color: #f8fafc !important;
-  box-shadow: none !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.36) !important;
+}
+
+html[data-theme="dark"] .tag-tab:hover .tag-count {
+  background: rgba(15, 23, 42, 0.9);
+  color: #e2e8f0;
+}
+
+.tag-tab:focus-visible {
+  outline: none !important;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3) !important;
+}
+
+.tag-tab:active {
+  transform: translateY(0) scale(0.98) !important;
 }
 
 .tag-tab.active,
+.tag-tab[aria-pressed="true"],
 html[data-theme="light"] .tag-tab.active,
 html[lang="my"][data-theme="light"] .tag-tab.active,
 html[lang="zh-TW"][data-theme="light"] .tag-tab.active,
 html[lang="vi"][data-theme="light"] .tag-tab.active {
   background: #2563eb !important;
-  border-color: #2563eb !important;
+  border-color: #1d4ed8 !important;
   color: #ffffff !important;
-  font-weight: 700 !important;
-  box-shadow: 0 1px 4px rgba(37, 99, 235, 0.28) !important;
+  font-weight: 800 !important;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.3), 0 2px 6px rgba(37, 99, 235, 0.28) !important;
+}
+
+.tag-tab.active:hover,
+html[data-theme="light"] .tag-tab.active:hover,
+html[lang="my"][data-theme="light"] .tag-tab.active:hover,
+html[lang="zh-TW"][data-theme="light"] .tag-tab.active:hover,
+html[lang="vi"][data-theme="light"] .tag-tab.active:hover {
+  background: #1d4ed8 !important;
+  border-color: #1e40af !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.35), 0 4px 8px rgba(37, 99, 235, 0.32) !important;
 }
 
 html[data-theme="dark"] .tag-tab.active,
+html[data-theme="dark"] .tag-tab[aria-pressed="true"],
 html[lang="en"][data-theme="dark"] .tag-tab.active,
 html[lang="my"][data-theme="dark"] .tag-tab.active,
 html[lang="zh-TW"][data-theme="dark"] .tag-tab.active,
 html[lang="vi"][data-theme="dark"] .tag-tab.active {
   background: #3b82f6 !important;
-  border-color: #3b82f6 !important;
+  border-color: #60a5fa !important;
   color: #ffffff !important;
-  font-weight: 700 !important;
-  box-shadow: 0 1px 6px rgba(59, 130, 246, 0.35) !important;
+  font-weight: 800 !important;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.3), 0 2px 8px rgba(59, 130, 246, 0.35) !important;
+}
+
+html[data-theme="dark"] .tag-tab.active:hover,
+html[lang="my"][data-theme="dark"] .tag-tab.active:hover,
+html[lang="zh-TW"][data-theme="dark"] .tag-tab.active:hover,
+html[lang="vi"][data-theme="dark"] .tag-tab.active:hover {
+  background: #2563eb !important;
+  border-color: #93c5fd !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.4), 0 4px 10px rgba(59, 130, 246, 0.4) !important;
+}
+
+.tag-tab.active .tag-count,
+.tag-tab[aria-pressed="true"] .tag-count,
+html[data-theme="dark"] .tag-tab.active .tag-count,
+.tag-tab.active:hover .tag-count,
+html[data-theme="dark"] .tag-tab.active:hover .tag-count {
+  background: rgba(255, 255, 255, 0.24) !important;
+  color: #ffffff !important;
 }
 
 .tag-more-toggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 28px;
+  height: 30px;
   padding: 0 11px;
   border-radius: 9999px;
   border: 1px dashed #cbd5e1;

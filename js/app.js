@@ -386,25 +386,29 @@
     }
   }
 
-  /* Render Tag Filter Tabs — compact auto-width pills with 2-row cap + multi-tag checkmarks */
+  /* Render Tag Filter Tabs — interactive pill toggle buttons with filter/check icon & count badge */
   function renderTagTabs() {
     if (!tagChipsEl) tagChipsEl = document.getElementById('tagChips');
     if (!tagChipsEl) return;
     var tags = sortListBySerial(window.POUCHEN_TAGS || [], false);
+    var allSystems = window.POUCHEN_SYSTEMS || [];
+    var allCount = allSystems.filter(function (s) { return !s.hideFromAll; }).length;
     var isAllActive = activeTags.size === 0;
+    var filterSvg = '<svg class="tag-filter-icon" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg>';
     var checkSvg = '<svg class="tag-check-icon" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
     var html = '';
 
     html += '<button type="button" class="tag-tab' + (isAllActive ? ' active' : '') + '" data-tag="all" aria-pressed="' + (isAllActive ? 'true' : 'false') + '">';
-    html += checkSvg + '<span class="tag-label">ALL</span>';
+    html += filterSvg + checkSvg + '<span class="tag-label">ALL</span><span class="tag-count">' + allCount + '</span>';
     html += '</button>';
 
     tags.forEach(function (tag) {
       var isSelected = activeTags.has(tag.id);
       var label = (tag.label && tag.label.en) || (typeof tag.label === 'string' ? tag.label : '') || tag.id.toUpperCase();
+      var count = allSystems.filter(function (s) { return Array.isArray(s.tags) && s.tags.indexOf(tag.id) !== -1; }).length;
 
       html += '<button type="button" class="tag-tab' + (isSelected ? ' active' : '') + '" data-tag="' + tag.id + '" aria-pressed="' + (isSelected ? 'true' : 'false') + '">';
-      html += checkSvg + '<span class="tag-label">' + escapeHtml(label.toUpperCase()) + '</span>';
+      html += filterSvg + checkSvg + '<span class="tag-label">' + escapeHtml(label.toUpperCase()) + '</span><span class="tag-count">' + count + '</span>';
       html += '</button>';
     });
 
