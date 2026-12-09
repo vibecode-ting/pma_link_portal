@@ -2197,9 +2197,55 @@
     var defaultSerial = (item && item.serial !== undefined) ? item.serial : (maxSerial + 1);
     var lbl = (item && item.label) || {};
     var defEn = lbl.en || (item ? item.id.toUpperCase() : '');
+    var initBorderColor = '';
+    var initBorderPx = 0;
+    if (!isCat) {
+      var rawBCol = (item && item.borderColor !== undefined) ? String(item.borderColor || '').trim() : (item && item.id === 'prd' ? '#10b981' : (item && item.id === 'qas' ? '#f59e0b' : ''));
+      var rawBPx = (item && item.borderPx !== undefined) ? parseInt(String(item.borderPx || 0), 10) : (item && (item.id === 'prd' || item.id === 'qas') ? 2 : 0);
+      if (/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(rawBCol) && isFinite(rawBPx) && rawBPx > 0) {
+        initBorderColor = rawBCol.toLowerCase();
+        initBorderPx = Math.min(12, Math.max(1, rawBPx));
+      }
+    }
+    var tagBorderSwatches = ['#10b981', '#f59e0b', '#3b82f6', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#64748b'];
+    var tagBorderPxOpts = [0, 1, 2, 3, 4, 5, 6];
+    if (initBorderPx > 0 && tagBorderPxOpts.indexOf(initBorderPx) === -1) tagBorderPxOpts.push(initBorderPx);
+    tagBorderPxOpts.sort(function (a, b) { return a - b; });
+
+    var tagBorderSectionHtml = isCat ? '' : (
+      '    <div class="admin-tag-border-box">' +
+      '      <div class="form-row">' +
+      '        <div class="field">' +
+      '          <span class="field-label">' + escapeHtml(t('admin.tags.borderColor', 'Card Border Color')) + '</span>' +
+      '          <input type="hidden" id="taxBorderColor" value="' + escapeHtml(initBorderColor) + '">' +
+      '          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+      '            <button type="button" class="btn btn-secondary btn-sm' + (!initBorderColor ? ' active' : '') + '" id="btnTagBorderNone" style="height:26px;padding:0 8px;font-size:0.74rem;">None</button>' +
+      tagBorderSwatches.map(function (hex) {
+        return '<button type="button" class="ws-color-swatch tag-border-swatch' + (initBorderColor === hex ? ' active' : '') + '" data-color="' + hex + '" style="background:' + hex + ';" title="' + hex + '"></button>';
+      }).join('') +
+      '            <input type="color" id="taxBorderColorPicker" value="' + escapeHtml(initBorderColor || '#3b82f6') + '" title="Pick custom border color" style="width:28px;height:26px;padding:1px;border:1px solid var(--border);border-radius:4px;cursor:pointer;">' +
+      '            <code id="taxBorderColorText" style="font-size:0.75rem;">' + escapeHtml(initBorderColor || 'none') + '</code>' +
+      '          </div>' +
+      '        </div>' +
+      '        <label class="field">' +
+      '          <span class="field-label">' + escapeHtml(t('admin.tags.borderPx', 'Border Width (px)')) + '</span>' +
+      '          <select id="taxBorderPx">' +
+      tagBorderPxOpts.map(function (pxVal) {
+        var lblTxt = pxVal === 0 ? 'None (0px)' : (pxVal + ' px');
+        return '<option value="' + pxVal + '"' + (initBorderPx === pxVal ? ' selected' : '') + '>' + lblTxt + '</option>';
+      }).join('') +
+      '          </select>' +
+      '        </label>' +
+      '      </div>' +
+      '      <div class="admin-tag-border-preview-row">' +
+      '        <span class="admin-text-sub">' + escapeHtml(t('admin.tags.borderPreview', 'Card Border Preview:')) + '</span>' +
+      '        <span id="taxBorderPreviewPill" class="admin-tag-border-preview-card">System Card</span>' +
+      '      </div>' +
+      '    </div>'
+    );
 
     formModal.innerHTML =
-      '<div class="admin-submodal-content" style="max-width:560px;">' +
+      '<div class="admin-submodal-content" style="max-width:580px;">' +
       '  <div class="admin-modal-header">' +
       '    <h3>' + (isEdit ? ('Edit ' + (isCat ? 'Category' : 'Tag') + ': ' + escapeHtml(item.id)) : ('Add New ' + (isCat ? 'Category' : 'Tag'))) + '</h3>' +
       '    <button type="button" class="admin-close-btn" id="closeTaxForm" aria-label="Close">' + adminSvg('x', 16) + '</button>' +
@@ -2230,6 +2276,7 @@
       '      <label class="field"><span class="field-label">Traditional Chinese (zh-TW)</span><input type="text" id="taxLabelZh" value="' + escapeHtml(lbl['zh-TW'] || '') + '"></label>' +
       '      <label class="field"><span class="field-label">Vietnamese (vi)</span><input type="text" id="taxLabelVi" value="' + escapeHtml(lbl.vi || '') + '"></label>' +
       '    </div>' +
+      tagBorderSectionHtml +
       '    <div class="form-footer" style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">' +
       '      <button type="button" class="btn btn-ghost" id="cancelTaxForm">Cancel</button>' +
       '      <button type="submit" class="btn btn-primary">' + (isEdit ? 'Save Changes' : ('Create ' + (isCat ? 'Category' : 'Tag'))) + '</button>' +
@@ -2240,6 +2287,79 @@
     formModal.hidden = false;
     formModal.querySelector('#closeTaxForm').addEventListener('click', function () { formModal.hidden = true; });
     formModal.querySelector('#cancelTaxForm').addEventListener('click', function () { formModal.hidden = true; });
+
+    if (!isCat) {
+      var bColorInput = formModal.querySelector('#taxBorderColor');
+      var bColorPicker = formModal.querySelector('#taxBorderColorPicker');
+      var bColorText = formModal.querySelector('#taxBorderColorText');
+      var bPxSelect = formModal.querySelector('#taxBorderPx');
+      var bNoneBtn = formModal.querySelector('#btnTagBorderNone');
+      var bPreviewPill = formModal.querySelector('#taxBorderPreviewPill');
+
+      function syncBorderPreviewUI() {
+        var col = (bColorInput ? bColorInput.value : '').trim();
+        var px = parseInt(bPxSelect ? bPxSelect.value : '0', 10) || 0;
+        if (bColorText) bColorText.textContent = (col && px > 0) ? col : (col || 'none');
+        if (bNoneBtn) bNoneBtn.classList.toggle('active', !col || px <= 0);
+        formModal.querySelectorAll('.tag-border-swatch').forEach(function (sw) {
+          sw.classList.toggle('active', Boolean(col && sw.getAttribute('data-color') === col));
+        });
+        if (bPreviewPill) {
+          if (col && px > 0) {
+            bPreviewPill.style.border = px + 'px solid ' + col;
+            bPreviewPill.textContent = px + 'px · ' + col;
+          } else {
+            bPreviewPill.style.border = '2px solid var(--border)';
+            bPreviewPill.textContent = 'Default (None)';
+          }
+        }
+      }
+
+      syncBorderPreviewUI();
+
+      if (bNoneBtn) {
+        bNoneBtn.addEventListener('click', function () {
+          if (bColorInput) bColorInput.value = '';
+          if (bPxSelect) bPxSelect.value = '0';
+          syncBorderPreviewUI();
+        });
+      }
+
+      formModal.querySelectorAll('.tag-border-swatch').forEach(function (sw) {
+        sw.addEventListener('click', function () {
+          var hex = this.getAttribute('data-color') || '';
+          if (bColorInput) bColorInput.value = hex;
+          if (bColorPicker && hex) bColorPicker.value = hex;
+          if (bPxSelect && (parseInt(bPxSelect.value, 10) || 0) <= 0) {
+            bPxSelect.value = '2';
+          }
+          syncBorderPreviewUI();
+        });
+      });
+
+      if (bColorPicker) {
+        bColorPicker.addEventListener('input', function () {
+          var hex = this.value;
+          if (bColorInput) bColorInput.value = hex;
+          if (bPxSelect && (parseInt(bPxSelect.value, 10) || 0) <= 0) {
+            bPxSelect.value = '2';
+          }
+          syncBorderPreviewUI();
+        });
+      }
+
+      if (bPxSelect) {
+        bPxSelect.addEventListener('change', function () {
+          var px = parseInt(this.value, 10) || 0;
+          if (px <= 0) {
+            if (bColorInput) bColorInput.value = '';
+          } else if (bColorInput && !bColorInput.value && bColorPicker) {
+            bColorInput.value = bColorPicker.value || '#3b82f6';
+          }
+          syncBorderPreviewUI();
+        });
+      }
+    }
 
     formModal.querySelector('#taxEditForm').addEventListener('submit', function (e) {
       e.preventDefault();
@@ -2267,6 +2387,17 @@
         key: keyVal,
         label: { en: enVal, my: myVal, 'zh-TW': zhVal, vi: viVal }
       };
+      if (!isCat) {
+        var bCol = (formModal.querySelector('#taxBorderColor') ? formModal.querySelector('#taxBorderColor').value : '').trim();
+        var bPx = parseInt(formModal.querySelector('#taxBorderPx') ? formModal.querySelector('#taxBorderPx').value : '0', 10) || 0;
+        if (!bCol || bPx <= 0) {
+          payload.borderColor = '';
+          payload.borderPx = 0;
+        } else {
+          payload.borderColor = bCol.toLowerCase();
+          payload.borderPx = Math.min(12, Math.max(1, bPx));
+        }
+      }
 
       var dm = window.POUCHEN_DATA_MANAGER;
       if (isCat) {
@@ -2443,16 +2574,23 @@
       renderSortTh('tags', 'serial', t('admin.table.serial', 'Serial'), 'style="width:104px;"') +
       renderSortTh('tags', 'id', t('admin.table.id', 'ID'), 'style="width:180px;"') +
       renderSortTh('tags', 'label', t('admin.table.labelKey', 'Label & Translation Key')) +
+      '<th style="width:180px;">' + escapeHtml(t('admin.tags.colBorder', 'Card Border')) + '</th>' +
       '<th class="col-actions" style="width:140px;">Actions</th></tr></thead>' +
       '      <tbody id="adminTagsTbody">';
 
     tags.forEach(function (tag, idx) {
       var labelEn = (tag.label && tag.label.en) || tag.id.toUpperCase();
       var serialVal = getItemSerialNum(tag, idx + 1);
+      var bCol = String(tag.borderColor || '').trim();
+      var bPx = parseInt(String(tag.borderPx || 0), 10) || 0;
+      var borderCellHtml = (bCol && bPx > 0)
+        ? '<span class="admin-tag-border-badge"><span class="admin-tag-border-dot" style="border-color:' + escapeHtml(bCol) + ';border-width:' + Math.min(4, bPx) + 'px;background:' + escapeHtml(bCol) + '22;"></span><code>' + bPx + 'px · ' + escapeHtml(bCol) + '</code></span>'
+        : '<span class="admin-text-sub">None</span>';
       html += '<tr data-id="' + escapeHtml(tag.id) + '">' +
         '  <td><div class="admin-serial-cell"><span class="admin-drag-handle' + (canDrag ? '' : ' is-disabled') + '" title="' + (canDrag ? 'Drag row to reorder' : 'Sort by Serial ▲ to drag-reorder') + '">' + adminSvg('grip', 14) + '</span><input type="number" min="1" step="1" class="admin-serial-input" data-id="' + escapeHtml(tag.id) + '" value="' + escapeHtml(String(serialVal)) + '" aria-label="Serial"></div></td>' +
         '  <td><span class="admin-mono-badge">' + escapeHtml(tag.id) + '</span></td>' +
         '  <td><strong>' + escapeHtml(labelEn) + '</strong> <span class="admin-text-sub">(' + escapeHtml(tag.key || '') + ')</span></td>' +
+        '  <td>' + borderCellHtml + '</td>' +
         '  <td class="col-actions">' +
         '    <button type="button" class="admin-action-btn btn-edit-tag" data-id="' + escapeHtml(tag.id) + '" title="Edit tag">' + adminSvg('edit', 14) + '</button>' +
         (!isRestricted ? '    <button type="button" class="admin-action-btn admin-action-danger btn-del-tag" data-id="' + escapeHtml(tag.id) + '" title="Delete tag">' + adminSvg('trash', 14) + '</button>' : '') +

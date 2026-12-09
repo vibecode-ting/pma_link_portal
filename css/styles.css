@@ -9632,6 +9632,24 @@ html[lang="vi"][data-theme="dark"] .tag-tab.active:hover {
   box-shadow: 0 10px 30px rgba(2, 6, 23, 0.55), 0 0 0 1px rgba(59, 130, 246, 0.35);
 }
 
+/* Dynamic Configurable Tag Border (Custom Color & Px from tags.json) */
+.system-card.card-border-custom .card-front-face,
+.system-card.card-border-custom .card-back-face,
+[data-theme="dark"] .system-card.card-border-custom .card-front-face,
+[data-theme="dark"] .system-card.card-border-custom .card-back-face {
+  border: var(--card-tag-border-width, 2px) solid var(--card-tag-border-color) !important;
+}
+
+.system-card.card-border-custom:not(.is-flipped):hover .card-front-face {
+  border: var(--card-tag-border-width, 2px) solid var(--card-tag-border-color) !important;
+  box-shadow: 0 10px 26px var(--card-tag-border-glow, rgba(59, 130, 246, 0.2)), 0 0 0 1px var(--card-tag-border-glow, rgba(59, 130, 246, 0.35));
+}
+
+[data-theme="dark"] .system-card.card-border-custom:not(.is-flipped):hover .card-front-face {
+  border: var(--card-tag-border-width, 2px) solid var(--card-tag-border-color) !important;
+  box-shadow: 0 10px 30px rgba(2, 6, 23, 0.55), 0 0 0 1px var(--card-tag-border-glow, rgba(59, 130, 246, 0.42));
+}
+
 /* QAS Tag Border (2px: amber-500 in Light, amber-400/80 in Dark) */
 .system-card.card-border-qas .card-front-face,
 .system-card.card-border-qas .card-back-face {
@@ -12753,6 +12771,61 @@ tr.admin-row-drag-over td {
 .ws-color-swatch.active {
   border-color: var(--text);
   box-shadow: 0 0 0 1px var(--surface);
+}
+
+/* Admin Tag Card Border Controls & Table Badge */
+.admin-tag-border-box {
+  margin-top: 8px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+}
+
+.admin-tag-border-preview-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+}
+
+.admin-tag-border-preview-card {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 120px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.admin-tag-border-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.78rem;
+}
+
+.admin-tag-border-dot {
+  display: inline-block;
+  width: 16px;
+  height: 12px;
+  border-radius: 3px;
+  border-style: solid;
+  flex-shrink: 0;
+}
+
+#btnTagBorderNone.active {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  border-color: var(--accent);
 }
 
 @keyframes adminPushSpotlight {

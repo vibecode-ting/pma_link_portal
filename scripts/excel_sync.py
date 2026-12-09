@@ -11,6 +11,7 @@ Usage:
 
 import sys
 import os
+import re
 import json
 import datetime
 import openpyxl
@@ -196,10 +197,16 @@ def export_area(area_code, output_path=None):
 
     # 3. Tags Sheet
     ws_tag = wb.create_sheet(title="Tags")
-    tag_headers = ['Serial', 'Tag ID', 'Translation Key', 'Label (EN)', 'Label (MY)', 'Label (ZH-TW)', 'Label (VI)']
+    tag_headers = ['Serial', 'Tag ID', 'Translation Key', 'Label (EN)', 'Label (MY)', 'Label (ZH-TW)', 'Label (VI)', 'Border Color', 'Border Px']
     style_sheet(ws_tag, tag_headers)
     for row_idx, tag in enumerate(tags_data, 2):
         lbl = tag.get('label') or {}
+        b_color = str(tag.get('borderColor') or '').strip()
+        try:
+            b_px_num = int(tag.get('borderPx') or 0)
+        except (TypeError, ValueError):
+            b_px_num = 0
+        has_border = bool(b_color) and b_px_num > 0
         row_vals = [
             tag.get('serial', row_idx - 1),
             tag.get('id', ''),
@@ -207,7 +214,9 @@ def export_area(area_code, output_path=None):
             lbl.get('en', tag.get('id', '')),
             lbl.get('my', ''),
             lbl.get('zh-TW', ''),
-            lbl.get('vi', '')
+            lbl.get('vi', ''),
+            b_color if has_border else 'none',
+            b_px_num if has_border else 'none'
         ]
         for c_idx, val in enumerate(row_vals, 1):
             cell = ws_tag.cell(row=row_idx, column=c_idx, value=val)
@@ -417,11 +426,45 @@ def import_area(area_code, input_path=None):
         lbl_my = r.get('label (my)') or r.get('name (my)') or lbl_en
         lbl_zh = r.get('label (zh-tw)') or r.get('name (zh-tw)') or r.get('label (zh)') or lbl_en
         lbl_vi = r.get('label (vi)') or r.get('name (vi)') or lbl_en
+
+        has_border_cols = any(k in r for k in ('border color', 'bordercolor', 'card border color', 'border px', 'borderpx', 'border width', 'border width (px)'))
+        if not has_border_cols:
+            if tag_id == 'prd':
+                b_color, b_px = '#10b981', 2
+            elif tag_id == 'qas':
+                b_color, b_px = '#f59e0b', 2
+            else:
+                b_color, b_px = '', 0
+        else:
+            raw_color = str(r.get('border color') or r.get('bordercolor') or r.get('card border color') or '').strip()
+            b_color = ''
+            if raw_color and raw_color.lower() not in ('none', 'null', 'default', 'unset', '-'):
+                c = raw_color if raw_color.startswith('#') else (f"#{raw_color}" if re.match(r'^[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$', raw_color) else raw_color)
+                if re.match(r'^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$', c):
+                    b_color = ('#' + c[1]*2 + c[2]*2 + c[3]*2 if len(c) == 4 else c).lower()
+
+            raw_px = str(r.get('border px') or r.get('borderpx') or r.get('border width') or r.get('border width (px)') or '').strip().lower()
+            if raw_px.endswith('px'):
+                raw_px = raw_px[:-2].strip()
+            if raw_px in ('none', 'null', 'default', 'unset', '-', '0'):
+                b_px = 0
+            elif not raw_px:
+                b_px = 2 if b_color else 0
+            else:
+                try:
+                    b_px = max(1, min(12, int(float(raw_px))))
+                except ValueError:
+                    b_px = 0
+            if not b_color or b_px <= 0:
+                b_color, b_px = '', 0
+
         tags.append({
             'serial': serial,
             'id': tag_id,
             'key': r.get('translation key') or r.get('key') or f"tag.{tag_id}",
-            'label': {'en': lbl_en, 'my': lbl_my, 'zh-TW': lbl_zh, 'vi': lbl_vi}
+            'label': {'en': lbl_en, 'my': lbl_my, 'zh-TW': lbl_zh, 'vi': lbl_vi},
+            'borderColor': b_color,
+            'borderPx': b_px
         })
     tags = sort_by_serial(tags, False)
 

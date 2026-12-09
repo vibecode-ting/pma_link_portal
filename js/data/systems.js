@@ -719,6 +719,51 @@
     });
   }
 
+  function normalizeTagBorder(tag) {
+    if (!tag || typeof tag !== 'object') return tag;
+    var copy = Object.assign({}, tag);
+    var idLow = String(copy.id || '').toLowerCase();
+    var hasExplicitColor = copy.borderColor !== undefined;
+    var hasExplicitPx = copy.borderPx !== undefined;
+    var rawColor = String(copy.borderColor || '').trim();
+    if (!rawColor || rawColor.toLowerCase() === 'none' || rawColor.toLowerCase() === 'null') {
+      rawColor = '';
+    } else {
+      if (rawColor.charAt(0) !== '#' && /^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(rawColor)) {
+        rawColor = '#' + rawColor;
+      }
+      if (!/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(rawColor)) {
+        rawColor = '';
+      }
+    }
+    var rawPxStr = String(copy.borderPx !== undefined && copy.borderPx !== null ? copy.borderPx : '').trim().toLowerCase().replace(/px$/i, '');
+    var parsedPx = (!rawPxStr || rawPxStr === 'none' || rawPxStr === 'null') ? 0 : parseInt(rawPxStr, 10);
+    if (!isFinite(parsedPx) || parsedPx <= 0) parsedPx = 0;
+    else if (parsedPx > 12) parsedPx = 12;
+
+    if (!hasExplicitColor && !hasExplicitPx) {
+      if (idLow === 'prd') {
+        rawColor = '#10b981';
+        parsedPx = 2;
+      } else if (idLow === 'qas') {
+        rawColor = '#f59e0b';
+        parsedPx = 2;
+      }
+    }
+    if (!rawColor || parsedPx <= 0) {
+      copy.borderColor = '';
+      copy.borderPx = 0;
+    } else {
+      copy.borderColor = rawColor.toLowerCase();
+      copy.borderPx = parsedPx;
+    }
+    return copy;
+  }
+
+  function normalizeTagsList(list) {
+    return normalizeSerialList(list || [], false).map(normalizeTagBorder);
+  }
+
   function fetchAllFromServer(area) {
     var targetArea = (area || currentArea).toUpperCase();
     var paths = getAreaFilePaths(targetArea);
@@ -747,7 +792,7 @@
 
         var rawCats = catData.categories || [{ id: 'all', serial: 0, key: 'category.all', label: { en: 'All', my: 'အားလုံး', 'zh-TW': '全部' } }];
         var normCats = normalizeSerialList(rawCats, true);
-        var normTags = normalizeSerialList(tagData.tags || [], false);
+        var normTags = normalizeTagsList(tagData.tags || []);
         var normSys = normalizeSerialList(sysData.systems || [], false);
         var normTeam = normalizeSerialList(memData.members || [], false);
 
@@ -792,7 +837,7 @@
   function normalizeSavedCatalog(savedData) {
     if (!savedData || typeof savedData !== 'object') return savedData;
     savedData.categories = normalizeSerialList(savedData.categories || [], true);
-    savedData.tags = normalizeSerialList(savedData.tags || [], false);
+    savedData.tags = normalizeTagsList(savedData.tags || []);
     savedData.systems = normalizeSerialList(savedData.systems || [], false);
     savedData.team = normalizeSerialList(savedData.team || [], false);
     return savedData;
@@ -1225,7 +1270,7 @@
       catalogData.categories = normalizeSerialList(newData.categories, true);
     }
     if (Array.isArray(newData.tags)) {
-      catalogData.tags = normalizeSerialList(newData.tags, false);
+      catalogData.tags = normalizeTagsList(newData.tags);
     }
     if (Array.isArray(newData.team)) {
       catalogData.team = normalizeSerialList(newData.team, false);
@@ -1345,7 +1390,7 @@
     if (!tag.id) tag.id = 'tag-' + Date.now();
     if (!tag.key) tag.key = 'tag.' + tag.id;
     tag.serial = toValidSerial(tag.serial, getNextSerial(catalogData.tags, false));
-    catalogData.tags.push(tag);
+    catalogData.tags.push(normalizeTagBorder(tag));
     sortCollection('tags', tag.id, Number.MAX_SAFE_INTEGER, tag.serial);
     persistData();
   }
@@ -1355,7 +1400,7 @@
     if (idx !== -1) {
       var prev = catalogData.tags[idx];
       var oldSerial = toValidSerial(prev.serial, idx + 1);
-      var merged = Object.assign({}, prev, tag);
+      var merged = normalizeTagBorder(Object.assign({}, prev, tag));
       merged.serial = toValidSerial(merged.serial, oldSerial);
       catalogData.tags[idx] = merged;
       sortCollection('tags', merged.id, oldSerial, merged.serial);
@@ -1759,9 +1804,9 @@
 
   function buildStarterTags() {
     return [
-      { serial: 1, id: 'prd', key: 'tag.prd', label: { en: 'PRD', my: 'PRD', 'zh-TW': 'PRD', vi: 'PRD' } },
-      { serial: 2, id: 'qas', key: 'tag.qas', label: { en: 'QAS', my: 'QAS', 'zh-TW': 'QAS', vi: 'QAS' } },
-      { serial: 3, id: 'it', key: 'tag.it', label: { en: 'IT', my: 'IT', 'zh-TW': 'IT', vi: 'IT' } }
+      { serial: 1, id: 'prd', key: 'tag.prd', label: { en: 'PRD', my: 'PRD', 'zh-TW': 'PRD', vi: 'PRD' }, borderColor: '#10b981', borderPx: 2 },
+      { serial: 2, id: 'qas', key: 'tag.qas', label: { en: 'QAS', my: 'QAS', 'zh-TW': 'QAS', vi: 'QAS' }, borderColor: '#f59e0b', borderPx: 2 },
+      { serial: 3, id: 'it', key: 'tag.it', label: { en: 'IT', my: 'IT', 'zh-TW': 'IT', vi: 'IT' }, borderColor: '', borderPx: 0 }
     ];
   }
 
@@ -2503,7 +2548,7 @@
           _existsOnServer: existsOnServer,
           systems: cloneJson(normalizeSerialList((jsons[0] && jsons[0].systems) || [], false)),
           categories: cloneJson(normalizeSerialList((jsons[1] && jsons[1].categories) || [], true)),
-          tags: cloneJson(normalizeSerialList((jsons[2] && jsons[2].tags) || [], false)),
+          tags: cloneJson(normalizeTagsList((jsons[2] && jsons[2].tags) || [])),
           members: cloneJson(normalizeSerialList((jsons[4] && jsons[4].members) || [], false))
         };
         try {

@@ -9,7 +9,9 @@
         "my": "MES",
         "zh-TW": "MES",
         "vi": "MES"
-      }
+      },
+      "borderColor": "",
+      "borderPx": 0
     },
     {
       "serial": 2,
@@ -20,7 +22,9 @@
         "my": "MPS",
         "zh-TW": "MPS",
         "vi": "MPS"
-      }
+      },
+      "borderColor": "",
+      "borderPx": 0
     },
     {
       "serial": 3,
@@ -31,7 +35,9 @@
         "my": "PRD",
         "zh-TW": "PRD",
         "vi": "PRD"
-      }
+      },
+      "borderColor": "#10b981",
+      "borderPx": 2
     },
     {
       "serial": 4,
@@ -42,7 +48,9 @@
         "my": "QAS",
         "zh-TW": "QAS",
         "vi": "QAS"
-      }
+      },
+      "borderColor": "#f59e0b",
+      "borderPx": 2
     }
   ]
 }

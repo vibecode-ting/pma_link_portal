@@ -647,6 +647,75 @@
     return html;
   }
 
+  function normalizeHexColor(val) {
+    var s = String(val || '').trim();
+    if (!s || s.toLowerCase() === 'none' || s.toLowerCase() === 'null') return '';
+    if (s.charAt(0) !== '#' && /^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(s)) s = '#' + s;
+    return /^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(s) ? s.toLowerCase() : '';
+  }
+
+  function hexToRgba(hex, alpha) {
+    var clean = normalizeHexColor(hex).slice(1);
+    if (!clean) return 'rgba(59, 130, 246, ' + alpha + ')';
+    if (clean.length === 3) {
+      clean = clean[0] + clean[0] + clean[1] + clean[1] + clean[2] + clean[2];
+    }
+    var num = parseInt(clean, 16);
+    var r = (num >> 16) & 255;
+    var g = (num >> 8) & 255;
+    var b = num & 255;
+    return 'rgba(' + r + ', ' + g + ', ' + b + ', ' + alpha + ')';
+  }
+
+  function getTagBorderConfig(tag) {
+    if (!tag || !tag.id) return null;
+    var idLow = String(tag.id).toLowerCase();
+    var hasExplicit = tag.borderColor !== undefined || tag.borderPx !== undefined;
+    var col = normalizeHexColor(tag.borderColor);
+    var px = parseInt(String(tag.borderPx || 0), 10) || 0;
+    if (!hasExplicit) {
+      if (idLow === 'prd') { col = '#10b981'; px = 2; }
+      else if (idLow === 'qas') { col = '#f59e0b'; px = 2; }
+    }
+    if (!col || px <= 0) return null;
+    return { color: col, px: Math.min(12, Math.max(1, px)) };
+  }
+
+  function renderBorderLegends() {
+    var wrap = document.getElementById('galleryBorderLegends');
+    if (!wrap) return;
+    var tags = sortListBySerial(window.POUCHEN_TAGS || [], false);
+    var html = '';
+    tags.forEach(function (tg) {
+      var cfg = getTagBorderConfig(tg);
+      if (!cfg) return;
+      var idLow = String(tg.id || '').toLowerCase();
+      var labelEn = ((tg.label && tg.label.en) || tg.id || '').toUpperCase();
+      var text = '';
+      if (idLow === 'prd' && cfg.color === '#10b981' && cfg.px === 2) {
+        var prdTxt = t('gallery.legend.prd');
+        text = (prdTxt && prdTxt !== 'gallery.legend.prd') ? prdTxt : 'PRD: Green border';
+      } else if (idLow === 'qas' && cfg.color === '#f59e0b' && cfg.px === 2) {
+        var qasTxt = t('gallery.legend.qas');
+        text = (qasTxt && qasTxt !== 'gallery.legend.qas') ? qasTxt : 'QAS: Gold border';
+      } else {
+        text = labelEn + ' (' + cfg.px + 'px)';
+      }
+      var swWidth = Math.min(4, Math.max(1, cfg.px));
+      html += '<span class="border-legend-item" title="' + escapeHtml(labelEn + ' border: ' + cfg.px + 'px ' + cfg.color) + '">' +
+        '<span class="legend-swatch" style="border-color:' + escapeHtml(cfg.color) + ';border-width:' + swWidth + 'px;background:' + escapeHtml(hexToRgba(cfg.color, 0.14)) + ';" aria-hidden="true"></span>' +
+        '<span>' + escapeHtml(text) + '</span>' +
+        '</span>';
+    });
+    var normTxt = t('gallery.legend.normal');
+    if (!normTxt || normTxt === 'gallery.legend.normal') normTxt = 'Normal';
+    html += '<span class="border-legend-item" title="Standard / Other systems display a neutral border">' +
+      '<span class="legend-swatch is-normal" aria-hidden="true"></span>' +
+      '<span>' + escapeHtml(normTxt) + '</span>' +
+      '</span>';
+    wrap.innerHTML = html;
+  }
+
   /* Render Gallery (Grid and Table Views) */
   function updateGallery(options) {
     options = options || {};
@@ -743,6 +812,12 @@
 
     // 1. Render Grid Cards
     if (cardGridEl) {
+      var tagBorderMap = {};
+      (window.POUCHEN_TAGS || []).forEach(function (tg) {
+        var cfg = getTagBorderConfig(tg);
+        if (cfg) tagBorderMap[String(tg.id).toLowerCase()] = cfg;
+      });
+
       var gridHtml = '';
 
       filtered.forEach(function (sys) {
@@ -771,16 +846,30 @@
           tagsHtml += '<span class="card-tag-overflow" title="' + escapeHtml(allTagLabels) + '">+' + overflowCount + '</span>';
         }
 
-        // Tag-based dynamic border class (QAS -> Amber, PRD -> Emerald, Neither -> Neutral Slate)
+        // Dynamic tag-based border color & width (QAS -> PRD -> first configured tag -> default)
         var lowerTags = allTags.map(function (t) { return (t || '').toLowerCase(); });
-        var isQas = lowerTags.indexOf('qas') !== -1;
-        var isPrd = lowerTags.indexOf('prd') !== -1;
-        var borderClass = isQas ? ' card-border-qas' : (isPrd ? ' card-border-prd' : ' card-border-default');
+        var matchedBorder = null;
+        if (lowerTags.indexOf('qas') !== -1 && tagBorderMap.qas) {
+          matchedBorder = tagBorderMap.qas;
+        } else if (lowerTags.indexOf('prd') !== -1 && tagBorderMap.prd) {
+          matchedBorder = tagBorderMap.prd;
+        } else {
+          for (var ti = 0; ti < lowerTags.length; ti++) {
+            if (tagBorderMap[lowerTags[ti]]) {
+              matchedBorder = tagBorderMap[lowerTags[ti]];
+              break;
+            }
+          }
+        }
+        var borderClass = matchedBorder ? ' card-border-custom' : ' card-border-default';
+        var borderStyleAttr = matchedBorder
+          ? ' style="--card-tag-border-color:' + escapeHtml(matchedBorder.color) + ';--card-tag-border-width:' + matchedBorder.px + 'px;--card-tag-border-glow:' + escapeHtml(hexToRgba(matchedBorder.color, 0.34)) + ';"'
+          : '';
 
         // Main Card (role=button, clickable to launch URL on front face)
         var isPinned = pinnedSystems.indexOf(sys.id) !== -1;
         var pinnedCardClass = isPinned ? ' pinned-card' : '';
-        gridHtml += '<article class="system-card' + pinnedCardClass + borderClass + '" data-id="' + sys.id + '" data-url="' + escapeHtml(sys.url) + '" role="button" tabindex="0" title="' + escapeHtml(name) + '">';
+        gridHtml += '<article class="system-card' + pinnedCardClass + borderClass + '"' + borderStyleAttr + ' data-id="' + sys.id + '" data-url="' + escapeHtml(sys.url) + '" role="button" tabindex="0" title="' + escapeHtml(name) + '">';
         gridHtml += '  <div class="system-card-inner">';
         gridHtml += '    <div class="card-face card-front-face">';
 
@@ -2423,7 +2512,7 @@
       renderTeamView();
     } else if (route === 'about') {
       renderAboutOrgTeams();
-    } else if (route === 'gallery') {
+      } else if (route === 'gallery') {
       readUrlState();
       if (searchInput) {
         searchInput.value = searchQuery;
@@ -2432,6 +2521,7 @@
       }
       renderCategoryDropdown();
       renderTagTabs();
+      renderBorderLegends();
       updateGallery();
       if (searchQuery.trim() && cardGridEl) {
         setTimeout(function () {
@@ -2755,6 +2845,7 @@
       syncMultiTagUI();
       syncHideItHoverUI();
       renderTagTabs();
+      renderBorderLegends();
       applyDensity(currentDensity);
       applyViewMode(currentViewMode);
       updateGallery();
@@ -2995,6 +3086,7 @@
       syncHideItHoverUI();
       updateTagTabActiveStates();
       applyTagRowsCap();
+      renderBorderLegends();
       populateFormSelects();
       var route = getActiveRoute();
       if (route === 'team') {
@@ -3023,6 +3115,7 @@
       syncHeaderMeta();
       renderCategoryDropdown();
       renderTagTabs();
+      renderBorderLegends();
       updateGallery();
       populateFormSelects();
       renderAboutOrgTeams();

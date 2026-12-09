@@ -428,10 +428,15 @@
       'Label (EN)',
       'Label (MY)',
       'Label (ZH-TW)',
-      'Label (VI)'
+      'Label (VI)',
+      'Border Color',
+      'Border Px'
     ];
     var tagRows = sortBySerial(catalogData.tags || [], false).map(function (tag, idx) {
       var lbl = tag.label || {};
+      var bColor = String(tag.borderColor || '').trim();
+      var bPxNum = parseInt(tag.borderPx, 10);
+      var hasBorder = Boolean(bColor) && !isNaN(bPxNum) && bPxNum > 0;
       return [
         String(parseExcelSerial(tag.serial, idx + 1)),
         tag.id || '',
@@ -439,7 +444,9 @@
         lbl.en || tag.id || '',
         lbl.my || '',
         lbl['zh-TW'] || '',
-        lbl.vi || ''
+        lbl.vi || '',
+        hasBorder ? bColor : 'none',
+        hasBorder ? String(bPxNum) : 'none'
       ];
     });
 
@@ -761,11 +768,62 @@
           var lblMy = o['label (my)'] || o['name (my)'] || lblEn;
           var lblZh = o['label (zh-tw)'] || o['name (zh-tw)'] || o['label (zh)'] || lblEn;
           var lblVi = o['label (vi)'] || o['name (vi)'] || lblEn;
+
+          var hasBorderCols = Object.prototype.hasOwnProperty.call(o, 'border color') ||
+            Object.prototype.hasOwnProperty.call(o, 'bordercolor') ||
+            Object.prototype.hasOwnProperty.call(o, 'card border color') ||
+            Object.prototype.hasOwnProperty.call(o, 'border px') ||
+            Object.prototype.hasOwnProperty.call(o, 'borderpx') ||
+            Object.prototype.hasOwnProperty.call(o, 'border width') ||
+            Object.prototype.hasOwnProperty.call(o, 'border width (px)');
+
+          var borderColor = '';
+          var borderPx = 0;
+
+          if (!hasBorderCols) {
+            if (id === 'prd') {
+              borderColor = '#10b981';
+              borderPx = 2;
+            } else if (id === 'qas') {
+              borderColor = '#f59e0b';
+              borderPx = 2;
+            }
+          } else {
+            var rawColor = String(o['border color'] || o['bordercolor'] || o['card border color'] || '').trim();
+            if (rawColor && !/^(none|null|default|unset|-)$/i.test(rawColor)) {
+              if (rawColor.charAt(0) !== '#' && /^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(rawColor)) {
+                rawColor = '#' + rawColor;
+              }
+              if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(rawColor)) {
+                borderColor = (rawColor.length === 4
+                  ? '#' + rawColor.charAt(1) + rawColor.charAt(1) + rawColor.charAt(2) + rawColor.charAt(2) + rawColor.charAt(3) + rawColor.charAt(3)
+                  : rawColor
+                ).toLowerCase();
+              }
+            }
+
+            var rawPx = String(o['border px'] || o['borderpx'] || o['border width'] || o['border width (px)'] || '').trim().toLowerCase().replace(/px$/i, '').trim();
+            if (/^(none|null|default|unset|-|0)$/i.test(rawPx)) {
+              borderPx = 0;
+            } else if (!rawPx) {
+              borderPx = borderColor ? 2 : 0;
+            } else {
+              var parsedPx = parseInt(rawPx, 10);
+              borderPx = (!isNaN(parsedPx) && parsedPx > 0) ? Math.min(12, Math.max(1, parsedPx)) : 0;
+            }
+            if (!borderColor || !borderPx) {
+              borderColor = '';
+              borderPx = 0;
+            }
+          }
+
           return {
             serial: serial,
             id: id,
             key: key,
-            label: { en: lblEn, my: lblMy, 'zh-TW': lblZh, vi: lblVi }
+            label: { en: lblEn, my: lblMy, 'zh-TW': lblZh, vi: lblVi },
+            borderColor: borderColor,
+            borderPx: borderPx
           };
         }).filter(function (t) { return Boolean(t.id); }), false);
       }
