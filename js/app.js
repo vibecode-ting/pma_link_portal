@@ -386,27 +386,24 @@
     }
   }
 
-  /* Render Tag Filter Tabs — stable rectangular toggle buttons with count badge */
+  /* Render Tag Filter Tabs — stable rectangular toggle buttons */
   function renderTagTabs() {
     if (!tagChipsEl) tagChipsEl = document.getElementById('tagChips');
     if (!tagChipsEl) return;
     var tags = sortListBySerial(window.POUCHEN_TAGS || [], false);
-    var allSystems = window.POUCHEN_SYSTEMS || [];
-    var allCount = allSystems.filter(function (s) { return !s.hideFromAll; }).length;
     var isAllActive = activeTags.size === 0;
     var html = '';
 
     html += '<button type="button" class="tag-tab' + (isAllActive ? ' active' : '') + '" data-tag="all" aria-pressed="' + (isAllActive ? 'true' : 'false') + '">';
-    html += '<span class="tag-label">ALL</span><span class="tag-count">' + allCount + '</span>';
+    html += '<span class="tag-label">ALL</span>';
     html += '</button>';
 
     tags.forEach(function (tag) {
       var isSelected = activeTags.has(tag.id);
       var label = (tag.label && tag.label.en) || (typeof tag.label === 'string' ? tag.label : '') || tag.id.toUpperCase();
-      var count = allSystems.filter(function (s) { return Array.isArray(s.tags) && s.tags.indexOf(tag.id) !== -1; }).length;
 
       html += '<button type="button" class="tag-tab' + (isSelected ? ' active' : '') + '" data-tag="' + tag.id + '" aria-pressed="' + (isSelected ? 'true' : 'false') + '">';
-      html += '<span class="tag-label">' + escapeHtml(label.toUpperCase()) + '</span><span class="tag-count">' + count + '</span>';
+      html += '<span class="tag-label">' + escapeHtml(label.toUpperCase()) + '</span>';
       html += '</button>';
     });
 
@@ -692,10 +689,17 @@
     }
 
     if (resultCountEl) {
+      resultCountEl.classList.toggle('is-filtered', hasFilters);
       if (hasFilters) {
-        resultCountEl.textContent = filtered.length + ' / ' + allSystems.length + ' systems';
+        resultCountEl.innerHTML =
+          '<span class="result-count-num">' + filtered.length + '</span>' +
+          '<span class="result-count-sep">/</span>' +
+          '<span class="result-count-total">' + allSystems.length + '</span>' +
+          '<span class="result-count-label">systems</span>';
       } else {
-        resultCountEl.textContent = allSystems.length + ' systems total';
+        resultCountEl.innerHTML =
+          '<span class="result-count-num">' + allSystems.length + '</span>' +
+          '<span class="result-count-label">systems total</span>';
       }
     }
 
