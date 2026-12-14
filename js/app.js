@@ -2633,6 +2633,10 @@
         window.POUCHEN_BOOKMARKS.initGuide();
       }
     } else if (route === 'tutorial') {
+      var tutHash = window.location.hash || '';
+      var tutQIdx = tutHash.indexOf('?');
+      var tutParams = tutQIdx !== -1 ? new URLSearchParams(tutHash.slice(tutQIdx)) : null;
+      var tutTab = tutParams ? (tutParams.get('tab') || '').toLowerCase() : '';
       var tutView = document.getElementById('view-tutorial');
       if (tutView && !tutView.querySelector('.tutorial-hero-banner')) {
         tutView.innerHTML =
@@ -2643,7 +2647,7 @@
       }
       loadTutorialModule().then(function (mod) {
         if (mod && mod.render && getActiveRoute() === 'tutorial') {
-          mod.render();
+          mod.render(tutTab === 'admin' ? 'admin' : (tutTab === 'user' ? 'user' : undefined));
         }
       }).catch(function (err) {
         console.warn('[Tutorial] Failed to lazy-load module', err);
@@ -4083,7 +4087,7 @@
       },
       admin: {
         badge: 'Admin Hub & Sync Engine',
-        title: 'Ctrl+Alt+T GitLab Auth + Pure JS XLSX + Git Diff',
+        title: 'GitLab PAT Auth (shortcutkey) + Pure JS XLSX + Git Diff',
         desc: 'Includes GitLab PAT push-verified access, serial-sorted CRUD catalogs, ICONS usage manager, Git Diff inspector, 5-sheet .xlsx sync, and GitLab API v4 multi-file commits.'
       }
     };
@@ -4096,7 +4100,7 @@
         { step: '04', title: 'Deep-Link Ready', sub: 'Syncs #/gallery?cat=..., #/team?member=mm/..., & locale' }
       ],
       deploy: [
-        { step: '01', title: 'Admin Workspace', sub: 'Press Ctrl+Alt+T & authenticate with GitLab PAT' },
+        { step: '01', title: 'Admin Workspace', sub: 'Press the admin shortcutkey & authenticate with GitLab PAT' },
         { step: '02', title: 'Excel / ICONS Stage', sub: 'Import/export 4-sheet .xlsx or upload base64 icons to manifest' },
         { step: '03', title: 'GitLab API Commit', sub: 'Batches JSON + data/icons.json + binary assets to branch main' },
         { step: '04', title: 'Pages Live Deploy', sub: '.gitlab-ci.yml copies static SPA & config.js to internal Pages' }

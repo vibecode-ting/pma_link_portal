@@ -1019,7 +1019,7 @@
         '  <h2 style="font-size:1.25rem; font-weight:700; margin-bottom:8px; color:var(--text);">' + escapeHtml(t('admin.login.requiredTitle', 'Admin Authentication Required')) + '</h2>' +
         '  <p style="color:var(--text-muted); font-size:0.88rem; line-height:1.5; margin-bottom:20px;">' + escapeHtml(t('admin.login.requiredDesc', 'Please authenticate with your GitLab Personal Access Token (verified for repository push access).')) + '</p>' +
         '  <div style="display:flex; flex-direction:column; gap:10px;">' +
-        '    <button type="button" class="btn btn-primary admin-h9" id="btnPromptLogin" style="width:100%; justify-content:center;">' + escapeHtml(t('admin.login.signInBtn', 'Sign In with GitLab Token (Ctrl+Alt+T)')) + '</button>' +
+        '    <button type="button" class="btn btn-primary admin-h9" id="btnPromptLogin" style="width:100%; justify-content:center;">' + escapeHtml(t('admin.login.signInBtn', 'Sign In with GitLab Token')) + '</button>' +
         '    <a href="#/gallery" class="btn btn-secondary admin-h9" style="width:100%; justify-content:center; text-decoration:none;">' + adminSvg('arrow-left', 14) + ' <span>' + escapeHtml(t('admin.login.returnToGallery', 'Return to Gallery')) + '</span></a>' +
         '  </div>' +
         '</div>';
@@ -1271,8 +1271,8 @@
       '          <span class="icon-sun" style="display:inline-flex;">' + adminSvg('sun', 16) + '</span>' +
       '          <span class="icon-moon" style="display:none;">' + adminSvg('moon', 16) + '</span>' +
       '        </button>' +
-      '        <!-- User Tutorial Guide -->' +
-      '        <a href="#/tutorial" class="admin-icon-btn admin-h9 header-tutorial-btn" id="adminTutorialBtn" title="' + escapeHtml(t('tutorial.btnTitle', 'User Tutorial Guide')) + '">' +
+      '        <!-- Admin Tutorial Guide -->' +
+      '        <a href="#/tutorial?tab=admin" class="admin-icon-btn admin-h9 header-tutorial-btn" id="adminTutorialBtn" title="' + escapeHtml(t('tutorial.btnTitle', 'User & Admin Tutorials')) + '">' +
       '          ' + adminSvg('help-circle', 16) +
       '        </a>' +
       '      </div>' +
@@ -3217,7 +3217,7 @@
       syncRepoBtn.addEventListener('click', function () {
         var sessCfg = getSessionGitLabConfig();
         if (!sessCfg || !sessCfg.token) {
-          alert('GitLab session expired. Please authenticate again (Ctrl+Alt+T).');
+          alert('GitLab session expired. Please authenticate again via the admin shortcutkey.');
           return;
         }
         syncRepoBtn.disabled = true;
@@ -3778,7 +3778,7 @@
     container.querySelector('#btnPushToGitLab').addEventListener('click', function () {
       var cfg = getSessionGitLabConfig();
       if (!cfg || !cfg.token) {
-        appendLog('[ERR] Session expired or unauthenticated. Press Ctrl+Alt+T to re-verify your GitLab token.');
+        appendLog('[ERR] Session expired or unauthenticated. Use the admin shortcutkey to re-verify your GitLab token.');
         clearAuthSession();
         renderStandalone();
         return;
