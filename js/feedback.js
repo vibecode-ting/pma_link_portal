@@ -6,6 +6,12 @@
 (function () {
   'use strict';
 
+  // Configurable GitHub Pages relay URL (placeholder until deployed to GitHub Pages)
+  // Can also be overridden via window.POUCHEN_CONFIG.githubRelayUrl in config.js
+  var GITHUB_RELAY_URL = 'https://YOUR_GITHUB_USERNAME.github.io/link_portal/relay.html';
+  var RELAY_ACK_TIMEOUT_MS = 3000;
+  var RELAY_DELIVERY_TIMEOUT_MS = 8000;
+
   var RATE_LIMIT_COUNT = 3;
   var RATE_LIMIT_WINDOW_MS = 30000; // 30 seconds
   var RATE_KEY = 'pouchen.submissions_ts';
@@ -179,7 +185,7 @@
     });
   }
 
-  function sendToWebhook(webhookUrl, title, facts, bodyText, meta) {
+  function sendToWebhook(webhookUrl, title, facts, bodyText, meta, timeoutMs) {
     // Dual payload: Flat JSON for Power Automate triggers + MessageCard schema for Teams connectors
     var payload = {
       title: title,
@@ -187,7 +193,7 @@
       system: meta && meta.system ? meta.system : '',
       contact: meta && meta.contact ? meta.contact : '',
       message: bodyText,
-      pageUrl: window.location.href,
+      pageUrl: (meta && meta.pageUrl) ? meta.pageUrl : window.location.href,
       timestamp: new Date().toISOString(),
       facts: facts,
       // Teams MessageCard compatibility
@@ -208,7 +214,7 @@
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: bodyStr
-    }).then(function (res) {
+    }, timeoutMs).then(function (res) {
       if (res.ok || res.status === 200 || res.status === 202) return res;
       throw new Error('HTTP ' + res.status);
     }).catch(function (err) {
@@ -219,11 +225,11 @@
         method: 'POST',
         mode: 'no-cors',
         body: bodyStr
-      });
+      }, timeoutMs);
     });
   }
 
-  function sendToTelegram(botToken, chatId, title, facts, bodyText) {
+  function sendToTelegram(botToken, chatId, title, facts, bodyText, timeoutMs) {
     var lines = [
       '<b>[Pouchen System Gallery] ' + escapeHtml(title) + '</b>',
       ''
@@ -245,7 +251,7 @@
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
-    }).then(function (res) {
+    }, timeoutMs).then(function (res) {
       if (!res.ok) {
         return res.text().then(function (txt) {
           throw new Error('Telegram HTTP ' + res.status + ': ' + txt);
@@ -402,12 +408,58 @@
 
   window.POUCHEN_DELIVERY_POPUP = showDeliveryPopup;
 
-  function renderFallbackMailto(subject, bodyText, channels) {
-    var email = (window.POUCHEN_CONFIG && window.POUCHEN_CONFIG.contactEmail) || 'mpc.erp@pouchen.com.mm';
-    var mailtoUrl = 'mailto:' + encodeURIComponent(email) +
-      '?subject=' + encodeURIComponent(subject) +
-      '&body=' + encodeURIComponent(bodyText);
+  function getRelayUrl() {
+    var cfg = window.POUCHEN_CONFIG || {};
+    var raw = String(cfg.githubRelayUrl || GITHUB_RELAY_URL || '').trim();
+    if (!raw || raw.indexOf('YOUR_GITHUB_USERNAME') !== -1) {
+      return '';
+    }
+    return raw;
+  }
 
+  function isSameOriginAsRelay(relayUrl) {
+    try {
+      if (window.location.hostname && /\.github\.io$/i.test(window.location.hostname)) {
+        return true;
+      }
+      if (!relayUrl) return false;
+      var parsed = new URL(relayUrl, window.location.href);
+      return parsed.origin === window.location.origin;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function buildMailtoUrl(subject, bodyText) {
+    var email = (window.POUCHEN_CONFIG && window.POUCHEN_CONFIG.contactEmail) || 'mpc.erp@pouchen.com.mm';
+    return 'mailto:' + encodeURIComponent(email) +
+      '?subject=' + encodeURIComponent(subject || '') +
+      '&body=' + encodeURIComponent(bodyText || '');
+  }
+
+  function launchMailClientNow(mailtoUrl) {
+    try {
+      var a = document.createElement('a');
+      a.href = mailtoUrl;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    } catch (e) {
+      try {
+        window.location.href = mailtoUrl;
+      } catch (e2) {}
+    }
+  }
+
+  function triggerImmediateMailto(form, subject, bodyText, channels) {
+    var email = (window.POUCHEN_CONFIG && window.POUCHEN_CONFIG.contactEmail) || 'mpc.erp@pouchen.com.mm';
+    var mailtoUrl = buildMailtoUrl(subject, bodyText);
+
+    // Immediately open default email app (Outlook / Thunderbird / OS Mail) without asking
+    launchMailClientNow(mailtoUrl);
+
+    if (form) form.hidden = true;
     var actionsHtml = '<a href="' + mailtoUrl + '" class="btn btn-primary">' +
       escapeHtml(t('status.sendMail')) + '</a> ' +
       '<button type="button" class="btn btn-ghost btn-reset-form">' +
@@ -415,10 +467,182 @@
 
     showStatus({
       type: 'warning',
-      title: t('status.fallbackTitle'),
-      message: t('status.fallbackDesc') + ' <strong>' + escapeHtml(email) + '</strong>',
+      title: t('status.mailtoOpenedTitle') !== 'status.mailtoOpenedTitle'
+        ? t('status.mailtoOpenedTitle')
+        : 'Default email app opened',
+      message: (t('status.mailtoOpenedDesc') !== 'status.mailtoOpenedDesc'
+        ? t('status.mailtoOpenedDesc')
+        : 'Internet / online relay unavailable. Your default email client has been opened with the pre-filled submission — click Send to deliver to:') +
+        ' <strong>' + escapeHtml(email) + '</strong>',
       channels: channels || [],
       actions: actionsHtml
+    });
+  }
+
+  var relayIframeEl = null;
+  var relayReady = false;
+
+  function resetRelayIframe() {
+    relayReady = false;
+    if (relayIframeEl && relayIframeEl.parentNode) {
+      relayIframeEl.parentNode.removeChild(relayIframeEl);
+    }
+    relayIframeEl = null;
+  }
+
+  function sendViaRelayIframe(relayUrl, opts) {
+    return new Promise(function (resolve, reject) {
+      var reqId = 'rel-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+      var settled = false;
+      var ackReceived = false;
+      var ackTimer = null;
+      var deliveryTimer = null;
+      var dispatched = false;
+
+      function cleanup() {
+        if (ackTimer) { clearTimeout(ackTimer); ackTimer = null; }
+        if (deliveryTimer) { clearTimeout(deliveryTimer); deliveryTimer = null; }
+        window.removeEventListener('message', onMessage);
+      }
+
+      function fail(reason, channels) {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        if (!ackReceived) {
+          resetRelayIframe();
+        }
+        var err = new Error(reason || 'Relay failed');
+        err.channels = channels || [];
+        reject(err);
+      }
+
+      function dispatchPayload() {
+        if (settled || dispatched) return;
+        if (!relayIframeEl || !relayIframeEl.contentWindow) return;
+        dispatched = true;
+        try {
+          relayIframeEl.contentWindow.postMessage({
+            type: 'POUCHEN_RELAY_SEND',
+            requestId: reqId,
+            payload: {
+              title: opts.directWebhookTitle,
+              facts: opts.directFacts,
+              bodyText: opts.directBodyText,
+              meta: Object.assign({}, opts.directMeta || {}, { pageUrl: window.location.href }),
+              config: {
+                teamsWebhookUrl: opts.webhookUrl || '',
+                telegram: opts.telegram || {}
+              }
+            }
+          }, '*');
+        } catch (e) {
+          fail('Relay postMessage failed');
+        }
+      }
+
+      function onMessage(ev) {
+        var d = ev.data;
+        if (!d || typeof d !== 'object') return;
+        if (d.type === 'POUCHEN_RELAY_READY' || d.type === 'POUCHEN_RELAY_PONG') {
+          relayReady = true;
+          dispatchPayload();
+          return;
+        }
+        if (d.requestId !== reqId) return;
+        if (d.type === 'POUCHEN_RELAY_ACK') {
+          ackReceived = true;
+          relayReady = true;
+          if (ackTimer) { clearTimeout(ackTimer); ackTimer = null; }
+          deliveryTimer = setTimeout(function () {
+            fail('Relay delivery timed out');
+          }, RELAY_DELIVERY_TIMEOUT_MS);
+          return;
+        }
+        if (d.type === 'POUCHEN_RELAY_RESULT') {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          if (d.ok) {
+            resolve(d.channels || []);
+          } else {
+            var err = new Error('All relay channels failed');
+            err.channels = d.channels || [];
+            reject(err);
+          }
+        }
+      }
+
+      window.addEventListener('message', onMessage);
+
+      // Strict 3-second gate: if client is offline or relay does not ACK within 3s, fallback to mailto:
+      ackTimer = setTimeout(function () {
+        if (!ackReceived) {
+          fail('Relay ACK timeout (3s)');
+        }
+      }, RELAY_ACK_TIMEOUT_MS);
+
+      if (relayIframeEl && relayReady && relayIframeEl.contentWindow) {
+        dispatchPayload();
+      } else {
+        resetRelayIframe();
+        relayIframeEl = document.createElement('iframe');
+        relayIframeEl.id = 'pouchenRelayIframe';
+        relayIframeEl.setAttribute('aria-hidden', 'true');
+        relayIframeEl.setAttribute('tabindex', '-1');
+        relayIframeEl.style.cssText = 'display:none;width:0;height:0;border:0;position:absolute;pointer-events:none;';
+        relayIframeEl.addEventListener('load', function () {
+          // Probe with PING in case POUCHEN_RELAY_READY fired before listener attached
+          if (!dispatched && relayIframeEl && relayIframeEl.contentWindow) {
+            try {
+              relayIframeEl.contentWindow.postMessage({ type: 'POUCHEN_RELAY_PING', requestId: reqId }, '*');
+            } catch (e) {}
+          }
+        });
+        relayIframeEl.addEventListener('error', function () {
+          fail('Relay iframe failed to load');
+        });
+        relayIframeEl.src = relayUrl;
+        document.body.appendChild(relayIframeEl);
+      }
+    });
+  }
+
+  function deliverDirectWithTimeout(opts, timeoutMs) {
+    var webhookUrl = opts.webhookUrl;
+    var tg = opts.telegram || {};
+    var hasTelegram = Boolean(tg.botToken && tg.chatId);
+
+    if (!webhookUrl && !hasTelegram) {
+      return Promise.reject(Object.assign(new Error('No delivery channels configured'), { channels: [] }));
+    }
+
+    var deliveries = [];
+    var channelIds = [];
+    if (webhookUrl) {
+      channelIds.push('teams');
+      deliveries.push(
+        sendToWebhook(webhookUrl, opts.directWebhookTitle, opts.directFacts, opts.directBodyText, opts.directMeta, timeoutMs)
+          .then(function () { return 'teams'; })
+      );
+    }
+    if (hasTelegram) {
+      channelIds.push('telegram');
+      deliveries.push(
+        sendToTelegram(tg.botToken, tg.chatId, opts.directWebhookTitle, opts.directFacts, opts.directBodyText, timeoutMs)
+          .then(function () { return 'telegram'; })
+      );
+    }
+
+    return Promise.allSettled(deliveries).then(function (results) {
+      var channelStatuses = results.map(function (r, idx) {
+        return { id: channelIds[idx], ok: r.status === 'fulfilled' };
+      });
+      var anyOk = channelStatuses.some(function (c) { return c.ok; });
+      if (anyOk) return channelStatuses;
+      var err = new Error('Direct delivery failed');
+      err.channels = channelStatuses;
+      throw err;
     });
   }
 
@@ -435,59 +659,49 @@
     var form = opts.form;
     var btn = opts.submitBtn;
     var textSpan = btn ? btn.querySelector('.btn-text') : null;
-    var webhookUrl = opts.webhookUrl;
-    var tg = opts.telegram || {};
-    var hasTelegram = Boolean(tg.botToken && tg.chatId);
 
     function restoreBtn() {
       if (btn) btn.disabled = false;
       if (textSpan) textSpan.textContent = opts.submitLabel;
     }
 
-    if (!webhookUrl && !hasTelegram) {
+    function showSuccess(channelStatuses) {
       form.hidden = true;
-      renderFallbackMailto(opts.mailSubject, opts.mailBody, []);
-      showDeliveryPopup({ ok: false, channels: [], mailSubject: opts.mailSubject, mailBody: opts.mailBody });
+      showStatus({
+        type: 'success',
+        title: t('status.success.general'),
+        message: opts.buildSuccessMessage(channelStatuses),
+        channels: channelStatuses,
+        actions: '<button type="button" class="btn btn-primary btn-reset-form">' + t('status.submitAnother') + '</button>'
+      });
+      showDeliveryPopup({ ok: true, channels: channelStatuses });
+    }
+
+    // Gate 1: Immediate offline check -> directly open default email app with no prompt
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      triggerImmediateMailto(form, opts.mailSubject, opts.mailBody, []);
       return;
     }
+
+    var relayUrl = getRelayUrl();
+    var useRelay = Boolean(relayUrl && !isSameOriginAsRelay(relayUrl));
 
     if (btn) btn.disabled = true;
     if (textSpan) textSpan.textContent = opts.submittingLabel;
 
-    var deliveries = [];
-    var channelIds = [];
-    if (webhookUrl) {
-      channelIds.push('teams');
-      deliveries.push(sendToWebhook(webhookUrl, opts.directWebhookTitle, opts.directFacts, opts.directBodyText, opts.directMeta).then(function () { return 'teams'; }));
-    }
-    if (hasTelegram) {
-      channelIds.push('telegram');
-      deliveries.push(sendToTelegram(tg.botToken, tg.chatId, opts.directWebhookTitle, opts.directFacts, opts.directBodyText).then(function () { return 'telegram'; }));
-    }
+    var deliveryPromise = useRelay
+      ? sendViaRelayIframe(relayUrl, opts)
+      : deliverDirectWithTimeout(opts, RELAY_ACK_TIMEOUT_MS);
 
-    Promise.allSettled(deliveries).then(function (results) {
-      restoreBtn();
-      var channelStatuses = results.map(function (r, idx) {
-        return { id: channelIds[idx], ok: r.status === 'fulfilled' };
+    deliveryPromise
+      .then(function (channelStatuses) {
+        restoreBtn();
+        showSuccess(channelStatuses);
+      })
+      .catch(function (err) {
+        restoreBtn();
+        triggerImmediateMailto(form, opts.mailSubject, opts.mailBody, (err && err.channels) || []);
       });
-      var anyOk = channelStatuses.some(function (c) { return c.ok; });
-
-      if (anyOk) {
-        form.hidden = true;
-        showStatus({
-          type: 'success',
-          title: t('status.success.general'),
-          message: opts.buildSuccessMessage(channelStatuses),
-          channels: channelStatuses,
-          actions: '<button type="button" class="btn btn-primary btn-reset-form">' + t('status.submitAnother') + '</button>'
-        });
-        showDeliveryPopup({ ok: true, channels: channelStatuses });
-      } else {
-        form.hidden = true;
-        renderFallbackMailto(opts.mailSubject, opts.mailBody, channelStatuses);
-        showDeliveryPopup({ ok: false, channels: channelStatuses, mailSubject: opts.mailSubject, mailBody: opts.mailBody });
-      }
-    });
   }
 
   function handleFeedbackSubmit(e) {
@@ -744,6 +958,63 @@
       submitForm.addEventListener('input', clearFormAlerts);
       submitForm.addEventListener('change', clearFormAlerts);
     }
+  }
+
+  // Also act as a postMessage relay listener if hosted on GitHub Pages inside a parent iframe
+  if (window.parent && window.parent !== window) {
+    window.addEventListener('message', function (event) {
+      var data = event.data;
+      if (!data || typeof data !== 'object') return;
+      var replyTarget = event.source;
+      var replyOrigin = (event.origin && event.origin !== 'null') ? event.origin : '*';
+
+      if (data.type === 'POUCHEN_RELAY_PING') {
+        if (replyTarget && replyTarget.postMessage) {
+          replyTarget.postMessage({ type: 'POUCHEN_RELAY_PONG', requestId: data.requestId || '' }, replyOrigin);
+        }
+        return;
+      }
+
+      if (data.type !== 'POUCHEN_RELAY_SEND') return;
+      var reqId = data.requestId || '';
+      if (replyTarget && replyTarget.postMessage) {
+        replyTarget.postMessage({ type: 'POUCHEN_RELAY_ACK', requestId: reqId }, replyOrigin);
+      }
+
+      var payload = data.payload || {};
+      var cfg = window.POUCHEN_CONFIG || {};
+      var fbCfg = payload.config || {};
+      var whUrl = getActiveWebhookUrl() || fbCfg.teamsWebhookUrl || '';
+      var tgCfg = (cfg.telegram && cfg.telegram.botToken && cfg.telegram.chatId)
+        ? cfg.telegram
+        : (fbCfg.telegram || {});
+
+      deliverDirectWithTimeout({
+        webhookUrl: whUrl,
+        telegram: tgCfg,
+        directWebhookTitle: payload.title,
+        directFacts: payload.facts || [],
+        directBodyText: payload.bodyText || '',
+        directMeta: payload.meta || {}
+      }, RELAY_DELIVERY_TIMEOUT_MS).then(function (channels) {
+        if (replyTarget && replyTarget.postMessage) {
+          replyTarget.postMessage({ type: 'POUCHEN_RELAY_RESULT', requestId: reqId, ok: true, channels: channels }, replyOrigin);
+        }
+      }).catch(function (err) {
+        if (replyTarget && replyTarget.postMessage) {
+          replyTarget.postMessage({
+            type: 'POUCHEN_RELAY_RESULT',
+            requestId: reqId,
+            ok: false,
+            channels: (err && err.channels) || []
+          }, replyOrigin);
+        }
+      });
+    });
+
+    try {
+      window.parent.postMessage({ type: 'POUCHEN_RELAY_READY' }, '*');
+    } catch (e) {}
   }
 
   window.POUCHEN_FEEDBACK = {

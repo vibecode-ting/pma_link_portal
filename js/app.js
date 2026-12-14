@@ -1433,6 +1433,7 @@
     if (hash.indexOf('#/feedback') === 0 || hash.indexOf('#feedback') === 0) return 'feedback';
     if (hash.indexOf('#/about') === 0 || hash.indexOf('#about') === 0) return 'about';
     if (hash.indexOf('#/admin') === 0 || hash.indexOf('#admin') === 0) return 'admin';
+    if (hash.indexOf('#/tutorial') === 0 || hash.indexOf('#tutorial') === 0) return 'tutorial';
     if (hash.indexOf('#/bookmarks-guide') === 0) return 'bookmarks-guide';
     if (hash.indexOf('#/bookmarks') === 0 || hash.indexOf('#bookmarks') === 0) return 'bookmarks';
     return 'gallery';
@@ -2449,6 +2450,31 @@
   var lastActiveRoute = null;
   var preTeamTheme = null;
 
+  var tutorialModulePromise = null;
+
+  function loadTutorialModule() {
+    if (window.POUCHEN_TUTORIAL) {
+      return Promise.resolve(window.POUCHEN_TUTORIAL);
+    }
+    if (tutorialModulePromise) {
+      return tutorialModulePromise;
+    }
+    tutorialModulePromise = new Promise(function (resolve, reject) {
+      var script = document.createElement('script');
+      var build = getClientBuildId();
+      var qs = (build && build !== 'dev') ? ('?v=' + encodeURIComponent(build)) : ('?_ts=' + Date.now());
+      script.src = 'js/tutorial.js' + qs;
+      script.async = true;
+      script.onload = function () { resolve(window.POUCHEN_TUTORIAL); };
+      script.onerror = function (err) {
+        tutorialModulePromise = null;
+        reject(err);
+      };
+      document.body.appendChild(script);
+    });
+    return tutorialModulePromise;
+  }
+
   /* Core Router (Guarantees clean view switching) */
   function handleRoute() {
     var route = getActiveRoute();
@@ -2483,6 +2509,12 @@
       link.classList.toggle('active', match);
       link.setAttribute('aria-current', match ? 'page' : 'false');
     });
+
+    var headerTutBtn = document.getElementById('headerTutorialBtn');
+    if (headerTutBtn) {
+      headerTutBtn.classList.toggle('active', route === 'tutorial');
+      headerTutBtn.setAttribute('aria-current', route === 'tutorial' ? 'page' : 'false');
+    }
 
     if (mobileNavEl) {
       mobileNavEl.hidden = true;
@@ -2593,6 +2625,18 @@
       if (window.POUCHEN_BOOKMARKS && window.POUCHEN_BOOKMARKS.initGuide) {
         window.POUCHEN_BOOKMARKS.initGuide();
       }
+    } else if (route === 'tutorial') {
+      var tutHash = window.location.hash || '';
+      var tutQIdx = tutHash.indexOf('?');
+      var tutParams = tutQIdx !== -1 ? new URLSearchParams(tutHash.slice(tutQIdx)) : null;
+      var tutTab = tutParams ? (tutParams.get('tab') || '').toLowerCase() : '';
+      loadTutorialModule().then(function (mod) {
+        if (mod && mod.render && getActiveRoute() === 'tutorial') {
+          mod.render(tutTab === 'admin' ? 'admin' : (tutTab === 'user' ? 'user' : undefined));
+        }
+      }).catch(function (err) {
+        console.warn('[Tutorial] Failed to lazy-load module', err);
+      });
     }
 
     if (route === 'admin' && window.POUCHEN_ADMIN && window.POUCHEN_ADMIN.renderStandalone) {

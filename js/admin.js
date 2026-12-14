@@ -214,6 +214,10 @@
         return '<svg ' + attr + '><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></svg>';
       case 'user-check':
         return '<svg ' + attr + '><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/></svg>';
+      case 'help-circle':
+        return '<svg ' + attr + '><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>';
+      case 'history':
+        return '<svg ' + attr + '><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>';
       default:
         return '';
     }
@@ -691,8 +695,8 @@
       'workspaces': { group: t('admin.nav.operations', 'OPERATIONS'), title: t('admin.nav.workspaces', 'Workspaces') },
       'gitlab': { group: isRestricted ? t('admin.nav.workspace', 'WORKSPACE') : t('admin.nav.operations', 'OPERATIONS'), title: t('admin.nav.gitlab', 'Git Push & Deploy') },
       'export': { group: t('admin.nav.operations', 'OPERATIONS'), title: t('admin.nav.export', 'Sync & Export JSON') },
-      'webhook': { group: t('admin.nav.operations', 'OPERATIONS'), title: t('admin.nav.meta', 'Meta & Version') },
-      'meta': { group: t('admin.nav.operations', 'OPERATIONS'), title: t('admin.nav.meta', 'Meta & Version') }
+      'webhook': { group: t('admin.nav.operations', 'OPERATIONS'), title: t('admin.nav.meta', 'Meta & Version_Log') },
+      'meta': { group: t('admin.nav.operations', 'OPERATIONS'), title: t('admin.nav.meta', 'Meta & Version_Log') }
     };
     var activeMeta = tabMeta[currentTab] || { group: 'Workspace', title: 'Systems' };
 
@@ -726,7 +730,7 @@
         '        </button>' +
         '        <button type="button" class="admin-nav-item ' + (currentTab === 'webhook' || currentTab === 'meta' ? 'active' : '') + '" data-tab="webhook">' +
         '          <span class="admin-nav-icon">' + adminSvg('settings', 16) + '</span>' +
-        '          <span class="admin-nav-label">' + escapeHtml(t('admin.nav.meta', 'Meta & Version')) + '</span>' +
+        '          <span class="admin-nav-label">' + escapeHtml(t('admin.nav.meta', 'Meta & Version_Log')) + '</span>' +
         '        </button>' +
         '      </div>'
       );
@@ -885,6 +889,10 @@
       '          <span class="icon-sun" style="display:inline-flex;">' + adminSvg('sun', 16) + '</span>' +
       '          <span class="icon-moon" style="display:none;">' + adminSvg('moon', 16) + '</span>' +
       '        </button>' +
+      '        <!-- Admin Tutorial Guide -->' +
+      '        <a href="#/tutorial?tab=admin" class="admin-icon-btn admin-h9 header-tutorial-btn" id="adminTutorialBtn" title="' + escapeHtml(t('tutorial.btnTitle', 'User & Admin Tutorials')) + '">' +
+      '          ' + adminSvg('help-circle', 16) +
+      '        </a>' +
       '      </div>' +
       '    </header>' +
       '' +
@@ -3841,37 +3849,12 @@
       var membersJson = dm.exportMembersJson();
       var categoriesJson = dm.exportCategoriesJson();
       var tagsJson = dm.exportTagsJson();
-      var metaJson = dm.exportMetaJson();
       var pendingIcons = dm.getPendingIconChanges
         ? dm.getPendingIconChanges()
         : { uploads: [], deletes: [], hasChanges: false, manifestJson: '' };
 
       if (pendingIcons.hasChanges) {
         appendLog('  * Including ' + pendingIcons.uploads.length + ' icon upload(s) and ' + pendingIcons.deletes.length + ' icon deletion(s) in assets/icons/ + data/icons.json...');
-      }
-
-      if (webhookUrl) {
-        appendLog('2/4 Notifying Power Automate & Teams channel...');
-        postWebhook(webhookUrl, {
-          title: '[Admin Sync] System Catalog & IT Team Auto-Sync',
-          type: 'git_sync',
-          system: 'Internal System Gallery',
-          contact: 'Admin Portal',
-          message: 'Updated system catalog, categories, tags, meta, icons, and IT team assignments exported and pushed to GitLab.',
-          timestamp: new Date().toISOString(),
-          facts: [
-            { name: 'Profile', value: cfg.profileName },
-            { name: 'Target Branch', value: cfg.branch },
-            { name: 'Systems Count', value: String(window.POUCHEN_SYSTEMS ? window.POUCHEN_SYSTEMS.length : 0) },
-            { name: 'Team Members Count', value: String(window.POUCHEN_TEAM ? window.POUCHEN_TEAM.length : 0) },
-            { name: 'Icons Synced', value: String(pendingIcons.uploads.length + ' added/updated, ' + pendingIcons.deletes.length + ' deleted') },
-            { name: 'GitLab Repo', value: cfg.url + '/' + cfg.projectId }
-          ]
-        }).then(function (res) {
-          appendLog('[OK] Webhook notification delivered (' + res.mode + ').');
-        }).catch(function (e) {
-          appendLog('[WARN] Webhook notice warning: ' + e.message);
-        });
       }
 
       if (!cfg.token) {
@@ -3883,7 +3866,7 @@
       var baseUrl = cfg.url.replace(/\/+$/, '');
       var encodedProj = encodeURIComponent(cfg.projectId);
       var commitUrl = baseUrl + '/api/v4/projects/' + encodedProj + '/repository/commits';
-      appendLog('3/4 Checking target branch "' + cfg.branch + '" & committing changed files...');
+      appendLog('2/4 Checking target branch "' + cfg.branch + '" & pending changes...');
 
       var diffNow = dm.getGitDiffSummary ? dm.getGitDiffSummary() : null;
       var changedPaths = {};
@@ -3918,10 +3901,6 @@
         commitActions.push({ action: 'delete', file_path: dp, _checkRepo: true });
       });
 
-      if (!diffNow || changedPaths['data/meta.json'] || commitActions.length > 0 || pendingIcons.hasChanges) {
-        commitActions.push({ action: 'update', file_path: 'data/meta.json', content: metaJson });
-      }
-
       if (pendingIcons.hasChanges) {
         commitActions.push({
           action: 'update',
@@ -3944,6 +3923,27 @@
         });
       }
 
+      if (changedPaths['data/user.json'] && dm.exportUsersJson) {
+        commitActions.push({
+          action: (dm.isUsersInRepo && dm.isUsersInRepo()) ? 'update' : 'create',
+          file_path: 'data/user.json',
+          content: dm.exportUsersJson(),
+          _checkRepo: true
+        });
+      }
+
+      var hasAnyChanges = commitActions.length > 0 || !diffNow || Boolean(changedPaths['data/meta.json']);
+      if (!hasAnyChanges) {
+        appendLog('[OK] Working tree is clean — no changed files to commit.');
+        return;
+      }
+
+      var ipResolvePromise = (dm.getResolvedClientIp && dm.getResolvedClientIp())
+        ? Promise.resolve(dm.getResolvedClientIp())
+        : ((dm.detectLocalIp) ? dm.detectLocalIp(false).catch(function () { return ''; }) : Promise.resolve(''));
+
+      var pushMetaSnapshot = null;
+
       var checkBranchPromise = cfg.isDefault
         ? Promise.resolve(false)
         : fetch(baseUrl + '/api/v4/projects/' + encodedProj + '/repository/branches/' + encodeURIComponent(cfg.branch), {
@@ -3960,17 +3960,22 @@
           });
 
       var isNewBranchFlag = false;
-      checkBranchPromise.then(function (isNewBranch) {
+      Promise.all([checkBranchPromise, ipResolvePromise]).then(function (pair) {
+        var isNewBranch = pair[0];
+        var resolvedIp = pair[1];
+        if (resolvedIp && dm.setClientIp) {
+          dm.setClientIp(resolvedIp);
+        }
         isNewBranchFlag = isNewBranch;
         var checkRef = isNewBranch ? 'main' : (cfg.branch || 'main');
 
-        if (changedPaths['data/user.json'] && dm.exportUsersJson) {
-          commitActions.push({
-            action: (dm.isUsersInRepo && dm.isUsersInRepo()) ? 'update' : 'create',
-            file_path: 'data/user.json',
-            content: dm.exportUsersJson(),
-            _checkRepo: true
-          });
+        pushMetaSnapshot = dm.preparePushMeta ? dm.preparePushMeta(resolvedIp) : null;
+        var metaJson = pushMetaSnapshot ? pushMetaSnapshot.json : dm.exportMetaJson();
+        commitActions.push({ action: 'update', file_path: 'data/meta.json', content: metaJson });
+
+        if (pushMetaSnapshot) {
+          appendLog('3/4 Auto-versioned release: ' + pushMetaSnapshot.version + ' · IP: ' + pushMetaSnapshot.updatedIp);
+          appendLog('    Adjusted: ' + pushMetaSnapshot.entry.adjusted);
         }
 
         var repoChecks = commitActions.map(function (actObj) {
@@ -4005,9 +4010,37 @@
           appendLog('[OK] Working tree is clean — no changed files to commit.');
           return null;
         }
+        if (webhookUrl) {
+          appendLog('4/4 Notifying Power Automate & Teams channel...');
+          postWebhook(webhookUrl, {
+            title: '[Admin Sync] ' + (pushMetaSnapshot ? pushMetaSnapshot.version : 'Catalog Auto-Sync'),
+            type: 'git_sync',
+            system: 'Internal System Gallery',
+            contact: 'Admin Portal',
+            message: pushMetaSnapshot ? pushMetaSnapshot.entry.adjusted : 'Updated system catalog, categories, tags, meta, icons, and IT team assignments.',
+            timestamp: new Date().toISOString(),
+            facts: [
+              { name: 'Version', value: pushMetaSnapshot ? pushMetaSnapshot.version : '' },
+              { name: 'Updated IP', value: pushMetaSnapshot ? pushMetaSnapshot.updatedIp : 'Not detected' },
+              { name: 'Profile', value: cfg.profileName },
+              { name: 'Target Branch', value: cfg.branch },
+              { name: 'Systems Count', value: String(window.POUCHEN_SYSTEMS ? window.POUCHEN_SYSTEMS.length : 0) },
+              { name: 'Team Members Count', value: String(window.POUCHEN_TEAM ? window.POUCHEN_TEAM.length : 0) },
+              { name: 'Icons Synced', value: String(pendingIcons.uploads.length + ' added/updated, ' + pendingIcons.deletes.length + ' deleted') },
+              { name: 'GitLab Repo', value: cfg.url + '/' + cfg.projectId }
+            ]
+          }).then(function (res) {
+            appendLog('[OK] Webhook notification delivered (' + res.mode + ').');
+          }).catch(function (e) {
+            appendLog('[WARN] Webhook notice warning: ' + e.message);
+          });
+        }
+        var commitMsgVer = pushMetaSnapshot ? (pushMetaSnapshot.version + ' — ') : '';
+        var commitSummary = pushMetaSnapshot && pushMetaSnapshot.entry ? pushMetaSnapshot.entry.adjusted : ('auto-update ' + curArea + ' area catalog');
+        if (commitSummary.length > 140) commitSummary = commitSummary.slice(0, 137) + '...';
         var commitPayload = {
           branch: cfg.branch,
-          commit_message: 'chore(catalog): auto-update ' + curArea + ' area catalog, team, users, and icons from Admin Hub',
+          commit_message: 'chore(catalog): ' + commitMsgVer + commitSummary,
           actions: commitActions
         };
         if (isNewBranchFlag && !cfg.isDefault) {
@@ -4026,13 +4059,14 @@
         .then(function (r) {
           if (!r) return;
           if (r.ok || r.status === 201 || r.status === 200) {
+            if (dm.applyPushedMeta && pushMetaSnapshot) dm.applyPushedMeta(pushMetaSnapshot);
             if (dm.markPushed) dm.markPushed();
             if (pendingIcons.hasChanges && dm.clearPendingIconChanges) {
               dm.clearPendingIconChanges();
             }
             refreshAdminDiffBadge();
             return r.json().then(function (res) {
-              appendLog('[OK] SUCCESS! Commit ' + (res.short_id || res.id || 'ok') + ' pushed to ' + (isNewBranchFlag ? 'new branch ' : 'branch ') + cfg.branch + '.');
+              appendLog('[OK] SUCCESS! Commit ' + (res.short_id || res.id || 'ok') + ' pushed to ' + (isNewBranchFlag ? 'new branch ' : 'branch ') + cfg.branch + (pushMetaSnapshot ? (' (' + pushMetaSnapshot.version + ')') : '') + '.');
               if (cfg.isDefault) {
                 appendLog('[DEPLOY] GitLab CI/CD Pipeline has started on main! Portal will automatically redeploy in 1-2 minutes.');
               } else {
@@ -4119,183 +4153,149 @@
      TAB 4: WEBHOOK, ALERTS & META SETTINGS (data/meta.json)
      ========================================================================== */
 
+  function formatLogDate(isoStr) {
+    if (!isoStr) return '—';
+    try {
+      var d = new Date(isoStr);
+      if (isNaN(d.getTime())) return String(isoStr);
+      var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+      return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
+        ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+    } catch (e) {
+      return String(isoStr);
+    }
+  }
+
   function renderWebhookTab(container) {
     var dm = window.POUCHEN_DATA_MANAGER;
     var raw = dm.getRawData();
-    var curVer = raw.version || '1.1.0';
+    var curVer = raw.version || 'Beta - 0.1.0';
     var curUpdatedAt = raw.updatedAt || new Date().toISOString();
+    var resolvedIp = (dm.getResolvedClientIp && dm.getResolvedClientIp()) || '';
+    var curUpdatedIp = resolvedIp || raw.updatedIp || '';
+    var nextAutoVer = (dm.incrementVersionNumber && !raw.manualVersionOverride)
+      ? dm.incrementVersionNumber(curVer)
+      : curVer;
+    var logs = Array.isArray(raw.logs) ? raw.logs.slice().reverse() : [];
+
+    var logRowsHtml = logs.length
+      ? logs.map(function (entry, idx) {
+          var rowNum = logs.length - idx;
+          return '<tr>' +
+            '  <td><span class="admin-mono-badge">' + rowNum + '</span></td>' +
+            '  <td style="white-space:nowrap;" title="' + escapeHtml(entry.date || '') + '"><code>' + escapeHtml(formatLogDate(entry.date)) + '</code></td>' +
+            '  <td><span class="badge badge-beta" style="white-space:nowrap;">' + escapeHtml(entry.version || '—') + '</span></td>' +
+            '  <td class="admin-log-adjusted-cell">' + escapeHtml(entry.adjusted || '—') + '</td>' +
+            '  <td style="white-space:nowrap;"><code>' + escapeHtml(entry.ip || 'Not detected') + '</code></td>' +
+            '</tr>';
+        }).join('')
+      : '<tr><td colspan="5" style="text-align:center; padding:24px; color:var(--text-muted);">' +
+        escapeHtml(t('admin.meta.logEmpty', 'No push history recorded yet. Every GitLab push will automatically increment the version and log details here.')) +
+        '</td></tr>';
 
     container.innerHTML =
-      '<div class="admin-card" style="padding:24px;">' +
-      '  <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">' + adminSvg('settings', 20) + ' <h3 style="margin:0; font-size:1.15rem; font-weight:700;">System Version &amp; Metadata (<code>data/meta.json</code>)</h3></div>' +
+      '<div class="admin-card" style="padding:24px; margin-bottom:18px;">' +
+      '  <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">' + adminSvg('settings', 20) + ' <h3 style="margin:0; font-size:1.15rem; font-weight:700;">' + escapeHtml(t('admin.meta.title', 'Meta & Version_Log')) + ' (<code>data/meta.json</code>)</h3></div>' +
       '  <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:16px;">' +
-      '    Manage app version and auto-sync timestamp stored in <code>data/meta.json</code>. Webhooks &amp; fallback contact email are configured in <code>config.js</code> / GitLab CI variables.' +
+      '    ' + escapeHtml(t('admin.meta.desc', 'Manage System Version and track update history in data/meta.json. Every GitLab push automatically increments the patch number unless manually overridden here.')) +
       '  </p>' +
-      '  <div class="form-row">' +
+      '  <div class="admin-meta-fields-grid">' +
       '    <label class="field">' +
-      '      <span class="field-label">System Version</span>' +
-      '      <input type="text" id="metaVersionInput" value="' + escapeHtml(curVer) + '" placeholder="1.1.0">' +
-      '      <span class="field-hint">Displayed in footer (<code>ver:' + escapeHtml(curVer) + '</code>) and About page</span>' +
+      '      <span class="field-label">' + escapeHtml(t('admin.meta.version', 'System Version')) + '</span>' +
+      '      <input type="text" id="metaVersionInput" value="' + escapeHtml(curVer) + '" placeholder="Beta - 0.1.0">' +
+      '      <span class="field-hint" id="metaVersionHint">' +
+      (raw.manualVersionOverride
+        ? escapeHtml(t('admin.meta.manualOverrideHint', 'Manual override active — next push will publish: ')) + '<code>' + escapeHtml(curVer) + '</code>'
+        : escapeHtml(t('admin.meta.autoBumpHint', 'Next GitLab push auto-increments to: ')) + '<code>' + escapeHtml(nextAutoVer) + '</code>') +
+      '</span>' +
       '    </label>' +
       '    <label class="field">' +
-      '      <span class="field-label">Last Modified Timestamp (<code>updatedAt</code> — Auto-filled)</span>' +
+      '      <span class="field-label">' + escapeHtml(t('admin.meta.updatedAt', 'Last Modified Timestamp')) + ' (<code>updatedAt</code>)</span>' +
       '      <input type="text" id="metaUpdatedAtDisplay" value="' + escapeHtml(curUpdatedAt) + '" readonly style="background:var(--surface-alt); font-family:var(--font-mono); font-size:0.85rem;">' +
       '    </label>' +
+      '    <label class="field">' +
+      '      <span class="field-label">' + escapeHtml(t('admin.meta.updatedIp', 'Updated IP Address')) + ' (<code>updatedIp</code>)</span>' +
+      '      <div style="display:flex; gap:8px; align-items:center;">' +
+      '        <input type="text" id="metaUpdatedIpInput" value="' + escapeHtml(curUpdatedIp) + '" placeholder="' + escapeHtml(t('admin.meta.ipPlaceholder', 'Auto-detected IPv4 or manual')) + '" style="font-family:var(--font-mono); font-size:0.85rem; flex:1;">' +
+      '        <button type="button" class="btn btn-secondary btn-sm admin-h9" id="btnMetaDetectIp" title="' + escapeHtml(t('admin.meta.detectIpTitle', 'Detect local IPv4 via WebRTC')) + '">' + adminSvg('refresh', 13) + ' <span>' + escapeHtml(t('clientIp.btnDetect', 'Detect')) + '</span></button>' +
+      '      </div>' +
+      '      <span class="field-hint">' + escapeHtml(t('admin.meta.ipHint', 'Recorded into data/meta.json and Update Log on save/push.')) + '</span>' +
+      '    </label>' +
       '  </div>' +
       '  <div style="display:flex; gap:12px; margin-top:16px; align-items:center; flex-wrap:wrap;">' +
-      '    <button type="button" class="btn btn-primary admin-h9" id="btnSaveMeta">' + adminSvg('save', 14) + ' <span>Save Meta Settings</span></button>' +
+      '    <button type="button" class="btn btn-primary admin-h9" id="btnSaveMeta">' + adminSvg('save', 14) + ' <span>' + escapeHtml(t('admin.meta.saveBtn', 'Save Meta Settings')) + '</span></button>' +
       '    <span id="metaSaveResult" style="font-size:0.9rem; font-weight:600;"></span>' +
       '  </div>' +
-      '  <h4 style="margin:18px 0 8px; font-size:0.88rem; color:var(--text-muted);">Live <code>data/meta.json</code> Preview</h4>' +
-      '  <pre id="metaJsonPreview" style="background:var(--surface-alt); border:1px solid var(--border); border-radius:8px; padding:12px; font-size:0.82rem; overflow:auto; max-height:180px;"></pre>' +
-      '</div>';
-
-    function refreshMetaPreview() {
-      var pre = container.querySelector('#metaJsonPreview');
-      var tsInput = container.querySelector('#metaUpdatedAtDisplay');
-      var d = dm.getRawData();
-      if (tsInput) tsInput.value = d.updatedAt || '';
-      if (pre) pre.textContent = dm.exportMetaJson();
-    }
-    refreshMetaPreview();
-
-    container.querySelector('#btnSaveMeta').addEventListener('click', function () {
-      var ver = container.querySelector('#metaVersionInput').value.trim() || '1.1.0';
-      dm.updateMeta({ version: ver });
-      refreshMetaPreview();
-      var res = container.querySelector('#metaSaveResult');
-      res.textContent = 'Saved! Version: v' + ver + ' · updatedAt: ' + dm.getRawData().updatedAt;
-      res.style.color = 'var(--success)';
-      setTimeout(function () { res.textContent = ''; }, 4000);
-    });
-    return;
-    var dm = window.POUCHEN_DATA_MANAGER;
-    var raw = dm.getRawData();
-    var currentUrl = window.POUCHEN_WEBHOOK_URL || (window.POUCHEN_CONFIG ? window.POUCHEN_CONFIG.teamsWebhookUrl : '') || raw.webhookUrl || '';
-    var curVer = raw.version || '1.1.0';
-    var curEmail = raw.contactEmail || '';
-    var curUpdatedAt = raw.updatedAt || new Date().toISOString();
-
-    var html =
-      '<div class="admin-sync-card" style="margin-bottom:18px;">' +
-      '  <h3>⚡ Power Automate &amp; Microsoft Teams Webhook Settings</h3>' +
-      '  <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:16px;">' +
-      '    Submissions from the Feedback and Proposal forms are delivered directly via HTTP POST to this endpoint. ' +
-      '    Uses standard JSON POST first with automatic <code>no-cors</code> fallback across GitLab Pages origins.' +
-      '  </p>' +
-      '  <label class="field">' +
-      '    <span class="field-label">Active Webhook URL</span>' +
-      '    <textarea id="adminWebhookInput" rows="3" style="font-family:var(--font-mono); font-size:0.85rem;">' + escapeHtml(currentUrl) + '</textarea>' +
-      '  </label>' +
-      '  <div style="display:flex; gap:12px; margin-top:16px; align-items:center; flex-wrap:wrap;">' +
-      '    <button type="button" class="btn btn-primary" id="btnSaveWebhook">Save Webhook</button>' +
-      '    <button type="button" class="btn btn-ghost" id="btnTestWebhook">Send Test Alert</button>' +
-      '    <span id="webhookTestResult" style="font-size:0.9rem; font-weight:600;"></span>' +
-      '  </div>' +
-      '  <p style="color:var(--text-muted); font-size:0.8rem; margin-top:10px;">' +
-      '    If GitLab Pages still reports <code>NetworkError</code> even in <code>no-cors</code> mode: check browser Console (F12) for CSP / proxy / tracking-protection blocks on external <code>api.powerplatform.com</code> requests, or verify corporate network access from the browser.' +
-      '  </p>' +
       '</div>' +
 
-      '<div class="admin-card" style="padding:24px;">' +
-      '  <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">' + adminSvg('settings', 20) + ' <h3 style="margin:0; font-size:1.15rem; font-weight:700;">System Version &amp; Metadata (<code>data/meta.json</code>)</h3></div>' +
-      '  <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:16px;">' +
-      '    Update system version and contact info stored in <code>data/meta.json</code>. <strong>updatedAt</strong> is automatically filled with the current timestamp whenever data is modified.' +
-      '  </p>' +
-      '  <div class="form-row">' +
-      '    <label class="field">' +
-      '      <span class="field-label">System Version</span>' +
-      '      <input type="text" id="metaVersionInput" value="' + escapeHtml(curVer) + '" placeholder="1.1.0">' +
-      '      <span class="field-hint">Displayed in footer (<code>ver:' + escapeHtml(curVer) + '</code>) and About page</span>' +
-      '    </label>' +
-      '    <label class="field">' +
-      '      <span class="field-label">Contact Email</span>' +
-      '      <input type="email" id="metaEmailInput" value="' + escapeHtml(curEmail) + '" placeholder="mpc.erp@pouchen.com.mm">' +
-      '    </label>' +
+      '<div class="admin-card">' +
+      '  <div class="admin-card-toolbar">' +
+      '    <div class="admin-toolbar-left">' +
+      '      <span style="display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:0.95rem;">' + adminSvg('history', 16) + ' ' + escapeHtml(t('admin.meta.logTitle', 'Update Log')) + '</span>' +
+      '      <span class="admin-record-count">' + logs.length + ' ' + escapeHtml(t('admin.meta.logCountSuffix', 'entries')) + '</span>' +
+      '    </div>' +
       '  </div>' +
-      '  <div class="form-row" style="margin-top:12px;">' +
-      '    <label class="field" style="grid-column:1 / -1;">' +
-      '      <span class="field-label">Last Modified Timestamp (<code>updatedAt</code> — Auto-filled)</span>' +
-      '      <input type="text" id="metaUpdatedAtDisplay" value="' + escapeHtml(curUpdatedAt) + '" readonly style="background:var(--surface-alt); font-family:var(--font-mono); font-size:0.85rem;">' +
-      '    </label>' +
+      '  <div class="admin-table-container">' +
+      '    <table class="admin-table admin-meta-log-table">' +
+      '      <thead>' +
+      '        <tr>' +
+      '          <th style="width:56px;">#</th>' +
+      '          <th style="width:170px;">' + escapeHtml(t('admin.meta.colDate', 'Date')) + '</th>' +
+      '          <th style="width:140px;">' + escapeHtml(t('admin.meta.colVersion', 'Version')) + '</th>' +
+      '          <th>' + escapeHtml(t('admin.meta.colAdjusted', 'Adjusted Things')) + '</th>' +
+      '          <th style="width:155px;">' + escapeHtml(t('admin.meta.colIp', 'Updated IP Address')) + '</th>' +
+      '        </tr>' +
+      '      </thead>' +
+      '      <tbody id="metaUpdateLogTbody">' + logRowsHtml + '</tbody>' +
+      '    </table>' +
       '  </div>' +
-      '  <div style="display:flex; gap:12px; margin-top:16px; align-items:center; flex-wrap:wrap;">' +
-      '    <button type="button" class="btn btn-primary admin-h9" id="btnSaveMeta">' + adminSvg('save', 14) + ' <span>Save Meta Settings</span></button>' +
-      '    <span id="metaSaveResult" style="font-size:0.9rem; font-weight:600;"></span>' +
-      '  </div>' +
-      '  <h4 style="margin:18px 0 8px; font-size:0.88rem; color:var(--text-muted);">Live <code>data/meta.json</code> Preview</h4>' +
-      '  <pre id="metaJsonPreview" style="background:var(--surface-alt); border:1px solid var(--border); border-radius:8px; padding:12px; font-size:0.82rem; overflow:auto; max-height:180px;"></pre>' +
       '</div>';
 
-    container.innerHTML = html;
+    var detectBtn = container.querySelector('#btnMetaDetectIp');
+    if (detectBtn && dm.detectLocalIp) {
+      detectBtn.addEventListener('click', function () {
+        detectBtn.disabled = true;
+        dm.detectLocalIp(true, { forceFresh: true, explicit: true }).then(function (ip) {
+          detectBtn.disabled = false;
+          var ipInp = container.querySelector('#metaUpdatedIpInput');
+          if (ip) {
+            if (dm.setClientIp) dm.setClientIp(ip);
+            if (ipInp) ipInp.value = ip;
+          } else if (window.showToast) {
+            window.showToast(t('clientIp.notDetected', 'IP not detected'));
+          }
+        }).catch(function () {
+          detectBtn.disabled = false;
+        });
+      });
+    }
 
-    function refreshMetaPreview() {
-      var pre = container.querySelector('#metaJsonPreview');
+    container.querySelector('#btnSaveMeta').addEventListener('click', function () {
+      var ver = container.querySelector('#metaVersionInput').value.trim() || 'Beta - 0.1.0';
+      var ipVal = container.querySelector('#metaUpdatedIpInput').value.trim();
+      var manualOverride = ver !== curVer || Boolean(raw.manualVersionOverride);
+      dm.updateMeta({
+        version: ver,
+        updatedIp: ipVal,
+        manualOverride: manualOverride
+      });
+      refreshAdminDiffBadge();
       var tsInput = container.querySelector('#metaUpdatedAtDisplay');
       var d = dm.getRawData();
       if (tsInput) tsInput.value = d.updatedAt || '';
-      if (pre) pre.textContent = dm.exportMetaJson();
-    }
-    refreshMetaPreview();
-
-    container.querySelector('#btnSaveWebhook').addEventListener('click', function () {
-      var val = document.getElementById('adminWebhookInput').value.trim();
-      dm.setWebhookUrl(val);
-      refreshMetaPreview();
-      var res = document.getElementById('webhookTestResult');
-      res.textContent = '✓ Saved successfully!';
-      res.style.color = 'var(--success)';
-      setTimeout(function () { res.textContent = ''; }, 3000);
-    });
-
-    container.querySelector('#btnTestWebhook').addEventListener('click', function () {
-      var val = document.getElementById('adminWebhookInput').value.trim();
-      var res = document.getElementById('webhookTestResult');
-      if (!val) {
-        alert('Please enter a webhook URL first.');
-        return;
+      var hintEl = container.querySelector('#metaVersionHint');
+      if (hintEl) {
+        var nextVer = (dm.incrementVersionNumber && !d.manualVersionOverride) ? dm.incrementVersionNumber(ver) : ver;
+        hintEl.innerHTML = d.manualVersionOverride
+          ? escapeHtml(t('admin.meta.manualOverrideHint', 'Manual override active — next push will publish: ')) + '<code>' + escapeHtml(ver) + '</code>'
+          : escapeHtml(t('admin.meta.autoBumpHint', 'Next GitLab push auto-increments to: ')) + '<code>' + escapeHtml(nextVer) + '</code>';
       }
-
-      res.textContent = 'Testing webhook…';
-      res.style.color = 'var(--accent)';
-
-      var payload = {
-        title: '🧪 Test Notification from Pouchen Admin Hub',
-        type: 'test',
-        system: 'Admin System Gallery Test',
-        contact: 'Admin Portal',
-        message: 'This is a test notification confirming your Power Automate / Teams Webhook integration is working properly.',
-        timestamp: new Date().toISOString(),
-        pageUrl: window.location.href,
-        facts: [
-          { name: 'Environment', value: 'System Gallery Admin' },
-          { name: 'Status', value: 'Connected & Verified' }
-        ]
-      };
-
-      postWebhook(val, payload)
-        .then(function (info) {
-          res.textContent = '✓ Webhook delivered (' + info.mode + (info.status ? ', HTTP ' + info.status : ' — request sent') + ')';
-          res.style.color = 'var(--success)';
-        })
-        .catch(function (err) {
-          res.textContent = '✕ Delivery failed: ' + err.message;
-          res.style.color = 'var(--danger)';
-        });
-    });
-
-    container.querySelector('#btnSaveMeta').addEventListener('click', function () {
-      var ver = container.querySelector('#metaVersionInput').value.trim() || '1.1.0';
-      var email = container.querySelector('#metaEmailInput').value.trim();
-      var wh = container.querySelector('#adminWebhookInput').value.trim();
-
-      dm.updateMeta({ version: ver, contactEmail: email, webhookUrl: wh });
-      refreshMetaPreview();
-
       var res = container.querySelector('#metaSaveResult');
-      res.textContent = 'Saved! Version: v' + ver + ' · updatedAt: ' + dm.getRawData().updatedAt;
-      res.style.color = 'var(--success)';
-      setTimeout(function () { res.textContent = ''; }, 4000);
+      if (res) {
+        res.textContent = t('admin.meta.savedNotice', 'Saved! Version: ') + ver + ' · IP: ' + (ipVal || 'Not detected');
+        res.style.color = 'var(--success)';
+        setTimeout(function () { if (res) res.textContent = ''; }, 4000);
+      }
     });
   }
 

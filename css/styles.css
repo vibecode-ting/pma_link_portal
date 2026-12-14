@@ -12839,3 +12839,353 @@ tr.admin-row-drag-over td {
   cursor: not-allowed !important;
   pointer-events: none !important;
 }
+
+/* ==========================================================================
+   Highlighted Header Tutorial (?) Button
+   ========================================================================== */
+.header-tools .icon-btn.header-tutorial-btn,
+.admin-icon-btn.header-tutorial-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 30px !important;
+  height: 30px !important;
+  padding: 0 !important;
+  border-radius: 8px !important;
+  background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%) !important;
+  color: #ffffff !important;
+  border: 1.5px solid rgba(251, 191, 36, 0.85) !important;
+  box-shadow: 0 2px 10px rgba(245, 158, 11, 0.42) !important;
+  text-decoration: none !important;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast), filter var(--transition-fast) !important;
+}
+
+.admin-icon-btn.header-tutorial-btn {
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+}
+
+.header-tools .icon-btn.header-tutorial-btn:hover,
+.admin-icon-btn.header-tutorial-btn:hover {
+  background: linear-gradient(135deg, #fbbf24 0%, #f97316 100%) !important;
+  transform: translateY(-1px) scale(1.04);
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.58) !important;
+  color: #ffffff !important;
+}
+
+.header-tools .icon-btn.header-tutorial-btn.active {
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.38), 0 4px 14px rgba(234, 88, 12, 0.5) !important;
+}
+
+[data-theme="dark"] .header-tools .icon-btn.header-tutorial-btn,
+[data-theme="dark"] .admin-icon-btn.header-tutorial-btn {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%) !important;
+  border-color: rgba(252, 211, 77, 0.78) !important;
+  box-shadow: 0 2px 12px rgba(245, 158, 11, 0.45) !important;
+  color: #ffffff !important;
+}
+
+/* ==========================================================================
+   Admin Meta & Version_Log Fields & Audit Log Table
+   ========================================================================== */
+.admin-meta-fields-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 960px) {
+  .admin-meta-fields-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.admin-meta-log-table .admin-log-adjusted-cell {
+  white-space: normal;
+  word-break: break-word;
+  line-height: 1.45;
+  font-size: 0.84rem;
+  color: var(--text);
+}
+
+/* ==========================================================================
+   User & Admin Tutorials View (#/tutorial)
+   ========================================================================== */
+.tutorial-page-shell {
+  max-width: 1220px;
+  margin: 0 auto;
+  padding: 6px 0 32px;
+}
+
+.tutorial-top-nav-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.tutorial-back-home-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  padding: 9px 16px;
+  border-radius: 9px;
+}
+
+.tutorial-hero-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding: 22px 24px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 14px;
+}
+
+.tutorial-hero-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  background: var(--accent-tint);
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+
+.tutorial-hero-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 6px;
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.tutorial-hero-title svg {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.tutorial-hero-sub {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--text-muted);
+  max-width: 680px;
+  line-height: 1.5;
+}
+
+.tutorial-tab-bar {
+  display: inline-flex;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 11px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+}
+
+.tutorial-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 18px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.tutorial-tab-btn:hover {
+  color: var(--text);
+}
+
+.tutorial-tab-btn.active {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  box-shadow: 0 2px 8px rgba(11, 107, 203, 0.28);
+}
+
+.tutorial-intro-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 16px;
+  border-radius: 10px;
+  background: var(--accent-tint);
+  border: 1px solid rgba(11, 107, 203, 0.22);
+  color: var(--text);
+  font-size: 0.88rem;
+  font-weight: 600;
+  margin-bottom: 18px;
+}
+
+.tutorial-intro-note svg {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.tutorial-modules-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.tutorial-module-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px 22px;
+  box-shadow: var(--shadow-sm);
+}
+
+.tutorial-module-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tutorial-module-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-tint);
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.tutorial-module-badge {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+
+.tutorial-module-titles h2 {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.tutorial-module-body {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+  align-items: start;
+}
+
+.tutorial-module-body.has-screenshot {
+  grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.95fr);
+}
+
+@media (max-width: 880px) {
+  .tutorial-module-body.has-screenshot {
+    grid-template-columns: 1fr;
+  }
+}
+
+.tutorial-bullets {
+  margin: 0;
+  padding: 0 0 0 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tutorial-bullets li {
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--text);
+}
+
+.tutorial-kw {
+  display: inline-block;
+  padding: 1px 7px;
+  margin-right: 4px;
+  border-radius: 6px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 0.84rem;
+}
+
+.tutorial-ss-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tutorial-ss-frame {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 2px solid var(--border);
+  background: var(--surface-alt);
+  cursor: zoom-in;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+  transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.tutorial-ss-frame:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  box-shadow: 0 8px 22px rgba(11, 107, 203, 0.22);
+}
+
+.tutorial-ss-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 240px;
+  object-fit: cover;
+  object-position: top center;
+}
+
+.tutorial-ss-zoom-pill {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.78);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 600;
+  backdrop-filter: blur(4px);
+}
+
+.tutorial-ss-caption {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  line-height: 1.35;
+}

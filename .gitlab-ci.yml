@@ -7,8 +7,8 @@ pages:
     - SGP-Test-K8s
   script:
     - mkdir -p public
-    - cp -r index.html manifest.webmanifest sw.js version.json css js locales assets data ss config.example.js public/
-    - printf 'window.POUCHEN_CONFIG={teamsWebhookUrl:"%s",telegram:{botToken:"%s",chatId:"%s"},gitlab:{url:"%s",projectId:"%s",token:"%s",branch:"%s"},contactEmail:"mpc.erp@pouchen.com.mm"};\n' "${SYSTEM_GALLERY_WEBHOOK_URL:-}" "${TELEGRAM_BOT_TOKEN:-}" "${TELEGRAM_CHAT_ID:-}" "${GITLAB_URL:-}" "${GITLAB_PROJECT_ID:-}" "${GITLAB_ACCESS_TOKEN:-}" "${GITLAB_BRANCH:-}" > public/config.js
+    - cp -r index.html relay.html manifest.webmanifest sw.js version.json css js locales assets data ss config.example.js public/
+    - printf 'window.POUCHEN_CONFIG={teamsWebhookUrl:"%s",telegram:{botToken:"%s",chatId:"%s"},gitlab:{url:"%s",projectId:"%s",token:"%s",branch:"%s"},githubRelayUrl:"%s",contactEmail:"mpc.erp@pouchen.com.mm"};\n' "${SYSTEM_GALLERY_WEBHOOK_URL:-}" "${TELEGRAM_BOT_TOKEN:-}" "${TELEGRAM_CHAT_ID:-}" "${GITLAB_URL:-}" "${GITLAB_PROJECT_ID:-}" "${GITLAB_ACCESS_TOKEN:-}" "${GITLAB_BRANCH:-}" "${GITHUB_RELAY_URL:-}" > public/config.js
     - node scripts/stamp_release.js public
   artifacts:
     paths:

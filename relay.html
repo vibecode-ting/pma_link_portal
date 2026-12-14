@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Pouchen System Gallery — Feedback Relay</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      margin: 0;
+      padding: 24px;
+      background: #0f172a;
+      color: #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      box-sizing: border-box;
+    }
+    .relay-card {
+      max-width: 480px;
+      width: 100%;
+      padding: 20px 24px;
+      border-radius: 12px;
+      background: #1e293b;
+      border: 1px solid #334155;
+    }
+    .relay-card h1 { margin: 0 0 8px; font-size: 1.05rem; }
+    .relay-card p { margin: 0; font-size: 0.88rem; color: #94a3b8; line-height: 1.5; }
+    code { color: #38bdf8; }
+  </style>
+</head>
+<body>
+  <div class="relay-card">
+    <h1>Pouchen Feedback &amp; Proposal Relay</h1>
+    <p id="relayStatusText">Ready to receive <code>postMessage</code> submissions from the internal portal.</p>
+  </div>
+
+  <!-- Optional config.js (if deployed alongside relay.html on GitHub Pages) -->
+  <script src="config.js" onerror="window.POUCHEN_CONFIG=window.POUCHEN_CONFIG||{}"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      /**
+       * Standalone GitHub Pages Relay Configuration
+       * Populate these values here or via config.js when deploying to GitHub Pages.
+       */
+      var RELAY_CONFIG = {
+        teamsWebhookUrl: '',
+        telegram: {
+          botToken: '',
+          chatId: ''
+        },
+        // Leave empty array [] to accept all origins (e.g., internal GitLab Pages + localhost),
+        // or restrict to ['https://pcggit.pouchen.com', 'http://localhost']
+        allowedOrigins: []
+      };
+
+      var SEND_TIMEOUT_MS = 8000;
+
+      function isOriginAllowed(origin) {
+        if (!RELAY_CONFIG.allowedOrigins || !RELAY_CONFIG.allowedOrigins.length) {
+          return true;
+        }
+        return RELAY_CONFIG.allowedOrigins.indexOf(origin) !== -1;
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      }
+
+      function fetchWithTimeout(url, options, timeoutMs) {
+        return new Promise(function (resolve, reject) {
+          var controller = window.AbortController ? new AbortController() : null;
+          var timer = setTimeout(function () {
+            if (controller) controller.abort();
+            reject(new Error('Request timed out'));
+          }, timeoutMs || SEND_TIMEOUT_MS);
+
+          if (controller) options.signal = controller.signal;
+
+          fetch(url, options)
+            .then(function (res) {
+              clearTimeout(timer);
+              resolve(res);
+            })
+            .catch(function (err) {
+              clearTimeout(timer);
+              reject(err);
+            });
+        });
+      }
+
+      function sendToWebhook(webhookUrl, title, facts, bodyText, meta) {
+        var payload = {
+          title: title,
+          type: (meta && meta.type) ? meta.type : 'submission',
+          system: (meta && meta.system) ? meta.system : '',
+          contact: (meta && meta.contact) ? meta.contact : '',
+          message: bodyText,
+          pageUrl: (meta && meta.pageUrl) ? meta.pageUrl : window.location.href,
+          timestamp: new Date().toISOString(),
+          facts: facts || [],
+          '@type': 'MessageCard',
+          '@context': 'https://schema.org/extensions',
+          summary: '[System Gallery] ' + title,
+          themeColor: '0B6BCB',
+          sections: [
+            {
+              facts: facts || [],
+              text: bodyText
+            }
+          ]
+        };
+
+        var bodyStr = JSON.stringify(payload);
+        return fetchWithTimeout(webhookUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: bodyStr
+        }).then(function (res) {
+          if (res.ok || res.status === 200 || res.status === 202) return res;
+          throw new Error('HTTP ' + res.status);
+        }).catch(function (err) {
+          if (err && err.message && err.message.indexOf('HTTP ') === 0) throw err;
+          return fetchWithTimeout(webhookUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            body: bodyStr
+          });
+        });
+      }
+
+      function sendToTelegram(botToken, chatId, title, facts, bodyText) {
+        var lines = [
+          '<b>[Pouchen System Gallery] ' + escapeHtml(title) + '</b>',
+          ''
+        ];
+        (facts || []).forEach(function (f) {
+          lines.push('<b>' + escapeHtml(f.name) + ':</b> ' + escapeHtml(f.value));
+        });
+        lines.push('');
+        lines.push(escapeHtml(bodyText));
+
+        var endpoint = 'https://api.telegram.org/bot' + botToken + '/sendMessage';
+        return fetchWithTimeout(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: chatId,
+            parse_mode: 'HTML',
+            text: lines.join('\n')
+          })
+        }).then(function (res) {
+          if (!res.ok) {
+            return res.text().then(function (txt) {
+              throw new Error('Telegram HTTP ' + res.status + ': ' + txt);
+            });
+          }
+          return res;
+        });
+      }
+
+      function resolveChannelsConfig(payloadCfg) {
+        var winCfg = window.POUCHEN_CONFIG || {};
+        var fbCfg = payloadCfg || {};
+        var webhookUrl = RELAY_CONFIG.teamsWebhookUrl || winCfg.teamsWebhookUrl || fbCfg.teamsWebhookUrl || '';
+        var relTg = RELAY_CONFIG.telegram || {};
+        var winTg = winCfg.telegram || {};
+        var fbTg = fbCfg.telegram || {};
+        var botToken = relTg.botToken || winTg.botToken || fbTg.botToken || '';
+        var chatId = relTg.chatId || winTg.chatId || fbTg.chatId || '';
+        return {
+          webhookUrl: String(webhookUrl).trim(),
+          telegram: {
+            botToken: String(botToken).trim(),
+            chatId: String(chatId).trim()
+          }
+        };
+      }
+
+      window.addEventListener('message', function (event) {
+        if (!isOriginAllowed(event.origin)) return;
+        var data = event.data;
+        if (!data || typeof data !== 'object') return;
+        var replyTarget = event.source;
+        var replyOrigin = (event.origin && event.origin !== 'null') ? event.origin : '*';
+
+        if (data.type === 'POUCHEN_RELAY_PING') {
+          if (replyTarget && replyTarget.postMessage) {
+            replyTarget.postMessage({
+              type: 'POUCHEN_RELAY_PONG',
+              requestId: data.requestId || ''
+            }, replyOrigin);
+          }
+          return;
+        }
+
+        if (data.type !== 'POUCHEN_RELAY_SEND') return;
+
+        var reqId = data.requestId || '';
+        if (replyTarget && replyTarget.postMessage) {
+          replyTarget.postMessage({
+            type: 'POUCHEN_RELAY_ACK',
+            requestId: reqId
+          }, replyOrigin);
+        }
+
+        var payload = data.payload || {};
+        var cfg = resolveChannelsConfig(payload.config);
+        var hasTeams = Boolean(cfg.webhookUrl);
+        var hasTelegram = Boolean(cfg.telegram.botToken && cfg.telegram.chatId);
+
+        if (!hasTeams && !hasTelegram) {
+          if (replyTarget && replyTarget.postMessage) {
+            replyTarget.postMessage({
+              type: 'POUCHEN_RELAY_RESULT',
+              requestId: reqId,
+              ok: false,
+              channels: []
+            }, replyOrigin);
+          }
+          return;
+        }
+
+        var deliveries = [];
+        var channelIds = [];
+        if (hasTeams) {
+          channelIds.push('teams');
+          deliveries.push(
+            sendToWebhook(cfg.webhookUrl, payload.title, payload.facts, payload.bodyText, payload.meta)
+              .then(function () { return 'teams'; })
+          );
+        }
+        if (hasTelegram) {
+          channelIds.push('telegram');
+          deliveries.push(
+            sendToTelegram(cfg.telegram.botToken, cfg.telegram.chatId, payload.title, payload.facts, payload.bodyText)
+              .then(function () { return 'telegram'; })
+          );
+        }
+
+        Promise.allSettled(deliveries).then(function (results) {
+          var channelStatuses = results.map(function (r, idx) {
+            return { id: channelIds[idx], ok: r.status === 'fulfilled' };
+          });
+          var anyOk = channelStatuses.some(function (c) { return c.ok; });
+          if (replyTarget && replyTarget.postMessage) {
+            replyTarget.postMessage({
+              type: 'POUCHEN_RELAY_RESULT',
+              requestId: reqId,
+              ok: anyOk,
+              channels: channelStatuses
+            }, replyOrigin);
+          }
+        });
+      });
+
+      if (window.parent && window.parent !== window) {
+        try {
+          window.parent.postMessage({ type: 'POUCHEN_RELAY_READY' }, '*');
+        } catch (e) {}
+      }
+    })();
+  </script>
+</body>
+</html>

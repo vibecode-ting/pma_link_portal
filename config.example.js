@@ -20,6 +20,9 @@ window.POUCHEN_CONFIG = {
     branch: 'main'
   },
 
+  // Optional: GitHub Pages feedback relay URL (used by internal GitLab Pages when client has internet)
+  githubRelayUrl: 'https://YOUR_GITHUB_USERNAME.github.io/link_portal/relay.html',
+
   // Fallback contact email when webhooks are unconfigured or fail
   contactEmail: 'mpc.erp@pouchen.com.mm'
 };

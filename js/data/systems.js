@@ -12,6 +12,7 @@
   var AREA_STORAGE_KEY = 'pouchen.current_area';
   var CUSTOM_AREAS_STORAGE_KEY = 'pouchen.custom_areas';
   var FLAGS_STATE_KEY = 'pouchen.flags_state';
+  var META_STATE_KEY = 'pouchen.meta_state';
 
   var DEFAULT_GITLAB = {
     id: 'default',
@@ -71,6 +72,96 @@
   var flagsState = {
     uploads: {}
   };
+  var metaState = {
+    serverVersion: 'Beta - 0.1.0',
+    serverUpdatedAt: '',
+    serverUpdatedIp: '',
+    serverLogs: [],
+    version: 'Beta - 0.1.0',
+    updatedAt: '',
+    updatedIp: '',
+    logs: [],
+    manualVersionOverride: false,
+    dirty: false,
+    _pushedAt: ''
+  };
+
+  function normalizeMetaLogs(list) {
+    if (!Array.isArray(list)) return [];
+    return list.filter(function (entry) {
+      return entry && typeof entry === 'object';
+    }).map(function (entry) {
+      return {
+        date: String(entry.date || '').trim(),
+        version: String(entry.version || '').trim(),
+        adjusted: String(entry.adjusted || '').trim(),
+        ip: String(entry.ip || '').trim() || 'Not detected'
+      };
+    });
+  }
+
+  function saveMetaLocalState() {
+    try {
+      localStorage.setItem(META_STATE_KEY, JSON.stringify({
+        serverVersion: metaState.serverVersion || 'Beta - 0.1.0',
+        serverUpdatedAt: metaState.serverUpdatedAt || '',
+        serverUpdatedIp: metaState.serverUpdatedIp || '',
+        serverLogs: metaState.serverLogs || [],
+        version: metaState.version || 'Beta - 0.1.0',
+        updatedAt: metaState.updatedAt || '',
+        updatedIp: metaState.updatedIp || '',
+        logs: metaState.logs || [],
+        manualVersionOverride: Boolean(metaState.manualVersionOverride),
+        dirty: Boolean(metaState.dirty),
+        _pushedAt: metaState._pushedAt || ''
+      }));
+    } catch (e) {}
+  }
+
+  function loadMetaLocalState() {
+    try {
+      var raw = localStorage.getItem(META_STATE_KEY);
+      if (!raw) return;
+      var parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return;
+      metaState.serverVersion = String(parsed.serverVersion || 'Beta - 0.1.0').trim() || 'Beta - 0.1.0';
+      metaState.serverUpdatedAt = String(parsed.serverUpdatedAt || '').trim();
+      metaState.serverUpdatedIp = String(parsed.serverUpdatedIp || '').trim();
+      metaState.serverLogs = normalizeMetaLogs(parsed.serverLogs);
+      metaState.version = String(parsed.version || metaState.serverVersion || 'Beta - 0.1.0').trim() || 'Beta - 0.1.0';
+      metaState.updatedAt = String(parsed.updatedAt || '').trim();
+      metaState.updatedIp = String(parsed.updatedIp || '').trim();
+      metaState.logs = normalizeMetaLogs(parsed.logs);
+      metaState.manualVersionOverride = Boolean(parsed.manualVersionOverride);
+      metaState.dirty = Boolean(parsed.dirty);
+      metaState._pushedAt = String(parsed._pushedAt || '').trim();
+    } catch (e) {}
+  }
+
+  function syncMetaFromServer(metaData) {
+    if (!metaData || typeof metaData !== 'object') return;
+    var sVer = String(metaData.version || 'Beta - 0.1.0').trim() || 'Beta - 0.1.0';
+    var sTs = String(metaData.updatedAt || '').trim();
+    var sIp = String(metaData.updatedIp || '').trim();
+    var sLogs = normalizeMetaLogs(metaData.logs);
+
+    metaState.serverVersion = sVer;
+    metaState.serverUpdatedAt = sTs;
+    metaState.serverUpdatedIp = sIp;
+    metaState.serverLogs = cloneJson(sLogs);
+
+    if (!metaState.dirty || (metaState._pushedAt && sTs && sTs >= metaState._pushedAt)) {
+      metaState.version = sVer;
+      metaState.updatedAt = sTs;
+      metaState.updatedIp = sIp;
+      metaState.logs = cloneJson(sLogs);
+      metaState.manualVersionOverride = false;
+      metaState.dirty = false;
+    }
+    saveMetaLocalState();
+  }
+
+  loadMetaLocalState();
 
   function escapeRegExp(str) {
     return String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -233,6 +324,7 @@
 
   function syncCustomAreasFromMeta(metaData) {
     if (!metaData || typeof metaData !== 'object') return;
+    syncMetaFromServer(metaData);
     var serverList = Array.isArray(metaData.areas)
       ? metaData.areas.map(normalizeCustomAreaRecord).filter(Boolean).map(serializeCustomAreaRecord)
       : [];
@@ -265,7 +357,7 @@
 
   // In-memory fallback default catalog
   var DEFAULT_DATA = {
-    version: '1.1.0',
+    version: 'Beta - 0.1.0',
     webhookUrl: 'https://default9417e3e0b05943b8938901df136425.6e.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/11/workflows/619045db728b4571bd5f01843af356f7/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=SbOATT_cfAplMfuWaZbGBKJskFEzuXz56XQqIuX_5d8',
     contactEmail: 'mpc.erp@pouchen.com.mm',
     categories: [
@@ -349,9 +441,15 @@
     window.POUCHEN_TEAM = catalogData.team || [];
     var cfg = window.POUCHEN_CONFIG || {};
     window.POUCHEN_WEBHOOK_URL = localStorage.getItem(WEBHOOK_STORAGE_KEY) || cfg.teamsWebhookUrl || catalogData.webhookUrl || '';
+    var resolvedVer = metaState.version || catalogData.version || 'Beta - 0.1.0';
+    var resolvedTs = metaState.updatedAt || catalogData.updatedAt || '';
+    var resolvedIp = metaState.updatedIp || '';
     window.POUCHEN_META = {
-      version: catalogData.version || '1.1.0',
-      updatedAt: catalogData.updatedAt || '',
+      version: resolvedVer,
+      updatedAt: resolvedTs,
+      updatedIp: resolvedIp,
+      logs: cloneJson(metaState.logs || []),
+      manualVersionOverride: Boolean(metaState.manualVersionOverride),
       webhookUrl: window.POUCHEN_WEBHOOK_URL,
       contactEmail: cfg.contactEmail || catalogData.contactEmail || ''
     };
@@ -366,9 +464,9 @@
     }
 
     if (typeof document !== 'undefined') {
-      var ver = catalogData.version || '1.1.0';
+      var ver = resolvedVer;
       var displayVer = /^\d/.test(ver) ? ('v' + ver) : ver;
-      var formattedTs = formatUpdatedAt(catalogData.updatedAt);
+      var formattedTs = formatUpdatedAt(resolvedTs);
       var oneLineTip = 'Released Version: ' + displayVer + (formattedTs ? ' · Last Updated: ' + formattedTs : '');
       var fv = document.getElementById('footerVersion');
       var av = document.getElementById('aboutVersionBadge');
@@ -797,8 +895,10 @@
         var normTeam = normalizeSerialList(memData.members || [], false);
 
         catalogData = {
-          version: metaData.version || '1.1.0',
-          updatedAt: metaData.updatedAt || '',
+          version: metaState.version || metaData.version || 'Beta - 0.1.0',
+          updatedAt: metaState.updatedAt || metaData.updatedAt || '',
+          updatedIp: metaState.updatedIp || metaData.updatedIp || '',
+          logs: cloneJson(metaState.logs || []),
           webhookUrl: metaData.webhookUrl || DEFAULT_DATA.webhookUrl,
           contactEmail: metaData.contactEmail || DEFAULT_DATA.contactEmail,
           categories: normCats,
@@ -809,8 +909,8 @@
         };
         currentArea = targetArea;
         serverBaselineByArea[targetArea] = {
-          version: metaData.version || '1.1.0',
-          updatedAt: metaData.updatedAt || '',
+          version: metaState.serverVersion || metaData.version || 'Beta - 0.1.0',
+          updatedAt: metaState.serverUpdatedAt || metaData.updatedAt || '',
           _existsOnServer: true,
           systems: cloneJson(normSys),
           categories: cloneJson(normCats),
@@ -972,6 +1072,7 @@
       localStorage.removeItem(USERS_STORAGE_KEY);
       localStorage.removeItem(CUSTOM_AREAS_STORAGE_KEY);
       localStorage.removeItem(FLAGS_STATE_KEY);
+      localStorage.removeItem(META_STATE_KEY);
       localStorage.removeItem('pouchen.card_order');
     } catch (e) {}
     iconsState.uploads = {};
@@ -982,6 +1083,9 @@
     customAreasState.deletedFiles = [];
     customAreasState.dirty = false;
     flagsState.uploads = {};
+    metaState.dirty = false;
+    metaState.manualVersionOverride = false;
+    metaState._pushedAt = '';
     rebuildAreasRegistry(false);
 
     return fetchNoCache('data/meta.json')
@@ -1074,6 +1178,15 @@
     flagsState.uploads = {};
     saveCustomAreasLocalState();
 
+    metaState.serverVersion = metaState.version || catalogData.version || 'Beta - 0.1.0';
+    metaState.serverUpdatedAt = metaState.updatedAt || catalogData.updatedAt || pushedNow;
+    metaState.serverUpdatedIp = metaState.updatedIp || '';
+    metaState.serverLogs = cloneJson(metaState.logs || []);
+    metaState.manualVersionOverride = false;
+    metaState.dirty = false;
+    metaState._pushedAt = metaState.serverUpdatedAt || pushedNow;
+    saveMetaLocalState();
+
     try {
       localStorage.setItem(getStorageKey(currentArea), JSON.stringify(catalogData, null, 2));
     } catch (e) {}
@@ -1086,7 +1199,15 @@
   }
 
   function persistData() {
-    catalogData.updatedAt = new Date().toISOString();
+    var nowIso = new Date().toISOString();
+    catalogData.updatedAt = nowIso;
+    metaState.updatedAt = nowIso;
+    var curIp = getResolvedClientIp();
+    if (curIp) {
+      metaState.updatedIp = curIp;
+      catalogData.updatedIp = curIp;
+    }
+    saveMetaLocalState();
     catalogData._localDirty = true;
     delete catalogData._pushedAt;
     allRegionSystemsByArea[currentArea] = cloneJson(catalogData.systems || []);
@@ -1758,9 +1879,50 @@
     persistData();
   }
 
+  function getResolvedClientIp() {
+    if (window.POUCHEN_DETECTED_IP && String(window.POUCHEN_DETECTED_IP).trim()) {
+      return String(window.POUCHEN_DETECTED_IP).trim();
+    }
+    try {
+      var saved = (localStorage.getItem('pouchen_client_ip') || '').trim();
+      if (saved) return saved;
+    } catch (e) {}
+    return '';
+  }
+
+  function incrementVersionNumber(verStr) {
+    var s = String(verStr || '').trim() || 'Beta - 0.1.0';
+    var m = s.match(/^(.*?)(\d+)([^\d]*)$/);
+    if (m) {
+      var nextNum = parseInt(m[2], 10) + 1;
+      return m[1] + String(nextNum) + m[3];
+    }
+    return s + ' 0.1.1';
+  }
+
   function updateMeta(metaUpdates) {
     if (!metaUpdates) return;
-    if (metaUpdates.version !== undefined) catalogData.version = String(metaUpdates.version).trim() || '1.1.0';
+    if (metaUpdates.version !== undefined) {
+      var nextVer = String(metaUpdates.version).trim() || 'Beta - 0.1.0';
+      catalogData.version = nextVer;
+      metaState.version = nextVer;
+      if (metaUpdates.manualOverride !== undefined) {
+        metaState.manualVersionOverride = Boolean(metaUpdates.manualOverride);
+      } else if (nextVer !== metaState.serverVersion) {
+        metaState.manualVersionOverride = true;
+      } else {
+        metaState.manualVersionOverride = false;
+      }
+    }
+    if (metaUpdates.updatedIp !== undefined) {
+      var nextIp = String(metaUpdates.updatedIp).trim();
+      metaState.updatedIp = nextIp;
+      catalogData.updatedIp = nextIp;
+    }
+    if (metaUpdates.logs !== undefined && Array.isArray(metaUpdates.logs)) {
+      metaState.logs = normalizeMetaLogs(metaUpdates.logs);
+      catalogData.logs = cloneJson(metaState.logs);
+    }
     if (metaUpdates.contactEmail !== undefined) catalogData.contactEmail = String(metaUpdates.contactEmail).trim();
     if (metaUpdates.webhookUrl !== undefined) {
       catalogData.webhookUrl = String(metaUpdates.webhookUrl).trim();
@@ -1768,6 +1930,10 @@
         localStorage.setItem(WEBHOOK_STORAGE_KEY, catalogData.webhookUrl);
       } catch (e) {}
     }
+    var nowIso = new Date().toISOString();
+    metaState.updatedAt = nowIso;
+    metaState.dirty = true;
+    saveMetaLocalState();
     persistData();
   }
 
@@ -2051,7 +2217,13 @@
   }
 
   function getRawData() {
-    return catalogData;
+    return Object.assign({}, catalogData, {
+      version: metaState.version || catalogData.version || 'Beta - 0.1.0',
+      updatedAt: metaState.updatedAt || catalogData.updatedAt || '',
+      updatedIp: metaState.updatedIp || catalogData.updatedIp || '',
+      logs: cloneJson(metaState.logs || []),
+      manualVersionOverride: Boolean(metaState.manualVersionOverride)
+    });
   }
 
   function exportJson() {
@@ -2074,16 +2246,27 @@
     return JSON.stringify({ tags: catalogData.tags || [] }, null, 2);
   }
 
-  function exportMetaJson() {
+  function serializeMetaObject(obj) {
     var out = {
-      version: catalogData.version || '1.1.0',
-      updatedAt: catalogData.updatedAt || new Date().toISOString()
+      version: (obj && obj.version) || 'Beta - 0.1.0',
+      updatedAt: (obj && obj.updatedAt) || new Date().toISOString(),
+      updatedIp: (obj && obj.updatedIp !== undefined) ? String(obj.updatedIp) : '',
+      logs: normalizeMetaLogs(obj && obj.logs)
     };
     if ((customAreasState.areas && customAreasState.areas.length > 0) ||
         (customAreasState.serverAreas && customAreasState.serverAreas.length > 0)) {
       out.areas = (customAreasState.areas || []).map(serializeCustomAreaRecord);
     }
     return JSON.stringify(out, null, 2);
+  }
+
+  function exportMetaJson() {
+    return serializeMetaObject({
+      version: metaState.version || catalogData.version || 'Beta - 0.1.0',
+      updatedAt: metaState.updatedAt || catalogData.updatedAt || new Date().toISOString(),
+      updatedIp: metaState.updatedIp || '',
+      logs: metaState.logs || []
+    });
   }
 
   function exportMembersJson() {
@@ -3168,8 +3351,16 @@
     });
 
     var areasChanged = JSON.stringify(customAreasState.serverAreas || []) !== JSON.stringify(customAreasState.areas || []);
-    if (areasChanged || (base && (base.version || '') !== (catalogData.version || '')) || files.length > 0) {
-      var oldMetaObj = { version: (base && base.version) || catalogData.version || '1.1.0', updatedAt: (base && base.updatedAt) || '' };
+    var metaVersionChanged = (metaState.serverVersion || '') !== (metaState.version || '');
+    var metaIpChanged = (metaState.serverUpdatedIp || '') !== (metaState.updatedIp || '');
+    var metaLogsChanged = JSON.stringify(metaState.serverLogs || []) !== JSON.stringify(metaState.logs || []);
+    if (areasChanged || metaVersionChanged || metaIpChanged || metaLogsChanged || metaState.dirty || files.length > 0) {
+      var oldMetaObj = {
+        version: metaState.serverVersion || (base && base.version) || catalogData.version || 'Beta - 0.1.0',
+        updatedAt: metaState.serverUpdatedAt || (base && base.updatedAt) || '',
+        updatedIp: metaState.serverUpdatedIp || '',
+        logs: normalizeMetaLogs(metaState.serverLogs)
+      };
       if (customAreasState.serverAreas && customAreasState.serverAreas.length > 0) {
         oldMetaObj.areas = customAreasState.serverAreas;
       }
@@ -3254,6 +3445,193 @@
       totalRemoved: totalRemoved,
       files: files
     };
+  }
+
+  function stripSerialForCompare(item) {
+    if (!item || typeof item !== 'object') return item;
+    var copy = Object.assign({}, item);
+    delete copy.serial;
+    return copy;
+  }
+
+  function formatChangeLabels(names, maxShow) {
+    var list = (names || []).filter(Boolean);
+    if (!list.length) return '';
+    var cap = maxShow || 3;
+    if (list.length <= cap) return ' (' + list.join(', ') + ')';
+    return ' (' + list.slice(0, cap).join(', ') + ', +' + (list.length - cap) + ' more)';
+  }
+
+  function diffCollectionChanges(oldArr, newArr, labelFn, pluralNoun, singularNoun) {
+    var oldList = Array.isArray(oldArr) ? oldArr : [];
+    var newList = Array.isArray(newArr) ? newArr : [];
+    var oldMap = {};
+    var newMap = {};
+    oldList.forEach(function (x) { if (x && x.id) oldMap[x.id] = x; });
+    newList.forEach(function (x) { if (x && x.id) newMap[x.id] = x; });
+
+    var added = [];
+    var deleted = [];
+    var updated = [];
+
+    newList.forEach(function (x) {
+      if (!x || !x.id) return;
+      if (!oldMap[x.id]) {
+        added.push(labelFn(x));
+      } else if (JSON.stringify(stripSerialForCompare(oldMap[x.id])) !== JSON.stringify(stripSerialForCompare(x))) {
+        updated.push(labelFn(x));
+      }
+    });
+
+    oldList.forEach(function (x) {
+      if (!x || !x.id) return;
+      if (!newMap[x.id]) {
+        deleted.push(labelFn(x));
+      }
+    });
+
+    var oldOrder = oldList.filter(function (x) { return x && x.id && newMap[x.id]; })
+      .map(function (x) { return x.id + ':' + (x.serial !== undefined ? x.serial : ''); }).join('|');
+    var newOrder = newList.filter(function (x) { return x && x.id && oldMap[x.id]; })
+      .map(function (x) { return x.id + ':' + (x.serial !== undefined ? x.serial : ''); }).join('|');
+    var isSorted = oldOrder !== newOrder;
+
+    var parts = [];
+    if (added.length) {
+      parts.push('Added ' + added.length + ' ' + (added.length === 1 ? singularNoun : pluralNoun) + formatChangeLabels(added));
+    }
+    if (updated.length) {
+      parts.push('Updated ' + updated.length + ' ' + (updated.length === 1 ? singularNoun : pluralNoun) + formatChangeLabels(updated));
+    }
+    if (deleted.length) {
+      parts.push('Deleted ' + deleted.length + ' ' + (deleted.length === 1 ? singularNoun : pluralNoun) + formatChangeLabels(deleted));
+    }
+    if (isSorted) {
+      parts.push('Sorted ' + pluralNoun);
+    }
+    return parts;
+  }
+
+  function getItemDisplayLabel(item) {
+    if (!item) return '';
+    if (item.name && typeof item.name === 'object') return item.name.en || item.id || '';
+    if (item.label && typeof item.label === 'object') return item.label.en || item.id || '';
+    return item.nickname || item.name || item.username || item.id || '';
+  }
+
+  function summarizePendingAdjustments() {
+    var clauses = [];
+
+    function collectAreaParts(areaCode, areaData, areaBase) {
+      var isNew = Boolean((areaBase && areaBase._existsOnServer === false) || areaData._isNewWorkspace);
+      var b = isNew ? { systems: [], categories: [], tags: [], members: [] } : (areaBase || {});
+      var areaParts = [];
+      areaParts = areaParts.concat(diffCollectionChanges(b.systems, areaData.systems, getItemDisplayLabel, 'systems', 'system'));
+      areaParts = areaParts.concat(diffCollectionChanges(b.members, areaData.team, getItemDisplayLabel, 'IT members', 'IT member'));
+      areaParts = areaParts.concat(diffCollectionChanges(b.categories, areaData.categories, getItemDisplayLabel, 'categories', 'category'));
+      areaParts = areaParts.concat(diffCollectionChanges(b.tags, areaData.tags, getItemDisplayLabel, 'tags', 'tag'));
+      if (areaParts.length) {
+        clauses.push('[' + areaCode + '] ' + areaParts.join('; '));
+      }
+    }
+
+    if (serverBaselineByArea[currentArea]) {
+      collectAreaParts(currentArea, catalogData, serverBaselineByArea[currentArea]);
+    } else if (catalogData._localDirty) {
+      clauses.push('[' + currentArea + '] Updated workspace catalog');
+    }
+
+    Object.keys(AREAS).forEach(function (ak) {
+      if (ak === currentArea) return;
+      try {
+        var rawOther = localStorage.getItem(getStorageKey(ak));
+        if (!rawOther) return;
+        var parsedOther = JSON.parse(rawOther);
+        if (parsedOther && (parsedOther._localDirty || parsedOther._isNewWorkspace)) {
+          collectAreaParts(ak, parsedOther, serverBaselineByArea[ak] || { _existsOnServer: !parsedOther._isNewWorkspace });
+        }
+      } catch (e) {}
+    });
+
+    var userParts = diffCollectionChanges(
+      usersState.serverUsers || [],
+      usersState.users || [],
+      function (u) { return '@' + (u.username || u.id); },
+      'admin users',
+      'admin user'
+    ).map(function (p) {
+      return p.replace(/^Added /, 'Admin created: ').replace(/^Updated /, 'Admin updated: ').replace(/^Deleted /, 'Admin deleted: ');
+    });
+    if (userParts.length) clauses.push(userParts.join('; '));
+
+    var wsParts = diffCollectionChanges(
+      customAreasState.serverAreas || [],
+      customAreasState.areas || [],
+      function (w) { return w.id + (w.name ? ' (' + w.name + ')' : ''); },
+      'workspaces',
+      'workspace'
+    ).map(function (p) {
+      return p.replace(/^Added /, 'Workspace created: ').replace(/^Updated /, 'Workspace updated: ').replace(/^Deleted /, 'Workspace deleted: ');
+    });
+    if (wsParts.length) clauses.push(wsParts.join('; '));
+
+    var pendingIcons = getPendingIconChanges();
+    if (pendingIcons.hasChanges) {
+      var iconParts = [];
+      if (pendingIcons.uploads.length) iconParts.push('Uploaded ' + pendingIcons.uploads.length + ' icon(s)');
+      if (pendingIcons.deletes.length) iconParts.push('Deleted ' + pendingIcons.deletes.length + ' icon(s)');
+      if (iconParts.length) clauses.push(iconParts.join('; '));
+    }
+
+    if (!clauses.length && (metaState.dirty || metaState.manualVersionOverride)) {
+      clauses.push('Manual version / meta adjustment');
+    }
+
+    return clauses.join(' · ') || 'Catalog sync';
+  }
+
+  function preparePushMeta(overrideIp) {
+    var baseVer = metaState.version || metaState.serverVersion || catalogData.version || 'Beta - 0.1.0';
+    var nextVer = metaState.manualVersionOverride ? baseVer : incrementVersionNumber(baseVer);
+    var nowIso = new Date().toISOString();
+    var resolvedIp = String(overrideIp || getResolvedClientIp() || metaState.updatedIp || '').trim() || 'Not detected';
+    var adjusted = summarizePendingAdjustments();
+    var entry = {
+      date: nowIso,
+      version: nextVer,
+      adjusted: adjusted,
+      ip: resolvedIp
+    };
+    var nextLogs = normalizeMetaLogs(metaState.logs).concat([entry]);
+    return {
+      version: nextVer,
+      updatedAt: nowIso,
+      updatedIp: resolvedIp,
+      logs: nextLogs,
+      entry: entry,
+      json: serializeMetaObject({
+        version: nextVer,
+        updatedAt: nowIso,
+        updatedIp: resolvedIp,
+        logs: nextLogs
+      })
+    };
+  }
+
+  function applyPushedMeta(snapshot) {
+    if (!snapshot) return;
+    metaState.version = snapshot.version;
+    metaState.updatedAt = snapshot.updatedAt;
+    metaState.updatedIp = snapshot.updatedIp;
+    metaState.logs = normalizeMetaLogs(snapshot.logs);
+    metaState.manualVersionOverride = false;
+    metaState.dirty = false;
+    catalogData.version = snapshot.version;
+    catalogData.updatedAt = snapshot.updatedAt;
+    catalogData.updatedIp = snapshot.updatedIp;
+    catalogData.logs = cloneJson(metaState.logs);
+    saveMetaLocalState();
+    syncGlobals();
   }
 
   function getPendingWorkspacePushBundle() {
@@ -3382,6 +3760,11 @@
     deleteUser: deleteUser,
     exportUsersJson: exportUsersJson,
     getGitDiffSummary: getGitDiffSummary,
+    getResolvedClientIp: getResolvedClientIp,
+    incrementVersionNumber: incrementVersionNumber,
+    summarizePendingAdjustments: summarizePendingAdjustments,
+    preparePushMeta: preparePushMeta,
+    applyPushedMeta: applyPushedMeta,
     getDefaultIpForArea: getDefaultIpForArea,
     isInternalIpv4: isInternalIpv4,
     getIpRegion: getIpRegion,
