@@ -1271,8 +1271,8 @@
       '          <span class="icon-sun" style="display:inline-flex;">' + adminSvg('sun', 16) + '</span>' +
       '          <span class="icon-moon" style="display:none;">' + adminSvg('moon', 16) + '</span>' +
       '        </button>' +
-      '        <!-- Admin Tutorial Guide -->' +
-      '        <a href="#/tutorial?tab=admin" class="admin-icon-btn admin-h9 header-tutorial-btn" id="adminTutorialBtn" title="' + escapeHtml(t('tutorial.btnTitle', 'User & Admin Tutorials')) + '">' +
+      '        <!-- User Tutorial Guide -->' +
+      '        <a href="#/tutorial" class="admin-icon-btn admin-h9 header-tutorial-btn" id="adminTutorialBtn" title="' + escapeHtml(t('tutorial.btnTitle', 'User Tutorial Guide')) + '">' +
       '          ' + adminSvg('help-circle', 16) +
       '        </a>' +
       '      </div>' +

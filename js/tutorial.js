@@ -1,12 +1,10 @@
 /**
  * Pouchen Myanmar Adidas — Internal System Gallery
- * Lazy-Loaded User & Admin Tutorial Operations Manual (#/tutorial)
+ * Lazy-Loaded User Tutorial Operations Manual (#/tutorial)
  */
 
 (function () {
   'use strict';
-
-  var activeTab = 'user';
 
   function t(key, fallback) {
     if (window.POUCHEN_I18N && typeof window.POUCHEN_I18N.t === 'function') {
@@ -119,13 +117,6 @@
   }
 
   function bindEvents(view) {
-    view.querySelectorAll('.tutorial-tab-btn').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var nextTab = this.getAttribute('data-tab') === 'admin' ? 'admin' : 'user';
-        switchTab(nextTab);
-      });
-    });
-
     view.querySelectorAll('.tutorial-ss-frame').forEach(function (frame) {
       var triggerZoom = function () {
         var src = frame.getAttribute('data-ss-src');
@@ -140,28 +131,11 @@
         }
       });
     });
-
-    var openAdminBtn = view.querySelector('#btnTutorialOpenAdmin');
-    if (openAdminBtn) {
-      openAdminBtn.addEventListener('click', function () {
-        if (window.POUCHEN_ADMIN && window.POUCHEN_ADMIN.open) {
-          window.POUCHEN_ADMIN.open();
-        } else {
-          window.location.hash = '#/admin';
-        }
-      });
-    }
   }
 
-  function render(tabOverride) {
+  function render() {
     var view = document.getElementById('view-tutorial');
     if (!view) return;
-
-    if (tabOverride === 'user' || tabOverride === 'admin') {
-      activeTab = tabOverride;
-    }
-
-    var isAdminTab = activeTab === 'admin';
 
     var userModules = [
       {
@@ -218,69 +192,7 @@
       }
     ];
 
-    var adminModules = [
-      {
-        icon: 'lock',
-        badgeKey: 'tutorial.admin.access.badge',
-        titleKey: 'tutorial.admin.access.title',
-        bullets: [
-          'tutorial.admin.access.b1',
-          'tutorial.admin.access.b2',
-          'tutorial.admin.access.b3'
-        ]
-      },
-      {
-        icon: 'plus-square',
-        badgeKey: 'tutorial.admin.method1.badge',
-        titleKey: 'tutorial.admin.method1.title',
-        bullets: [
-          'tutorial.admin.method1.b1',
-          'tutorial.admin.method1.b2',
-          'tutorial.admin.method1.b3',
-          'tutorial.admin.method1.b4'
-        ],
-        screenshot: 'ss/guide_admin_systems.png',
-        ssCaptionKey: 'tutorial.admin.method1.ssCaption'
-      },
-      {
-        icon: 'sliders',
-        badgeKey: 'tutorial.admin.sorting.badge',
-        titleKey: 'tutorial.admin.sorting.title',
-        bullets: [
-          'tutorial.admin.sorting.b1',
-          'tutorial.admin.sorting.b2',
-          'tutorial.admin.sorting.b3',
-          'tutorial.admin.sorting.b4'
-        ],
-        screenshot: 'ss/guide_admin_tags.png',
-        ssCaptionKey: 'tutorial.admin.sorting.ssCaption'
-      },
-      {
-        icon: 'file-spreadsheet',
-        badgeKey: 'tutorial.admin.method2.badge',
-        titleKey: 'tutorial.admin.method2.title',
-        bullets: [
-          'tutorial.admin.method2.b1',
-          'tutorial.admin.method2.b2',
-          'tutorial.admin.method2.b3',
-          'tutorial.admin.method2.b4'
-        ],
-        screenshot: 'ss/guide_admin_excel.png',
-        ssCaptionKey: 'tutorial.admin.method2.ssCaption'
-      },
-      {
-        icon: 'rocket',
-        badgeKey: 'tutorial.admin.deploy.badge',
-        titleKey: 'tutorial.admin.deploy.title',
-        bullets: [
-          'tutorial.admin.deploy.b1',
-          'tutorial.admin.deploy.b2',
-          'tutorial.admin.deploy.b3'
-        ]
-      }
-    ];
-
-    var modulesHtml = (isAdminTab ? adminModules : userModules).map(renderSectionCard).join('');
+    var modulesHtml = userModules.map(renderSectionCard).join('');
 
     view.innerHTML =
       '<div class="tutorial-page-shell">' +
@@ -289,12 +201,6 @@
       '      ' + tutIcon('arrow-left', 16) +
       '      <span>' + escapeHtml(t('tutorial.backHome', 'Back to Gallery / Home')) + '</span>' +
       '    </a>' +
-      (isAdminTab
-        ? '    <button type="button" class="btn btn-secondary" id="btnTutorialOpenAdmin">' +
-          '      ' + tutIcon('lock', 15) +
-          '      <span>' + escapeHtml(t('tutorial.openAdminBtn', 'Open Admin Panel')) + '</span>' +
-          '    </button>'
-        : '') +
       '  </div>' +
 
       '  <div class="tutorial-hero-banner">' +
@@ -303,19 +209,11 @@
       '      <h1 class="tutorial-hero-title">' + tutIcon('book-open', 26) + ' <span>' + escapeHtml(t('tutorial.title')) + '</span></h1>' +
       '      <p class="tutorial-hero-sub">' + escapeHtml(t('tutorial.subtitle')) + '</p>' +
       '    </div>' +
-      '    <div class="tutorial-tab-bar" role="tablist" aria-label="Tutorial Modules">' +
-      '      <button type="button" class="tutorial-tab-btn' + (!isAdminTab ? ' active' : '') + '" data-tab="user" role="tab" aria-selected="' + (!isAdminTab ? 'true' : 'false') + '">' +
-      '        ' + tutIcon('user', 16) + ' <span>' + escapeHtml(t('tutorial.tab.user')) + '</span>' +
-      '      </button>' +
-      '      <button type="button" class="tutorial-tab-btn' + (isAdminTab ? ' active' : '') + '" data-tab="admin" role="tab" aria-selected="' + (isAdminTab ? 'true' : 'false') + '">' +
-      '        ' + tutIcon('shield', 16) + ' <span>' + escapeHtml(t('tutorial.tab.admin')) + '</span>' +
-      '      </button>' +
-      '    </div>' +
       '  </div>' +
 
       '  <div class="tutorial-intro-note">' +
-      '    ' + tutIcon(isAdminTab ? 'shield' : 'user', 16) +
-      '    <span>' + escapeHtml(t(isAdminTab ? 'tutorial.admin.intro' : 'tutorial.user.intro')) + '</span>' +
+      '    ' + tutIcon('user', 16) +
+      '    <span>' + escapeHtml(t('tutorial.user.intro')) + '</span>' +
       '  </div>' +
 
       '  <div class="tutorial-modules-stack">' + modulesHtml + '</div>' +
@@ -324,20 +222,14 @@
     bindEvents(view);
   }
 
-  function switchTab(tabName) {
-    activeTab = tabName === 'admin' ? 'admin' : 'user';
-    if (window.location.hash.indexOf('#/tutorial') === 0) {
-      try {
-        history.replaceState(null, '', '#/tutorial?tab=' + activeTab);
-      } catch (e) {}
-    }
-    render(activeTab);
+  function switchTab() {
+    render();
   }
 
   window.addEventListener('pouchen:localechange', function () {
     var view = document.getElementById('view-tutorial');
     if (view && !view.hidden) {
-      render(activeTab);
+      render();
     }
   });
 

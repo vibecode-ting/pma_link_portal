@@ -2633,10 +2633,6 @@
         window.POUCHEN_BOOKMARKS.initGuide();
       }
     } else if (route === 'tutorial') {
-      var tutHash = window.location.hash || '';
-      var tutQIdx = tutHash.indexOf('?');
-      var tutParams = tutQIdx !== -1 ? new URLSearchParams(tutHash.slice(tutQIdx)) : null;
-      var tutTab = tutParams ? (tutParams.get('tab') || '').toLowerCase() : '';
       var tutView = document.getElementById('view-tutorial');
       if (tutView && !tutView.querySelector('.tutorial-hero-banner')) {
         tutView.innerHTML =
@@ -2647,7 +2643,7 @@
       }
       loadTutorialModule().then(function (mod) {
         if (mod && mod.render && getActiveRoute() === 'tutorial') {
-          mod.render(tutTab === 'admin' ? 'admin' : (tutTab === 'user' ? 'user' : undefined));
+          mod.render();
         }
       }).catch(function (err) {
         console.warn('[Tutorial] Failed to lazy-load module', err);
