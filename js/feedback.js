@@ -8,7 +8,7 @@
 
   // Configurable GitHub Pages relay URL (placeholder until deployed to GitHub Pages)
   // Can also be overridden via window.POUCHEN_CONFIG.githubRelayUrl in config.js
-  var GITHUB_RELAY_URL = 'https://YOUR_GITHUB_USERNAME.github.io/link_portal/relay.html';
+  var GITHUB_RELAY_URL = 'https://vibecode-ting.github.io/pma_link_portal/relay.html';
   var RELAY_ACK_TIMEOUT_MS = 3000;
   var RELAY_DELIVERY_TIMEOUT_MS = 8000;
 
