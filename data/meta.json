@@ -1,12 +1,18 @@
 {
-  "version": "Beta - 0.1.1",
-  "updatedAt": "2026-12-14T14:29:51.244Z",
+  "version": "Beta - 0.1.2",
+  "updatedAt": "2026-12-14T14:41:40.706Z",
   "updatedIp": "Not detected",
   "logs": [
     {
       "date": "2026-12-14T14:29:51.244Z",
       "version": "Beta - 0.1.1",
       "adjusted": "Uploaded 1 icon(s)",
+      "ip": "Not detected"
+    },
+    {
+      "date": "2026-12-14T14:41:40.706Z",
+      "version": "Beta - 0.1.2",
+      "adjusted": "[MM] Deleted 28 systems (SHOE MES PRD, SOLE MES PRD, SHOE MES QAS, +25 more); Deleted 8 IT members (Henry, DD, La Myat, +5 more)",
       "ip": "Not detected"
     }
   ]
