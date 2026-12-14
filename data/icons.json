@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-09T04:08:04.000Z",
+  "updatedAt": "2026-12-14T14:29:51.239Z",
   "icons": [
     {
       "name": "ams.png",
@@ -20,6 +20,10 @@
     {
       "name": "dd.png",
       "path": "assets/icons/dd.png"
+    },
+    {
+      "name": "dev.png",
+      "path": "assets/icons/dev.png"
     },
     {
       "name": "henry.png",
