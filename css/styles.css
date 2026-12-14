@@ -313,6 +313,29 @@ button, input, select, textarea {
   flex-shrink: 0;
 }
 
+.header-dev-logo {
+  width: 132px;
+  height: 40px;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  flex-shrink: 0;
+  transition: width 0.2s ease, height 0.2s ease;
+}
+
+@media (max-width: 1280px) {
+  .header-dev-logo {
+    width: 112px;
+    height: 34px;
+  }
+}
+
+@media (max-width: 900px) {
+  .header-dev-logo {
+    display: none;
+  }
+}
+
 .brand-text {
   display: flex;
   flex-direction: column;
@@ -7997,6 +8020,11 @@ body {
 }
 
 .site-header.header-scrolled .header-logo {
+  height: 34px !important;
+}
+
+.site-header.header-scrolled .header-dev-logo {
+  width: 112px !important;
   height: 34px !important;
 }
 
