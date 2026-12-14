@@ -3106,15 +3106,16 @@
       '        <input type="search" id="adminIconFilter" class="admin-search-field" placeholder="' + escapeHtml(t('admin.icons.searchPlaceholder', 'Search icons by file name…')) + '">' +
       '      </div>' +
       '      <span class="admin-record-count" id="adminIconCount">' + icons.length + ' icons</span>' +
+      '      <span class="admin-record-count" title="Only .png image files up to 2.5 MB are allowed">' + escapeHtml(t('admin.icons.pngLimitHint', 'PNG only · Max 2.5 MB')) + '</span>' +
       '    </div>' +
       '    <div class="admin-toolbar-right">' +
       '      <button type="button" class="btn btn-secondary admin-h9" id="btnSyncRepoIcons" title="Refresh icon list from GitLab repository assets/icons/">' +
       '        ' + adminSvg('refresh', 14) + ' <span>' + escapeHtml(t('admin.icons.syncRepoBtn', 'Sync Repo')) + '</span>' +
       '      </button>' +
-      '      <button type="button" class="btn btn-primary admin-h9" id="btnUploadIcon">' +
+      '      <button type="button" class="btn btn-primary admin-h9" id="btnUploadIcon" title="' + escapeHtml(t('admin.icons.pngLimitHint', 'PNG only · Max 2.5 MB')) + '">' +
       '        ' + adminSvg('upload', 14) + ' <span>' + escapeHtml(t('admin.icons.uploadBtn', 'Upload Icon')) + '</span>' +
       '      </button>' +
-      '      <input type="file" id="adminIconFileInput" accept="image/png,image/jpeg,image/svg+xml,image/webp,image/gif,image/x-icon,.png,.jpg,.jpeg,.svg,.webp,.ico" multiple style="display:none;">' +
+      '      <input type="file" id="adminIconFileInput" accept="image/png,.png" multiple style="display:none;">' +
       '    </div>' +
       '  </div>' +
       pendingNotice +
@@ -3202,12 +3203,14 @@
         uploadBtn.disabled = true;
         dm.uploadIconFiles(files).then(function () {
           uploadBtn.disabled = false;
+          fileInput.value = '';
           renderIconsTab(container);
           refreshAdminDiffBadge();
           if (window.showToast) window.showToast('Added ' + files.length + ' icon(s). Push & Sync to deploy to GitLab main.');
         }).catch(function (err) {
           uploadBtn.disabled = false;
-          alert('Upload failed: ' + err.message);
+          fileInput.value = '';
+          alert('Upload rejected: ' + (err && err.message ? err.message : 'Only valid .png files up to 2.5 MB are allowed.'));
         });
       });
     }
@@ -3477,8 +3480,8 @@
       '          <img id="wsFlagPreview" src="' + escapeHtml(initPreviewSrc) + '" alt="Flag preview" style="width:42px;height:28px;border-radius:4px;border:1px solid var(--border);object-fit:cover;">' +
       '          <div class="ws-color-swatches">' + swatchesHtml + '</div>' +
       '          <input type="color" id="wsFlagColor" value="' + escapeHtml(initColor) + '" title="Custom badge color" style="width:30px;height:28px;padding:1px;border:1px solid var(--border);border-radius:4px;cursor:pointer;">' +
-      '          <button type="button" class="btn btn-secondary btn-sm" id="btnWsUploadFlag">' + adminSvg('upload', 13) + ' <span>' + escapeHtml(t('admin.workspaces.uploadFlagBtn', 'Upload Flag')) + '</span></button>' +
-      '          <input type="file" id="wsFlagFileInput" accept=".svg,.png,.jpg,.jpeg,.webp" style="display:none;">' +
+      '          <button type="button" class="btn btn-secondary btn-sm" id="btnWsUploadFlag" title="' + escapeHtml(t('admin.icons.pngLimitHint', 'PNG only · Max 2.5 MB')) + '">' + adminSvg('upload', 13) + ' <span>' + escapeHtml(t('admin.workspaces.uploadFlagBtn', 'Upload Flag')) + '</span></button>' +
+      '          <input type="file" id="wsFlagFileInput" accept="image/png,.png" style="display:none;">' +
       '        </div>' +
       '      </div>' +
       '    </div>' +
@@ -3573,16 +3576,26 @@
       fileInput.addEventListener('change', function (e) {
         var f = e.target.files && e.target.files[0];
         if (!f) return;
-        var reader = new FileReader();
-        reader.onload = function (evt) {
-          var dataUrl = String(evt.target.result || '');
-          var commaIdx = dataUrl.indexOf(',');
-          var base64 = commaIdx !== -1 ? dataUrl.slice(commaIdx + 1) : '';
-          if (!base64) return;
-          pendingFlagUpload = { name: f.name, dataUrl: dataUrl, base64: base64 };
-          if (previewEl) previewEl.src = dataUrl;
-        };
-        reader.readAsDataURL(f);
+        var errEl = modal.querySelector('#wsFormErr');
+        if (errEl) errEl.style.display = 'none';
+        var dm = window.POUCHEN_DATA_MANAGER;
+        if (!dm || !dm.validatePngUploadFile) {
+          fileInput.value = '';
+          return;
+        }
+        dm.validatePngUploadFile(f).then(function (validated) {
+          pendingFlagUpload = { name: validated.name, dataUrl: validated.dataUrl, base64: validated.base64 };
+          if (previewEl) previewEl.src = validated.dataUrl;
+        }).catch(function (err) {
+          fileInput.value = '';
+          var msg = (err && err.message) || 'Only valid .png files up to 2.5 MB are allowed.';
+          if (errEl) {
+            errEl.textContent = msg;
+            errEl.style.display = 'block';
+          } else {
+            alert(msg);
+          }
+        });
       });
     }
 

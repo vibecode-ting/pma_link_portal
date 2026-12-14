@@ -1743,14 +1743,12 @@
     var flagFileName = prefix + '.svg';
     var flagDataUrl = '';
     var flagBase64 = '';
-    if (payload.flagUpload && payload.flagUpload.base64 && payload.flagUpload.dataUrl) {
-      var upName = String(payload.flagUpload.name || 'flag.png');
-      var dotIdx = upName.lastIndexOf('.');
-      var ext = dotIdx > 0 ? upName.slice(dotIdx).toLowerCase() : '.png';
-      if (!/^\.(svg|png|jpe?g|webp|gif|ico)$/.test(ext)) ext = '.png';
-      flagFileName = prefix + ext;
-      flagDataUrl = payload.flagUpload.dataUrl;
-      flagBase64 = payload.flagUpload.base64;
+    if (payload.flagUpload && (payload.flagUpload.base64 || payload.flagUpload.dataUrl || payload.flagUpload.name)) {
+      var vf = validateFlagUploadPayload(payload.flagUpload);
+      if (!vf.ok) return { ok: false, error: vf.error };
+      flagFileName = prefix + '.png';
+      flagDataUrl = vf.dataUrl;
+      flagBase64 = vf.base64;
     } else {
       var svgText = generateRegionFlagSvg(code, flagColor);
       flagBase64 = encodeSvgToBase64(svgText);
@@ -1857,18 +1855,16 @@
 
     var flagPath = prev.flag;
     var prefix = prev.filePrefix || code.toLowerCase();
-    if (payload.flagUpload && payload.flagUpload.base64 && payload.flagUpload.dataUrl) {
-      var upName = String(payload.flagUpload.name || 'flag.png');
-      var dotIdx = upName.lastIndexOf('.');
-      var ext = dotIdx > 0 ? upName.slice(dotIdx).toLowerCase() : '.png';
-      if (!/^\.(svg|png|jpe?g|webp|gif|ico)$/.test(ext)) ext = '.png';
-      var fname = prefix + ext;
+    if (payload.flagUpload && (payload.flagUpload.base64 || payload.flagUpload.dataUrl || payload.flagUpload.name)) {
+      var vfu = validateFlagUploadPayload(payload.flagUpload);
+      if (!vfu.ok) return { ok: false, error: vfu.error };
+      var fname = prefix + '.png';
       flagPath = 'assets/flags/' + fname;
       flagsState.uploads[fname] = {
         name: fname,
         path: flagPath,
-        dataUrl: payload.flagUpload.dataUrl,
-        base64: payload.flagUpload.base64,
+        dataUrl: vfu.dataUrl,
+        base64: vfu.base64,
         action: (customAreasState.serverAreas || []).some(function (sa) { return sa.flag === flagPath; }) ? 'update' : 'create'
       };
     } else if (payload.flagColor && flagPath.indexOf('.svg') !== -1 && (!prev.flagColor || payload.flagColor !== prev.flagColor)) {
@@ -2291,47 +2287,117 @@
     return iconPath;
   }
 
+  var MAX_PNG_UPLOAD_BYTES = Math.round(2.5 * 1024 * 1024); // 2.5 MB (repo max existing icon is ~2.18 MB)
+  var PNG_MAGIC_BYTES = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+
+  function validateFlagUploadPayload(flagUpload) {
+    var upName = String((flagUpload && flagUpload.name) || '').trim();
+    var dataUrl = String((flagUpload && flagUpload.dataUrl) || '');
+    var base64 = String((flagUpload && flagUpload.base64) || '');
+    if (!/\.png$/i.test(upName) || dataUrl.indexOf('data:image/png;base64,') !== 0 || !base64) {
+      return { ok: false, error: 'Only .png flag images are allowed.' };
+    }
+    var pad = base64.slice(-2) === '==' ? 2 : (base64.slice(-1) === '=' ? 1 : 0);
+    var approxBytes = Math.floor((base64.length * 3) / 4) - pad;
+    if (approxBytes <= 0 || approxBytes > MAX_PNG_UPLOAD_BYTES) {
+      return { ok: false, error: 'Flag PNG image exceeds the 2.5 MB maximum size limit.' };
+    }
+    return { ok: true, dataUrl: dataUrl, base64: base64 };
+  }
+
   function sanitizeIconFileName(rawName) {
     var base = String(rawName || 'icon.png').split(/[\\/]/).pop().trim();
     var dotIdx = base.lastIndexOf('.');
     var stem = dotIdx > 0 ? base.slice(0, dotIdx) : base;
-    var ext = dotIdx > 0 ? base.slice(dotIdx).toLowerCase() : '.png';
     stem = stem.toLowerCase().replace(/[^a-z0-9._-]+/g, '_').replace(/^_+|_+$/g, '') || ('icon_' + Date.now());
-    return stem + ext;
+    return stem + '.png';
+  }
+
+  /**
+   * Validates that an uploaded File is a genuine .png image within MAX_PNG_UPLOAD_BYTES.
+   */
+  function validatePngUploadFile(file) {
+    if (!file || typeof file.name !== 'string') {
+      return Promise.reject(new Error('No file selected.'));
+    }
+    var origName = String(file.name || '').trim();
+    if (!/\.png$/i.test(origName)) {
+      return Promise.reject(new Error('Only .png files are allowed. "' + origName + '" was rejected.'));
+    }
+    var mime = String(file.type || '').trim().toLowerCase();
+    if (mime && mime !== 'image/png') {
+      return Promise.reject(new Error('Only image/png MIME files are allowed. "' + origName + '" (' + mime + ') was rejected.'));
+    }
+    if (!file.size || file.size <= 0) {
+      return Promise.reject(new Error('"' + origName + '" is empty (0 bytes).'));
+    }
+    if (file.size > MAX_PNG_UPLOAD_BYTES) {
+      var mb = (file.size / (1024 * 1024)).toFixed(2);
+      return Promise.reject(new Error('"' + origName + '" is ' + mb + ' MB — maximum allowed PNG size is 2.5 MB.'));
+    }
+
+    return new Promise(function (resolve, reject) {
+      var headReader = new FileReader();
+      headReader.onload = function (headEvt) {
+        var buf = headEvt && headEvt.target ? headEvt.target.result : null;
+        var bytes = buf ? new Uint8Array(buf) : null;
+        var validSig = bytes && bytes.length === PNG_MAGIC_BYTES.length;
+        if (validSig) {
+          for (var i = 0; i < PNG_MAGIC_BYTES.length; i++) {
+            if (bytes[i] !== PNG_MAGIC_BYTES[i]) {
+              validSig = false;
+              break;
+            }
+          }
+        }
+        if (!validSig) {
+          return reject(new Error('"' + origName + '" is not a valid PNG image (invalid PNG header signature).'));
+        }
+
+        var dataReader = new FileReader();
+        dataReader.onload = function (evt) {
+          var dataUrl = String((evt && evt.target && evt.target.result) || '');
+          if (dataUrl.indexOf('data:image/png;base64,') !== 0) {
+            return reject(new Error('"' + origName + '" did not decode as a PNG image.'));
+          }
+          var base64 = dataUrl.slice('data:image/png;base64,'.length);
+          if (!base64) {
+            return reject(new Error('Could not read base64 payload for ' + origName));
+          }
+          resolve({
+            name: origName,
+            dataUrl: dataUrl,
+            base64: base64,
+            size: file.size
+          });
+        };
+        dataReader.onerror = function () { reject(new Error('Failed reading file ' + origName)); };
+        dataReader.readAsDataURL(file);
+      };
+      headReader.onerror = function () { reject(new Error('Failed verifying PNG header for ' + origName)); };
+      headReader.readAsArrayBuffer(file.slice(0, 8));
+    });
   }
 
   function uploadIconFiles(fileList) {
     var files = Array.from(fileList || []);
     if (!files.length) return Promise.resolve(getIcons());
 
-    var readers = files.map(function (file) {
-      return new Promise(function (resolve, reject) {
-        var safeName = sanitizeIconFileName(file.name);
-        var reader = new FileReader();
-        reader.onload = function (evt) {
-          var dataUrl = String(evt.target.result || '');
-          var commaIdx = dataUrl.indexOf(',');
-          var base64 = commaIdx !== -1 ? dataUrl.slice(commaIdx + 1) : '';
-          if (!base64) {
-            return reject(new Error('Could not read base64 payload for ' + safeName));
-          }
-          delete iconsState.deletes[safeName];
-          iconsState.uploads[safeName] = {
-            name: safeName,
-            path: 'assets/icons/' + safeName,
-            dataUrl: dataUrl,
-            base64: base64
-          };
-          resolve(safeName);
+    return Promise.all(files.map(validatePngUploadFile)).then(function (validatedList) {
+      var stagedNames = [];
+      validatedList.forEach(function (item) {
+        var safeName = sanitizeIconFileName(item.name);
+        delete iconsState.deletes[safeName];
+        iconsState.uploads[safeName] = {
+          name: safeName,
+          path: 'assets/icons/' + safeName,
+          dataUrl: item.dataUrl,
+          base64: item.base64
         };
-        reader.onerror = function () { reject(new Error('Failed reading file ' + file.name)); };
-        reader.readAsDataURL(file);
+        stagedNames.push(safeName);
       });
-    });
-
-    return Promise.all(readers).then(function () {
       saveIconsLocalState();
-      return getIcons();
+      return stagedNames;
     });
   }
 
@@ -3094,6 +3160,8 @@
     getIcons: getIcons,
     getIconUsages: getIconUsages,
     resolveIconSrc: resolveIconSrc,
+    validatePngUploadFile: validatePngUploadFile,
+    MAX_PNG_UPLOAD_BYTES: MAX_PNG_UPLOAD_BYTES,
     uploadIconFiles: uploadIconFiles,
     deleteIconFile: deleteIconFile,
     exportIconsManifestJson: exportIconsManifestJson,
