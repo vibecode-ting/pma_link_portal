@@ -601,12 +601,21 @@
     var explicitTrigger = !!options.explicit;
 
     return new Promise(function (resolve) {
+      var overallDone = false;
+      var overallTimer = null;
+      function safeResolve(val) {
+        if (overallDone) return;
+        overallDone = true;
+        if (overallTimer) { clearTimeout(overallTimer); overallTimer = null; }
+        resolve(val);
+      }
+
       // 1. Optional cached IP only when explicitly allowed (not on startup/re-detect)
       if (!forceFresh) {
         try {
           var savedIp = localStorage.getItem('pouchen_client_ip');
           if (savedIp && savedIp.trim() && isInternalIpv4(savedIp.trim())) {
-            return resolve(savedIp.trim());
+            return safeResolve(savedIp.trim());
           }
         } catch (e) {}
       }
@@ -615,9 +624,20 @@
       try {
         var host = (window.location.hostname || '').trim();
         if (isInternalIpv4(host)) {
-          return resolve(host);
+          return safeResolve(host);
         }
       } catch (e) {}
+
+      // Skip blocking prompt when running directly via file:// unless explicitly triggered
+      try {
+        if (!explicitTrigger && window.location && window.location.protocol === 'file:') {
+          return safeResolve(null);
+        }
+      } catch (e) {}
+
+      overallTimer = setTimeout(function () {
+        safeResolve(null);
+      }, explicitTrigger ? 5000 : 2600);
 
       // 3. WebRTC ICE Gathering
       function gatherIce(stream) {
@@ -637,14 +657,14 @@
             var reg = getIpRegion(ip);
             return Boolean(reg && reg.code && reg.code !== 'LAN');
           });
-          if (matchPouchen) return resolve(matchPouchen);
+          if (matchPouchen) return safeResolve(matchPouchen);
 
           // Next prioritize other internal private IPs
           var matchLan = gatheredIps.find(isInternalIpv4);
-          if (matchLan) return resolve(matchLan);
+          if (matchLan) return safeResolve(matchLan);
 
           // Strictly resolve null - zero fallback!
-          resolve(null);
+          safeResolve(null);
         }
 
         try {
@@ -693,7 +713,7 @@
             }
           };
 
-          setTimeout(finish, 1600);
+          setTimeout(finish, 1400);
         } catch (e) {
           finish();
         }
@@ -704,12 +724,28 @@
           gatherIce(null);
           return;
         }
+        var micSettled = false;
+        var micGuard = setTimeout(function () {
+          if (micSettled) return;
+          micSettled = true;
+          gatherIce(null);
+        }, explicitTrigger ? 3500 : 1500);
+
         navigator.mediaDevices.getUserMedia({ audio: true, video: false })
           .then(function (stream) {
+            if (micSettled) {
+              try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+              return;
+            }
+            micSettled = true;
+            clearTimeout(micGuard);
             setSavedIpPermission('granted');
             gatherIce(stream);
           })
           .catch(function (err) {
+            if (micSettled) return;
+            micSettled = true;
+            clearTimeout(micGuard);
             if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
               setSavedIpPermission('denied');
             }

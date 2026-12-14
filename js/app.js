@@ -2630,12 +2630,29 @@
       var tutQIdx = tutHash.indexOf('?');
       var tutParams = tutQIdx !== -1 ? new URLSearchParams(tutHash.slice(tutQIdx)) : null;
       var tutTab = tutParams ? (tutParams.get('tab') || '').toLowerCase() : '';
+      var tutView = document.getElementById('view-tutorial');
+      if (tutView && !tutView.querySelector('.tutorial-page-shell')) {
+        tutView.innerHTML =
+          '<div class="tutorial-page-shell" style="padding:48px 16px;text-align:center;color:var(--text-muted);">' +
+          '  <div class="loading-spinner" style="margin:0 auto 12px;"></div>' +
+          '  <p style="margin:0;font-size:0.92rem;">Loading tutorial guide…</p>' +
+          '</div>';
+      }
       loadTutorialModule().then(function (mod) {
         if (mod && mod.render && getActiveRoute() === 'tutorial') {
           mod.render(tutTab === 'admin' ? 'admin' : (tutTab === 'user' ? 'user' : undefined));
         }
       }).catch(function (err) {
         console.warn('[Tutorial] Failed to lazy-load module', err);
+        var tv = document.getElementById('view-tutorial');
+        if (tv && getActiveRoute() === 'tutorial') {
+          tv.innerHTML =
+            '<div class="tutorial-page-shell" style="padding:36px 16px;text-align:center;">' +
+            '  <p style="color:#ef4444;font-weight:600;margin-bottom:12px;">Could not load the tutorial module (js/tutorial.js).</p>' +
+            '  <a href="#/gallery" class="btn btn-primary" style="margin-right:8px;">Back to Gallery</a>' +
+            '  <button type="button" class="btn btn-secondary" onclick="window.location.reload()">Reload</button>' +
+            '</div>';
+        }
       });
     }
 
@@ -2886,9 +2903,21 @@
     cleanupLegacySyncCaches();
     initLiveReleaseSync();
 
-    var dataPromise = (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.loadData)
-      ? window.POUCHEN_DATA_MANAGER.loadData()
-      : Promise.resolve();
+    // Render non-catalog routes (like #/tutorial, #/about, #/admin) immediately without waiting for IP/JSON load
+    var earlyRoute = getActiveRoute();
+    if (earlyRoute !== 'gallery' && earlyRoute !== 'team') {
+      handleRoute();
+    }
+
+    var dataPromise;
+    try {
+      dataPromise = (window.POUCHEN_DATA_MANAGER && window.POUCHEN_DATA_MANAGER.loadData)
+        ? window.POUCHEN_DATA_MANAGER.loadData()
+        : Promise.resolve();
+    } catch (e) {
+      console.error('loadData init failure:', e);
+      dataPromise = Promise.resolve();
+    }
 
     dataPromise.then(function () {
       if (!window.location.hash || window.location.hash === '#' || window.location.hash === '#/') {
@@ -2916,7 +2945,9 @@
       applyViewMode(currentViewMode);
       updateGallery();
       populateFormSelects();
-      handleRoute();
+      if (getActiveRoute() !== 'tutorial' || !document.querySelector('#view-tutorial .tutorial-page-shell')) {
+        handleRoute();
+      }
       startQuoteTypingAnimation();
       renderAboutTaglines();
       renderAboutOrgTeams();

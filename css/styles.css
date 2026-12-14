@@ -3158,7 +3158,9 @@ body.admin-mode-active #view-admin {
   border-radius: var(--radius-lg);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3);
   width: 100%;
-  max-width: 420px;
+  max-width: 520px;
+  max-height: 92vh;
+  overflow-y: auto;
   padding: var(--space-6);
 }
 
@@ -13188,4 +13190,177 @@ tr.admin-row-drag-over td {
   font-size: 0.78rem;
   color: var(--text-muted);
   line-height: 1.35;
+}
+
+/* ==========================================================================
+   Generic Loading Spinner & Admin GitLab Token Verification Progress UI
+   ========================================================================== */
+.loading-spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid rgba(11, 107, 203, 0.2);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: pouchenSpin 0.8s linear infinite;
+}
+
+.admin-auth-repo-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 11px;
+  border-radius: 9px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+  word-break: break-all;
+}
+
+.admin-auth-repo-pill strong {
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 600;
+}
+
+.admin-auth-progress {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-auth-progress[hidden] {
+  display: none !important;
+}
+
+.admin-auth-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+.admin-auth-step-icon {
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--text-muted);
+}
+
+.admin-auth-step-icon .step-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--border);
+}
+
+.admin-auth-step.is-loading {
+  color: var(--text);
+}
+
+.admin-auth-step.is-loading .admin-auth-step-icon {
+  color: var(--accent);
+}
+
+.admin-auth-step.is-loading .admin-auth-step-icon svg {
+  animation: pouchenSpin 0.85s linear infinite;
+}
+
+.admin-auth-step.is-pass .admin-auth-step-icon {
+  color: #16a34a;
+}
+
+.admin-auth-step.is-fail .admin-auth-step-icon {
+  color: #dc2626;
+}
+
+.admin-auth-step-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-auth-step-title {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.admin-auth-step.is-pending .admin-auth-step-title {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.admin-auth-step-detail {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+  word-break: break-word;
+}
+
+.admin-auth-step.is-fail .admin-auth-step-detail {
+  color: #dc2626;
+  font-weight: 500;
+}
+
+.admin-auth-step.is-pass .admin-auth-step-detail {
+  color: #15803d;
+}
+
+.admin-auth-result {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.admin-auth-result[hidden] {
+  display: none !important;
+}
+
+.admin-auth-result.is-error {
+  background: rgba(220, 38, 38, 0.09);
+  border: 1px solid rgba(220, 38, 38, 0.35);
+  color: #b91c1c;
+}
+
+.admin-auth-result.is-success {
+  background: rgba(22, 163, 74, 0.1);
+  border: 1px solid rgba(22, 163, 74, 0.35);
+  color: #15803d;
+}
+
+[data-theme="dark"] .admin-auth-step.is-pass .admin-auth-step-detail {
+  color: #4ade80;
+}
+
+[data-theme="dark"] .admin-auth-step.is-fail .admin-auth-step-detail,
+[data-theme="dark"] .admin-auth-step.is-fail .admin-auth-step-icon {
+  color: #f87171;
+}
+
+[data-theme="dark"] .admin-auth-result.is-error {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(248, 113, 113, 0.4);
+  color: #fca5a5;
+}
+
+[data-theme="dark"] .admin-auth-result.is-success {
+  background: rgba(34, 197, 94, 0.14);
+  border-color: rgba(74, 222, 128, 0.4);
+  color: #86efac;
 }

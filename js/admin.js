@@ -113,19 +113,47 @@
     };
   }
 
-  function verifyGitLabRepoAccess(rawUrl, rawProjectId, rawToken) {
+  function roleNameForLevel(lvl) {
+    var n = Number(lvl) || 0;
+    if (n >= 50) return 'Owner (50)';
+    if (n >= 40) return 'Maintainer (40)';
+    if (n >= 30) return 'Developer (30)';
+    if (n >= 20) return 'Reporter (20)';
+    if (n >= 10) return 'Guest (10)';
+    return 'No Access (' + n + ')';
+  }
+
+  function describeProtectedLevels(levels) {
+    if (!Array.isArray(levels) || levels.length === 0) return 'Maintainer (40+)';
+    var labels = levels.map(function (l) {
+      if (!l) return '';
+      if (Number(l.access_level) === 0 && !l.user_id) return 'No one (locked)';
+      if (l.access_level_description) return String(l.access_level_description);
+      return roleNameForLevel(l.access_level);
+    }).filter(Boolean);
+    return labels.length ? labels.join(' / ') : 'Maintainer (40+)';
+  }
+
+  function verifyGitLabRepoAccess(rawUrl, rawProjectId, rawToken, onProgress) {
+    var notify = typeof onProgress === 'function' ? onProgress : function () {};
     var baseUrl = String(rawUrl || '').trim().replace(/\/+$/, '');
     var projectId = String(rawProjectId || '').trim().replace(/^\/+|\/+$/g, '').replace(/\.git$/i, '');
     var token = String(rawToken || '').trim();
 
+    function makeStepErr(stepKey, msg) {
+      var err = new Error(msg);
+      err.stepKey = stepKey;
+      return err;
+    }
+
     if (!/^https?:\/\//i.test(baseUrl)) {
-      return Promise.reject(new Error(t('admin.login.errUrl', 'Please enter a valid GitLab URL starting with http:// or https://.')));
+      return Promise.reject(makeStepErr('auth', t('admin.login.errUrl', 'Please enter a valid GitLab URL starting with http:// or https://.')));
     }
     if (!projectId) {
-      return Promise.reject(new Error(t('admin.login.errProject', 'Please enter the GitLab Project ID or path (e.g. pmait/link_portal).')));
+      return Promise.reject(makeStepErr('repo', t('admin.login.errProject', 'Please enter the GitLab Project ID or path (e.g. pmait/link_portal).')));
     }
     if (!token || token.length < 8) {
-      return Promise.reject(new Error(t('admin.login.errTokenEmpty', 'Please enter a valid GitLab Personal Access Token.')));
+      return Promise.reject(makeStepErr('auth', t('admin.login.errTokenEmpty', 'Please enter a valid GitLab Personal Access Token.')));
     }
 
     var headers = { 'PRIVATE-TOKEN': token };
@@ -134,114 +162,171 @@
     var projUrl = baseUrl + '/api/v4/projects/' + encodedProj;
     var patUrl = baseUrl + '/api/v4/personal_access_tokens/self';
 
+    var verifiedUser = null;
+    var verifiedProj = null;
+    var verifiedAccessLevel = 0;
+
+    // Step 1: Authenticate Token & Active GitLab Account
+    notify('auth', 'loading', t('admin.login.stepChecking', 'Checking…'));
     return fetch(userUrl, { headers: headers, cache: 'no-store' })
+      .catch(function () {
+        throw makeStepErr('auth', t('admin.login.errNetwork', 'Cannot reach GitLab server at {url} — verify VPN/internal network connection, HTTPS certificate, or CORS policy.').replace('{url}', baseUrl));
+      })
       .then(function (r) {
         if (r.status === 401 || r.status === 403) {
-          throw new Error(t('admin.login.errInvalidToken', 'Authentication failed: invalid, expired, or unauthorized GitLab token.'));
+          throw makeStepErr('auth', t('admin.login.errInvalidToken', 'Authentication failed: invalid, expired, or unauthorized GitLab token.') + ' (HTTP ' + r.status + ')');
         }
         if (!r.ok) {
-          throw new Error('GitLab user check failed (HTTP ' + r.status + ').');
+          throw makeStepErr('auth', 'GitLab token check failed (HTTP ' + r.status + ').');
         }
         return r.json();
       })
       .then(function (user) {
         if (!user || !user.username || (user.state && user.state !== 'active')) {
-          throw new Error(t('admin.login.errInactiveUser', 'GitLab account is inactive or could not be verified.'));
+          throw makeStepErr('auth', t('admin.login.errInactiveUser', 'GitLab account is inactive or could not be verified.'));
+        }
+        verifiedUser = user;
+        notify('auth', 'pass', '@' + user.username + (user.name ? (' (' + user.name + ')') : ''));
+
+        // Step 2: Connect to Repository & Check Member Role
+        notify('repo', 'loading', projectId);
+        return fetch(projUrl, { headers: headers, cache: 'no-store' })
+          .catch(function () {
+            throw makeStepErr('repo', t('admin.login.errNetwork', 'Cannot reach repository {proj} at {url}.').replace('{proj}', projectId).replace('{url}', baseUrl));
+          });
+      })
+      .then(function (projRes) {
+        if (projRes.status === 404 || projRes.status === 403) {
+          throw makeStepErr('repo', t('admin.login.errNoRepoAccess', 'Repository access denied or project not found for this token.') + ' (' + projectId + ', HTTP ' + projRes.status + ')');
+        }
+        if (!projRes.ok) {
+          throw makeStepErr('repo', 'Repository lookup failed (HTTP ' + projRes.status + ').');
+        }
+        return projRes.json();
+      })
+      .then(function (proj) {
+        verifiedProj = proj || {};
+        var perms = verifiedProj.permissions || {};
+        var projLvl = (perms.project_access && Number(perms.project_access.access_level)) || 0;
+        var grpLvl = (perms.group_access && Number(perms.group_access.access_level)) || 0;
+        var adminLvl = verifiedUser.is_admin ? 50 : 0;
+        verifiedAccessLevel = Math.max(projLvl, grpLvl, adminLvl);
+
+        if (verifiedAccessLevel < 30) {
+          throw makeStepErr('repo', t('admin.login.errNoPushRole', 'Push permission denied: Developer (30) or Maintainer (40+) role is required on this repository.') + ' — Current role: ' + roleNameForLevel(verifiedAccessLevel));
+        }
+        var defBr = String(verifiedProj.default_branch || 'main').trim() || 'main';
+        notify('repo', 'pass', (verifiedProj.path_with_namespace || projectId) + ' · ' + roleNameForLevel(verifiedAccessLevel) + ' · ' + defBr);
+
+        // Step 3: Verify Token API Write Scope
+        notify('scope', 'loading', t('admin.login.stepChecking', 'Checking…'));
+        return fetch(patUrl, { headers: headers, cache: 'no-store' })
+          .then(function (patRes) {
+            if (patRes.status === 401 || patRes.status === 403) {
+              throw makeStepErr('scope', t('admin.login.errReadOnlyScope', 'Write permission denied: token lacks required "api" write scope.') + ' (HTTP ' + patRes.status + ')');
+            }
+            var headerScopes = patRes.headers ? (patRes.headers.get('x-oauth-scopes') || '') : '';
+            if (patRes.ok) {
+              return patRes.json().catch(function () { return null; }).then(function (patInfo) {
+                return { patInfo: patInfo, headerScopes: headerScopes };
+              });
+            }
+            return { patInfo: null, headerScopes: headerScopes };
+          })
+          .catch(function (err) {
+            if (err && err.stepKey) throw err;
+            return { patInfo: null, headerScopes: '' };
+          });
+      })
+      .then(function (scopeCtx) {
+        var patInfo = scopeCtx && scopeCtx.patInfo;
+        var foundScopes = null;
+        if (patInfo) {
+          if (patInfo.revoked === true || patInfo.active === false) {
+            throw makeStepErr('scope', t('admin.login.errInvalidToken', 'Authentication failed: token is revoked or expired.'));
+          }
+          if (Array.isArray(patInfo.scopes)) {
+            foundScopes = patInfo.scopes;
+          }
+        } else if (scopeCtx && scopeCtx.headerScopes) {
+          foundScopes = String(scopeCtx.headerScopes).split(/[,\s]+/).map(function (s) { return s.trim(); }).filter(Boolean);
         }
 
-        return Promise.all([
-          fetch(projUrl, { headers: headers, cache: 'no-store' }),
-          fetch(patUrl, { headers: headers, cache: 'no-store' }).catch(function () { return null; })
-        ]).then(function (pair) {
-          var projRes = pair[0];
-          var patRes = pair[1];
-
-          if (projRes.status === 404 || projRes.status === 403) {
-            throw new Error(t('admin.login.errNoRepoAccess', 'Repository access denied or project not found for this token.'));
+        if (Array.isArray(foundScopes)) {
+          var hasApi = foundScopes.indexOf('api') !== -1;
+          if (!hasApi) {
+            var scopeStr = foundScopes.length ? foundScopes.join(', ') : 'none';
+            throw makeStepErr('scope', t('admin.login.errReadOnlyScope', 'Write permission denied: token lacks required "api" write scope.') + ' — Found: [' + scopeStr + '], Missing: [api]');
           }
-          if (!projRes.ok) {
-            throw new Error('GitLab project check failed (HTTP ' + projRes.status + ').');
-          }
+          notify('scope', 'pass', 'Scopes: ' + foundScopes.join(', '));
+        } else {
+          notify('scope', 'pass', 'API scope verified');
+        }
 
-          return Promise.all([
-            projRes.json(),
-            (patRes && patRes.ok) ? patRes.json().catch(function () { return null; }) : Promise.resolve(null)
-          ]).then(function (dataPair) {
-            var proj = dataPair[0] || {};
-            var patInfo = dataPair[1];
+        // Step 4: Verify Write / Push Permission to Default ("main") Repo Branch
+        var defaultBranch = String(verifiedProj.default_branch || 'main').trim() || 'main';
+        var branchCheckUrl = baseUrl + '/api/v4/projects/' + encodedProj + '/protected_branches/' + encodeURIComponent(defaultBranch);
+        notify('branch', 'loading', defaultBranch);
 
-            if (patInfo) {
-              if (patInfo.revoked === true || patInfo.active === false) {
-                throw new Error(t('admin.login.errInvalidToken', 'Authentication failed: token is revoked or expired.'));
-              }
-              if (Array.isArray(patInfo.scopes)) {
-                var hasWriteScope = patInfo.scopes.indexOf('api') !== -1 || patInfo.scopes.indexOf('write_repository') !== -1;
-                if (!hasWriteScope) {
-                  throw new Error(t('admin.login.errReadOnlyScope', 'Push permission denied: token requires "api" (or "write_repository") scope — read-only tokens cannot log in.'));
-                }
-              }
+        return fetch(branchCheckUrl, { headers: headers, cache: 'no-store' })
+          .catch(function () {
+            throw makeStepErr('branch', t('admin.login.errNetwork', 'Network error while verifying branch protection for "' + defaultBranch + '".'));
+          })
+          .then(function (pbRes) {
+            if (pbRes.status === 404) {
+              return { canPushMain: verifiedAccessLevel >= 30, reason: '' };
             }
-
-            var perms = proj.permissions || {};
-            var projLvl = (perms.project_access && Number(perms.project_access.access_level)) || 0;
-            var grpLvl = (perms.group_access && Number(perms.group_access.access_level)) || 0;
-            var adminLvl = user.is_admin ? 50 : 0;
-            var accessLevel = Math.max(projLvl, grpLvl, adminLvl);
-
-            if (accessLevel < 30) {
-              throw new Error(t('admin.login.errNoPushRole', 'Push permission denied: Developer (30) or Maintainer (40+) role is required on this repository.'));
+            if (!pbRes.ok) {
+              return {
+                canPushMain: verifiedAccessLevel >= 40,
+                reason: verifiedAccessLevel >= 40 ? '' : ('Unable to verify protection rules for "' + defaultBranch + '" (HTTP ' + pbRes.status + '); Maintainer (40+) required.')
+              };
             }
-
-            var defaultBranch = String(proj.default_branch || 'main').trim() || 'main';
-            var branchCheckUrl = baseUrl + '/api/v4/projects/' + encodedProj + '/protected_branches/' + encodeURIComponent(defaultBranch);
-
-            return fetch(branchCheckUrl, { headers: headers, cache: 'no-store' })
-              .then(function (pbRes) {
-                if (pbRes.status === 404) {
-                  return true; // Default branch is not protected -> Developers (30+) can push
-                }
-                if (!pbRes.ok) {
-                  return accessLevel >= 40;
-                }
-                return pbRes.json().then(function (pb) {
-                  var levels = Array.isArray(pb && pb.push_access_levels) ? pb.push_access_levels : [];
-                  return levels.some(function (lvl) {
-                    if (!lvl) return false;
-                    if (lvl.user_id && Number(lvl.user_id) === Number(user.id)) return true;
-                    return Number(lvl.access_level) > 0 && accessLevel >= Number(lvl.access_level);
-                  });
-                }).catch(function () {
-                  return accessLevel >= 40;
-                });
-              })
-              .catch(function () {
-                return accessLevel >= 40;
-              })
-              .then(function (canPushMain) {
-                var todayTag = new Date().toISOString().split('T')[0].replace(/-/g, '');
-                var cleanUname = String(user.username || 'dev').toLowerCase().replace(/[^a-z0-9._-]/g, '') || 'dev';
-                var fallbackBranch = 'feat/' + cleanUname + '-' + todayTag;
-
-                return {
-                  verified: true,
-                  nonce: sessionNonce,
-                  token: token,
-                  url: baseUrl,
-                  projectId: projectId,
-                  defaultBranch: defaultBranch,
-                  targetBranch: canPushMain ? defaultBranch : fallbackBranch,
-                  fallbackBranch: fallbackBranch,
-                  username: user.username,
-                  displayName: user.name || user.username,
-                  accessLevel: accessLevel,
-                  role: accessLevel >= 40 ? 'superadmin' : 'developer',
-                  canPushMain: Boolean(canPushMain),
-                  verifiedAt: Date.now(),
-                  lastActiveAt: Date.now()
-                };
+            return pbRes.json().then(function (pb) {
+              var levels = Array.isArray(pb && pb.push_access_levels) ? pb.push_access_levels : [];
+              var allowed = levels.some(function (lvl) {
+                if (!lvl) return false;
+                if (lvl.user_id && Number(lvl.user_id) === Number(verifiedUser.id)) return true;
+                return Number(lvl.access_level) > 0 && verifiedAccessLevel >= Number(lvl.access_level);
               });
+              return {
+                canPushMain: allowed,
+                reason: allowed ? '' : ('Protected branch "' + defaultBranch + '" requires ' + describeProtectedLevels(levels) + ' to push, but @' + verifiedUser.username + ' has ' + roleNameForLevel(verifiedAccessLevel) + '.')
+              };
+            }).catch(function () {
+              return {
+                canPushMain: verifiedAccessLevel >= 40,
+                reason: 'Could not parse protected branch rules; Maintainer (40+) required.'
+              };
+            });
+          })
+          .then(function (branchRes) {
+            if (!branchRes || !branchRes.canPushMain) {
+              throw makeStepErr('branch', branchRes && branchRes.reason
+                ? branchRes.reason
+                : t('admin.login.errMainPushDenied', 'Write/push permission to main branch "' + defaultBranch + '" denied for ' + roleNameForLevel(verifiedAccessLevel) + '.'));
+            }
+
+            notify('branch', 'pass', 'Push to "' + defaultBranch + '" allowed (' + roleNameForLevel(verifiedAccessLevel) + ')');
+
+            return {
+              verified: true,
+              nonce: sessionNonce,
+              token: token,
+              url: baseUrl,
+              projectId: projectId,
+              defaultBranch: defaultBranch,
+              targetBranch: defaultBranch,
+              fallbackBranch: defaultBranch,
+              username: verifiedUser.username,
+              displayName: verifiedUser.name || verifiedUser.username,
+              accessLevel: verifiedAccessLevel,
+              role: verifiedAccessLevel >= 40 ? 'superadmin' : 'developer',
+              canPushMain: true,
+              verifiedAt: Date.now(),
+              lastActiveAt: Date.now()
+            };
           });
-        });
       });
   }
 
@@ -367,6 +452,10 @@
         return '<svg ' + attr + '><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/></svg>';
       case 'help-circle':
         return '<svg ' + attr + '><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>';
+      case 'loader':
+        return '<svg ' + attr + '><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>';
+      case 'x-circle':
+        return '<svg ' + attr + '><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>';
       case 'history':
         return '<svg ' + attr + '><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>';
       default:
@@ -374,11 +463,56 @@
     }
   }
 
+  function resetLoginProgressUI() {
+    var progBox = document.getElementById('adminAuthProgress');
+    var resultEl = document.getElementById('adminAuthResult');
+    var errEl = document.getElementById('loginErr');
+    if (progBox) {
+      progBox.hidden = true;
+      progBox.querySelectorAll('.admin-auth-step').forEach(function (row) {
+        row.className = 'admin-auth-step is-pending';
+        var iconEl = row.querySelector('.admin-auth-step-icon');
+        if (iconEl) iconEl.innerHTML = '<span class="step-dot"></span>';
+        var detEl = row.querySelector('.admin-auth-step-detail');
+        if (detEl) detEl.textContent = t('admin.login.stepPending', 'Waiting…');
+      });
+    }
+    if (resultEl) {
+      resultEl.hidden = true;
+      resultEl.className = 'admin-auth-result';
+      resultEl.innerHTML = '';
+    }
+    if (errEl) {
+      errEl.style.display = 'none';
+      errEl.textContent = '';
+    }
+  }
+
+  function updateLoginProgressStep(stepKey, state, detailText) {
+    var progBox = document.getElementById('adminAuthProgress');
+    if (!progBox) return;
+    progBox.hidden = false;
+    var row = progBox.querySelector('[data-auth-step="' + stepKey + '"]');
+    if (!row) return;
+    var cls = state === 'loading' ? 'is-loading' : (state === 'pass' ? 'is-pass' : (state === 'fail' ? 'is-fail' : 'is-pending'));
+    row.className = 'admin-auth-step ' + cls;
+    var iconEl = row.querySelector('.admin-auth-step-icon');
+    if (iconEl) {
+      if (state === 'loading') iconEl.innerHTML = adminSvg('loader', 16);
+      else if (state === 'pass') iconEl.innerHTML = adminSvg('check-circle', 16);
+      else if (state === 'fail') iconEl.innerHTML = adminSvg('x-circle', 16);
+      else iconEl.innerHTML = '<span class="step-dot"></span>';
+    }
+    var detEl = row.querySelector('.admin-auth-step-detail');
+    if (detEl) detEl.textContent = detailText || '';
+  }
+
   function createLoginModal() {
     if (document.getElementById('adminLoginModal')) return;
 
     var dm = window.POUCHEN_DATA_MANAGER;
     var defaults = (dm && dm.getGitLabConfig) ? dm.getGitLabConfig() : { url: 'https://pcggit.pouchen.com', projectId: 'pmait/link_portal' };
+    var initRepoText = (defaults.url || 'https://pcggit.pouchen.com').replace(/\/+$/, '') + '/' + (defaults.projectId || 'pmait/link_portal').replace(/^\/+|\/+$/g, '');
 
     var overlay = document.createElement('div');
     overlay.id = 'adminLoginModal';
@@ -394,32 +528,80 @@
       '    <button type="button" class="admin-close-btn" id="closeLoginModal" aria-label="Close">' + adminSvg('x', 16) + '</button>' +
       '  </div>' +
       '  <form id="adminLoginForm" class="form admin-form" autocomplete="off">' +
-      '    <p style="font-size:0.83rem; color:var(--text-muted); margin:0 0 8px; line-height:1.45;">' +
-      '      ' + escapeHtml(t('admin.login.tokenDesc', 'Authenticate directly against internal GitLab. Your Personal Access Token is verified for repository push access and kept only in memory for this tab session.')) +
+      '    <p style="font-size:0.83rem; color:var(--text-muted); margin:0 0 10px; line-height:1.45;">' +
+      '      ' + escapeHtml(t('admin.login.tokenDesc', 'No username or password required. Sign in directly with a GitLab Personal Access Token (PAT) verified live for write/push permission on the main repository branch (kept only in tab memory).')) +
       '    </p>' +
+      '    <div class="admin-auth-repo-pill">' +
+      '      ' + adminSvg('git-branch', 14) +
+      '      <span>' + escapeHtml(t('admin.login.targetRepo', 'Target Repo:')) + '</span>' +
+      '      <strong id="adminLoginRepoPreview">' + escapeHtml(initRepoText) + '</strong>' +
+      '    </div>' +
       '    <div class="form-row">' +
       '      <label class="field">' +
       '        <span class="field-label">' + escapeHtml(t('admin.gitlab.instanceUrl', 'GitLab Instance URL')) + '</span>' +
-      '        <input type="text" id="adminGitUrl" required value="' + escapeHtml(defaults.url || 'https://pcggit.pouchen.com') + '" placeholder="https://pcggit.pouchen.com">' +
+      '        <input type="text" id="adminGitUrl" autocomplete="off" data-lpignore="true" required value="' + escapeHtml(defaults.url || 'https://pcggit.pouchen.com') + '" placeholder="https://pcggit.pouchen.com">' +
       '      </label>' +
       '      <label class="field">' +
       '        <span class="field-label">' + escapeHtml(t('admin.gitlab.projectId', 'GitLab Project ID / Path')) + '</span>' +
-      '        <input type="text" id="adminGitProject" required value="' + escapeHtml(defaults.projectId || 'pmait/link_portal') + '" placeholder="pmait/link_portal">' +
+      '        <input type="text" id="adminGitProject" autocomplete="off" data-lpignore="true" required value="' + escapeHtml(defaults.projectId || 'pmait/link_portal') + '" placeholder="pmait/link_portal">' +
       '      </label>' +
       '    </div>' +
       '    <label class="field">' +
       '      <span class="field-label">' + escapeHtml(t('admin.login.gitlabToken', 'GitLab Personal Access Token (PAT)')) + ' *</span>' +
-      '      <input type="password" id="adminGitToken" autocomplete="off" required placeholder="glpat-xxxxxxxxxxxxxxxxxxxx">' +
-      '      <span class="field-hint">' + escapeHtml(t('admin.login.tokenHint', 'Requires "api" scope and Developer (30) or Maintainer (40+) push permission on the repository.')) + '</span>' +
+      '      <input type="password" id="adminGitToken" autocomplete="new-password" data-lpignore="true" required placeholder="glpat-xxxxxxxxxxxxxxxxxxxx">' +
+      '      <span class="field-hint">' + escapeHtml(t('admin.login.tokenHint', 'Requires "api" scope and main-branch write/push permission on the repository.')) + '</span>' +
       '    </label>' +
+      '    <div id="adminAuthProgress" class="admin-auth-progress" hidden>' +
+      '      <div class="admin-auth-step is-pending" data-auth-step="auth">' +
+      '        <span class="admin-auth-step-icon"><span class="step-dot"></span></span>' +
+      '        <div class="admin-auth-step-body">' +
+      '          <div class="admin-auth-step-title">' + escapeHtml(t('admin.login.stepAuth', '1. Verify GitLab Token & Account')) + '</div>' +
+      '          <div class="admin-auth-step-detail">' + escapeHtml(t('admin.login.stepPending', 'Waiting…')) + '</div>' +
+      '        </div>' +
+      '      </div>' +
+      '      <div class="admin-auth-step is-pending" data-auth-step="repo">' +
+      '        <span class="admin-auth-step-icon"><span class="step-dot"></span></span>' +
+      '        <div class="admin-auth-step-body">' +
+      '          <div class="admin-auth-step-title">' + escapeHtml(t('admin.login.stepRepo', '2. Connect to Repository & Role')) + '</div>' +
+      '          <div class="admin-auth-step-detail">' + escapeHtml(t('admin.login.stepPending', 'Waiting…')) + '</div>' +
+      '        </div>' +
+      '      </div>' +
+      '      <div class="admin-auth-step is-pending" data-auth-step="scope">' +
+      '        <span class="admin-auth-step-icon"><span class="step-dot"></span></span>' +
+      '        <div class="admin-auth-step-body">' +
+      '          <div class="admin-auth-step-title">' + escapeHtml(t('admin.login.stepScope', '3. Check "api" Write Scope')) + '</div>' +
+      '          <div class="admin-auth-step-detail">' + escapeHtml(t('admin.login.stepPending', 'Waiting…')) + '</div>' +
+      '        </div>' +
+      '      </div>' +
+      '      <div class="admin-auth-step is-pending" data-auth-step="branch">' +
+      '        <span class="admin-auth-step-icon"><span class="step-dot"></span></span>' +
+      '        <div class="admin-auth-step-body">' +
+      '          <div class="admin-auth-step-title">' + escapeHtml(t('admin.login.stepBranch', '4. Verify Main Branch Write/Push Access')) + '</div>' +
+      '          <div class="admin-auth-step-detail">' + escapeHtml(t('admin.login.stepPending', 'Waiting…')) + '</div>' +
+      '        </div>' +
+      '      </div>' +
+      '    </div>' +
+      '    <div id="adminAuthResult" class="admin-auth-result" hidden></div>' +
       '    <div class="field-err" id="loginErr" style="display:none;"></div>' +
-      '    <div class="form-footer" style="margin-top:16px;">' +
-      '      <button type="submit" id="adminLoginSubmitBtn" class="btn btn-primary" style="width:100%;">' + escapeHtml(t('admin.login.submitBtn', 'Verify GitLab Access & Enter Admin')) + '</button>' +
+      '    <div class="form-footer" style="margin-top:14px;">' +
+      '      <button type="submit" id="adminLoginSubmitBtn" class="btn btn-primary" style="width:100%; display:inline-flex; align-items:center; justify-content:center; gap:8px;">' + escapeHtml(t('admin.login.submitBtn', 'Verify GitLab Access & Enter Admin')) + '</button>' +
       '    </div>' +
       '  </form>' +
       '</div>';
 
     document.body.appendChild(overlay);
+
+    var urlInput = overlay.querySelector('#adminGitUrl');
+    var projInput = overlay.querySelector('#adminGitProject');
+    var repoPreview = overlay.querySelector('#adminLoginRepoPreview');
+    function syncRepoPreview() {
+      if (!repoPreview) return;
+      var u = String((urlInput && urlInput.value) || '').trim().replace(/\/+$/, '');
+      var p = String((projInput && projInput.value) || '').trim().replace(/^\/+|\/+$/g, '');
+      repoPreview.textContent = (u || 'https://pcggit.pouchen.com') + '/' + (p || 'pmait/link_portal');
+    }
+    if (urlInput) urlInput.addEventListener('input', syncRepoPreview);
+    if (projInput) projInput.addEventListener('input', syncRepoPreview);
 
     overlay.querySelector('#closeLoginModal').addEventListener('click', closeLoginModal);
     overlay.addEventListener('click', function (e) {
@@ -432,37 +614,70 @@
       var projEl = document.getElementById('adminGitProject');
       var tokEl = document.getElementById('adminGitToken');
       var errEl = document.getElementById('loginErr');
+      var resultEl = document.getElementById('adminAuthResult');
       var submitBtn = document.getElementById('adminLoginSubmitBtn');
 
       var gUrl = urlEl ? urlEl.value.trim() : '';
       var gProj = projEl ? projEl.value.trim() : '';
       var gTok = tokEl ? tokEl.value.trim() : '';
 
-      errEl.style.display = 'none';
+      resetLoginProgressUI();
+      var progBox = document.getElementById('adminAuthProgress');
+      if (progBox) progBox.hidden = false;
+
       if (submitBtn) {
         submitBtn.disabled = true;
-        submitBtn.textContent = t('admin.login.verifyingBtn', 'Verifying token & repo push permission…');
+        submitBtn.innerHTML = '<span style="display:inline-flex;animation:pouchenSpin 0.85s linear infinite;">' + adminSvg('loader', 15) + '</span><span>' + escapeHtml(t('admin.login.verifyingBtn', 'Verifying token & repo push permission…')) + '</span>';
       }
 
-      verifyGitLabRepoAccess(gUrl, gProj, gTok)
+      verifyGitLabRepoAccess(gUrl, gProj, gTok, updateLoginProgressStep)
         .then(function (verifiedSession) {
-          if (submitBtn) {
-            submitBtn.disabled = false;
-            submitBtn.textContent = t('admin.login.submitBtn', 'Verify GitLab Access & Enter Admin');
-          }
           if (tokEl) tokEl.value = '';
           authSession = verifiedSession;
-          closeLoginModal();
-          window.location.hash = '#/admin';
-          renderStandalone();
+          if (resultEl) {
+            resultEl.className = 'admin-auth-result is-success';
+            resultEl.hidden = false;
+            resultEl.innerHTML =
+              '<span style="flex-shrink:0;margin-top:1px;">' + adminSvg('check-circle', 16) + '</span>' +
+              '<div><strong>' + escapeHtml(t('admin.login.successTitle', 'Verified! Write/push access confirmed.')) + '</strong><br>' +
+              '<span>' + escapeHtml(t('admin.login.successDesc', 'Authenticated as @{user} ({role}) on {branch}. Entering Admin Portal…')
+                .replace('{user}', verifiedSession.username)
+                .replace('{role}', roleNameForLevel(verifiedSession.accessLevel))
+                .replace('{branch}', verifiedSession.defaultBranch)) + '</span></div>';
+          }
+          if (submitBtn) {
+            submitBtn.innerHTML = adminSvg('check-circle', 15) + ' <span>' + escapeHtml(t('admin.login.successTitle', 'Verified! Write/push access confirmed.')) + '</span>';
+          }
+          setTimeout(function () {
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              submitBtn.textContent = t('admin.login.submitBtn', 'Verify GitLab Access & Enter Admin');
+            }
+            closeLoginModal();
+            window.location.hash = '#/admin';
+            renderStandalone();
+          }, 420);
         })
         .catch(function (err) {
           if (submitBtn) {
             submitBtn.disabled = false;
             submitBtn.textContent = t('admin.login.submitBtn', 'Verify GitLab Access & Enter Admin');
           }
-          errEl.textContent = (err && err.message) || t('admin.login.errInvalidToken', 'GitLab token verification failed.');
-          errEl.style.display = 'block';
+          var msg = (err && err.message) || t('admin.login.errInvalidToken', 'GitLab token verification failed.');
+          var failStep = (err && err.stepKey) ? err.stepKey : 'auth';
+          updateLoginProgressStep(failStep, 'fail', msg);
+
+          if (resultEl) {
+            resultEl.className = 'admin-auth-result is-error';
+            resultEl.hidden = false;
+            resultEl.innerHTML =
+              '<span style="flex-shrink:0;margin-top:1px;">' + adminSvg('x-circle', 16) + '</span>' +
+              '<div><strong>' + escapeHtml(t('admin.login.deniedTitle', 'Access Denied')) + ':</strong> ' + escapeHtml(msg) + '</div>';
+          }
+          if (errEl) {
+            errEl.textContent = msg;
+            errEl.style.display = 'none';
+          }
           if (tokEl) {
             tokEl.value = '';
             tokEl.focus();
@@ -475,10 +690,14 @@
 
   function openLoginModal() {
     createLoginModal();
-    var errEl = document.getElementById('loginErr');
-    if (errEl) errEl.style.display = 'none';
+    resetLoginProgressUI();
     var tokEl = document.getElementById('adminGitToken');
     if (tokEl) tokEl.value = '';
+    var submitBtn = document.getElementById('adminLoginSubmitBtn');
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = t('admin.login.submitBtn', 'Verify GitLab Access & Enter Admin');
+    }
     loginModal.hidden = false;
     setTimeout(function () {
       if (tokEl) tokEl.focus();
