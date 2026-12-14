@@ -12,12 +12,6 @@ window.POUCHEN_CONFIG = {
     chatId: ''
   },
 
-  // Optional: Default GitLab repository target (PAT is entered at Admin login Ctrl+Alt+T and kept in memory only)
-  gitlab: {
-    url: 'https://pcggit.pouchen.com',
-    projectId: 'pmait/link_portal',
-    branch: 'main'
-  },
 
   // Optional: GitHub Pages feedback relay URL (used by internal GitLab Pages when client has internet)
   githubRelayUrl: 'https://vibecode-ting.github.io/pma_link_portal/relay.html',

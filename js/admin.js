@@ -3823,7 +3823,7 @@
         .catch(function (err) {
           appendLog('[ERR] ' + (err && err.message ? err.message : err));
           appendLog('[INFO] Verify your token has "Contents: Read and write" on ' + cfg.projectId + ' and permission to push to "' + cfg.branch + '".');
-          appendLog('[INFO] You can push manually using Git CLI: git add data/ assets/icons/ && git commit -m "sync" && git push github ' + cfg.branch);
+          appendLog('[INFO] You can push manually using Git CLI: git add data/ assets/icons/ && git commit -m "sync" && git push origin ' + cfg.branch);
         });
     });
 
@@ -3881,7 +3881,7 @@
     container.querySelector('#btnCopyGitCli').addEventListener('click', function () {
       if (isRestricted) return;
       var branch = document.getElementById('gitBranch') ? document.getElementById('gitBranch').value.trim() : gitCfg.branch;
-      var cmd = 'git add data/ assets/icons/ && git commit -m "chore(catalog): sync data and icons" && git push github ' + (branch || gitCfg.defaultBranch || 'main');
+      var cmd = 'git add data/ assets/icons/ && git commit -m "chore(catalog): sync data and icons" && git push origin ' + (branch || gitCfg.defaultBranch || 'main');
       navigator.clipboard.writeText(cmd).then(function () {
         appendLog('[OK] Copied to clipboard: ' + cmd);
       });

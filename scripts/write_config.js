@@ -5,7 +5,7 @@
  * Values are serialized with JSON.stringify so URLs with %, &, quotes etc. are always safe.
  *
  * Env: SYSTEM_GALLERY_WEBHOOK_URL, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID,
- *      GITLAB_URL, GITLAB_PROJECT_ID, GITLAB_BRANCH, GITHUB_RELAY_URL
+ *      GITHUB_RELAY_URL
  */
 
 var fs = require('fs');
@@ -19,11 +19,6 @@ var cfg = {
   telegram: {
     botToken: env.TELEGRAM_BOT_TOKEN || '',
     chatId: env.TELEGRAM_CHAT_ID || ''
-  },
-  gitlab: {
-    url: env.GITLAB_URL || 'https://pcggit.pouchen.com',
-    projectId: env.GITLAB_PROJECT_ID || 'pmait/link_portal',
-    branch: env.GITLAB_BRANCH || 'main'
   },
   githubRelayUrl: env.GITHUB_RELAY_URL || '',
   contactEmail: 'mpc.erp@pouchen.com.mm'

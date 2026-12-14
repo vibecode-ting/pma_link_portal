@@ -3,7 +3,7 @@
 Enterprise-grade, **frontend-only static Single-Page Application (SPA)** with **no backend server, no database, and no server-side authentication**, built for Pouchen Myanmar (`MM`), Taiwan (`TW`), and Vietnam (`VN`) factories (`MM-IT PCB Team`).
 
 Developed by [ting.hah@pouchen.com.mm](mailto:ting.hah@pouchen.com.mm) (Ext. 8-117-2093) · Group Email: [mpc.erp@pouchen.com.mm](mailto:mpc.erp@pouchen.com.mm)  
-**LIVE URL:** https://pcggit-page.pouchen.com/pmait/link_portal/
+**LIVE URL:** https://vibecode-ting.github.io/pma_link_portal/
 
 ---
 
@@ -162,7 +162,7 @@ Contributions follow a standard **feature-branch → Merge Request → `main`** 
    git commit -m "feat(scope): short summary of change"
    git push -u origin feature/<short-description>
    ```
-   Open a Merge Request targeting `main` on internal GitLab (`pcggit.pouchen.com/pmait/link_portal`). Merging into `main` triggers GitLab CI/CD to redeploy Pages.
+   Open a Merge Request targeting `main` on GitHub (`github.com/vibecode-ting/pma_link_portal`). Merging into `main` triggers GitLab CI/CD to redeploy Pages.
 
 ---
 
