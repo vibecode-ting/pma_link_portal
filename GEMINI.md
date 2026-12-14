@@ -11,7 +11,8 @@
 - `index.html` — SPA shell (`#/gallery`, `#/team`, `#/feedback`, `#/about`, `#/bookmarks`, `#/bookmarks-guide`, `#/admin`)
 - `css/styles.css` — Design tokens (`--var`), themes (`light`/`dark`), 5-col grid at 100% zoom, responsive rules
 - `js/app.js` — Gallery/Team rendering, search, tag/category filters, pins, drag-reorder, typing quote animation
-- `js/admin.js` — Full-screen Admin Portal (`Ctrl+Alt+L` / `#/admin`), area switcher, Excel import/export & GitLab API sync
+- `js/admin.js` — Full-screen Admin Portal (`Ctrl+Alt+L` / `#/admin`), area switcher, Excel import/export & GitHub API sync
+- `js/github.js` - GitHub REST client locked to `vibecode-ting/pma_link_portal` (PAT verify, atomic multi-file commits via Git Data API, icon listing)
 - `js/excel.js` — Pure vanilla JS Excel (.xlsx) 4-sheet parser and builder (zero external dependencies)
 - `scripts/excel_sync.py` — Python CLI two-way sync between Excel and multi-area JSON files
 - `js/bookmarks.js` — Netscape HTML bookmarks exporter & SOP lightbox

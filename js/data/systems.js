@@ -27,9 +27,10 @@
     }
   })();
 
+  // Admin push target is locked to this GitHub repository (see js/github.js).
   var DEFAULT_GITLAB = {
-    url: 'https://pcggit.pouchen.com',
-    projectId: 'pmait/link_portal',
+    url: 'https://github.com',
+    projectId: 'vibecode-ting/pma_link_portal',
     branch: 'main'
   };
 
@@ -640,9 +641,19 @@
       }, explicitTrigger ? 5000 : 2600);
 
       // 3. WebRTC ICE Gathering
-      function gatherIce(stream) {
+      // late=true: the user answered the microphone prompt AFTER startup gave up waiting.
+      // The detected IPv4 is then stored in the background (header badge + area record for the next visit).
+      function gatherIce(stream, late) {
         var resolved = false;
         var gatheredIps = [];
+
+        function deliver(val) {
+          if (late) {
+            if (val) { try { setClientIp(val); } catch (e) {} }
+            return;
+          }
+          safeResolve(val);
+        }
 
         function finish() {
           if (resolved) return;
@@ -657,14 +668,14 @@
             var reg = getIpRegion(ip);
             return Boolean(reg && reg.code && reg.code !== 'LAN');
           });
-          if (matchPouchen) return safeResolve(matchPouchen);
+          if (matchPouchen) return deliver(matchPouchen);
 
           // Next prioritize other internal private IPs
           var matchLan = gatheredIps.find(isInternalIpv4);
-          if (matchLan) return safeResolve(matchLan);
+          if (matchLan) return deliver(matchLan);
 
           // Strictly resolve null - zero fallback!
-          safeResolve(null);
+          deliver(null);
         }
 
         try {
@@ -734,7 +745,13 @@
         navigator.mediaDevices.getUserMedia({ audio: true, video: false })
           .then(function (stream) {
             if (micSettled) {
-              try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+              // Startup stopped waiting for the prompt; still use the late "Allow" to detect the IPv4 in the background.
+              setSavedIpPermission('granted');
+              if (!explicitTrigger) {
+                gatherIce(stream, true);
+              } else {
+                try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+              }
               return;
             }
             micSettled = true;
@@ -1606,11 +1623,11 @@
   }
 
   function getGitLabConfig() {
-    var cfgGl = (window.POUCHEN_CONFIG && window.POUCHEN_CONFIG.gitlab) || {};
+    // Locked to the GitHub repo: config.js / CI variables can no longer redirect the admin push target.
     return {
-      url: String(cfgGl.url || '').trim() || DEFAULT_GITLAB.url,
-      projectId: String(cfgGl.projectId || '').trim() || DEFAULT_GITLAB.projectId,
-      branch: String(cfgGl.branch || '').trim() || DEFAULT_GITLAB.branch,
+      url: DEFAULT_GITLAB.url,
+      projectId: DEFAULT_GITLAB.projectId,
+      branch: DEFAULT_GITLAB.branch,
       token: ''
     };
   }
@@ -2492,29 +2509,20 @@
 
   function syncIconsFromGitLab(cfg) {
     cfg = cfg || getGitLabConfig();
-    var base = (cfg.url || '').replace(/\/+$/, '');
-    var proj = encodeURIComponent(cfg.projectId || 'pmait/link_portal');
-    var branch = encodeURIComponent(cfg.branch || 'main');
-    var apiUrl = base + '/api/v4/projects/' + proj + '/repository/tree?path=assets%2Ficons&ref=' + branch + '&per_page=100';
-    var headers = {};
-    if (cfg.token) headers['PRIVATE-TOKEN'] = cfg.token;
+    var gh = window.POUCHEN_GITHUB;
+    if (!gh) return Promise.reject(new Error('GitHub module (js/github.js) is not loaded'));
 
-    return fetch(apiUrl, { headers: headers, cache: 'no-store' })
-      .then(function (r) {
-        if (!r.ok) throw new Error('GitLab Tree HTTP ' + r.status);
-        return r.json();
-      })
+    return gh.listDir(cfg.token || '', 'assets/icons', cfg.branch || 'main')
       .then(function (items) {
         if (Array.isArray(items)) {
           iconsState.serverIcons = items
-            .filter(function (it) { return it && it.type === 'blob' && /\.(png|jpe?g|svg|webp|gif|ico)$/i.test(it.name); })
+            .filter(function (it) { return it && it.type === 'file' && /\.(png|jpe?g|svg|webp|gif|ico)$/i.test(it.name); })
             .map(function (it) { return { name: it.name, path: 'assets/icons/' + it.name }; });
           saveIconsLocalState();
         }
         return getIcons();
       });
   }
-
   function cloneJson(obj) {
     try { return JSON.parse(JSON.stringify(obj)); } catch (e) { return obj; }
   }
@@ -2682,7 +2690,7 @@
     return JSON.stringify({
       version: '2.0.0',
       updatedAt: new Date().toISOString(),
-      authMode: 'gitlab_pat',
+      authMode: 'github_pat',
       users: []
     }, null, 2);
   }

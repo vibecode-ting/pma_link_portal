@@ -11,7 +11,8 @@
 - `index.html` — SPA shell (`#/gallery`, `#/team`, `#/feedback`, `#/about`, `#/bookmarks`, `#/bookmarks-guide`, `#/admin`)
 - `css/styles.css` — Design tokens (`--var`), themes (`light`/`dark`), 5-col grid at 100% zoom, responsive rules
 - `js/app.js` — Gallery/Team rendering, search, tag/category filters, pins, drag-reorder, typing quote animation
-- `js/admin.js` — Full-screen Admin Portal (`Ctrl+Alt+L` / `#/admin`) & GitLab API sync
+- `js/admin.js` — Full-screen Admin Portal (`Ctrl+Alt+L` / `#/admin`) & GitHub API sync
+- `js/github.js` - GitHub REST client locked to `vibecode-ting/pma_link_portal` (PAT verify, atomic multi-file commits via Git Data API, icon listing)
 - `js/bookmarks.js` — Netscape HTML bookmarks exporter & SOP lightbox
 - `js/i18n.js` / `js/theme.js` / `js/feedback.js` — Localization (`en`, `my`, `zh-TW`), FOUC-safe theme, Teams/Telegram webhook
 - `js/data/systems.js` — Data loader/persistence (`data/systems.json`, `categories.json`, `tags.json`, `members.json`, `meta.json`)

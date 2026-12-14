@@ -12,7 +12,7 @@ Developed by [ting.hah@pouchen.com.mm](mailto:ting.hah@pouchen.com.mm) (Ext. 8-1
 - **Frontend-Only Static SPA (No Auth Server, No Database):** Pure client-side web application with zero backend servers, zero databases, and zero server-side authentication. Static JSON catalogs (`data/*.json`) serve all portal data; user preferences, pins, custom order, and Admin drafts persist locally in `localStorage`.
 - **Zero-Dependency Core Stack:** Pure **HTML5**, **CSS3 custom properties** (Light & Dark themes), and modular **ES2019+ Vanilla JavaScript** — zero frameworks, zero npm/bundler build steps, and zero external CDN requests.
 - **OpenXML & Sync Tooling:** Pure JS 5-sheet `.xlsx` parser/exporter (`js/excel.js`) + Python CLI two-way sync (`scripts/excel_sync.py` with `openpyxl`).
-- **Hosting & CI/CD:** Internal **GitLab Pages** static deployment via `.gitlab-ci.yml` + optional GitLab API v4 commits from the Admin Hub.
+- **Hosting & CI/CD:** Internal **GitLab Pages** static deployment via `.gitlab-ci.yml` + Admin Hub pushes to the GitHub mirror (`vibecode-ting/pma_link_portal`, branch `main`) via the GitHub REST API; GitLab `main` is synced with GitHub `main`.
 
 ---
 
@@ -23,7 +23,7 @@ Developed by [ting.hah@pouchen.com.mm](mailto:ting.hah@pouchen.com.mm) (Ext. 8-1
 - **Cross-Region IT Team Directory (`#/team`):** Supports `mm/`, `tw/`, `vn/` prefix lookup, cross-region `Team ↗` deep-links from system cards, plant filters, `Show Systems` toggle (`hideFromMemberCard` aware), `Direct Open` / `View in Gallery` modes, member website links, and Lucide SVG icons.
 - **Excel (`.xlsx`) 5-Sheet Sync, Bookmarks & Icons Manager:** Export/import 5-sheet `.xlsx` workbooks (`Systems`, `Categories`, `Tags`, `Members` with Website column, and `Icons`, each with `Serial`), export Netscape HTML bookmarks (`#/bookmarks`, `#/bookmarks-guide`), and track icon usage across `systems.json` and `members.json`.
 - **4-Language i18n & Webhook Delivery:** Live switching across English (`en`), Burmese (`my`), Traditional Chinese (`zh-TW`), and Vietnamese (`vi`) with font-locked labels, Light/Dark themes, plus Microsoft Teams & Telegram Bot delivery (`mailto:` fallback).
-- **Client-Side Admin Hub (`#/admin` or `Ctrl+Alt+L`):** Multi-user login via PBKDF2-SHA256 salted hashes (`data/user.json`), Pending Git Diff Inspector, Discard Changes, and GitLab API v4 multi-file push.
+- **Client-Side Admin Hub (`#/admin` or `Ctrl+Alt+L`):** Multi-user login via PBKDF2-SHA256 salted hashes (`data/user.json`), Pending Git Diff Inspector, Discard Changes, and GitHub REST API multi-file push (PAT login).
 
 ---
 
@@ -120,7 +120,7 @@ link_portal/
 │   └── styles.css              # Design tokens, Light/Dark themes, Gallery/Team/Admin styles
 ├── js/
 │   ├── app.js                  # SPA router, Gallery/Team rendering, filters, pins, Lucide SVG icons
-│   ├── admin.js                # Fullscreen Admin Hub, Diff inspector, User management, GitLab API sync
+│   ├── admin.js                # Fullscreen Admin Hub, Diff inspector, User management, GitHub API sync
 │   ├── excel.js                # Pure-JS 5-sheet OpenXML (.xlsx) exporter & importer
 │   ├── bookmarks.js            # Netscape HTML bookmark generator
 │   ├── feedback.js             # Teams & Telegram webhook client with mailto fallback

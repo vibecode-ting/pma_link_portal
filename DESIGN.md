@@ -103,7 +103,7 @@ All color/spacing/radius/shadow values live in `css/styles.css` `:root` and
 - **Visibility (`hideFromAll`):** Systems marked `hideFromAll: true` are hidden from `ALL` categories and appear only when filtered by their tagged TAGs.
 - **IT Team Directory:** Plant filter pills, `Show Systems` checkbox (toggles full Main/Backup systems vs. compact ID + Contact card in both light and dark themes), and `Direct Open` / `View in Gallery` mode toggle.
 - **Bookmarks Exporter & SOP Guide:** Generates Netscape HTML bookmarks (`PMA` root folder + category subfolders) with a 3-step localized SOP guide (`#/bookmarks-guide`) and large result preview.
-- **Admin Portal (`#/admin` / `Ctrl+Alt+L`):** CRUD for Systems, Team, Categories, Tags, Webhook/Meta, and GitLab API push; supports editable Slug ID, duplicate Slug ID prevention (duplicate System URLs are allowed), and `hideFromAll` toggle.
+- **Admin Portal (`#/admin` / `Ctrl+Alt+L`):** CRUD for Systems, Team, Categories, Tags, Webhook/Meta, and GitHub API push (PAT-verified, locked to `vibecode-ting/pma_link_portal`); supports editable Slug ID, duplicate Slug ID prevention (duplicate System URLs are allowed), and `hideFromAll` toggle.
 
 ### 4.5 Motion & states
 - Transitions 150–200ms `ease-out` on color/transform only.

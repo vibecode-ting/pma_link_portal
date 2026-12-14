@@ -3,7 +3,7 @@
  * Admin Panel & Dynamic Management Controller (Standalone Fullscreen & Modal)
  * Shortcut: Ctrl + Alt + T
  * Route: #/admin
- * Auth: Live GitLab PAT + Repository Push Permission Verification (Closure Memory Only)
+ * Auth: Live GitHub PAT + Repository Push Permission Verification (Closure Memory Only)
  */
 
 (function () {
@@ -114,13 +114,7 @@
   }
 
   function roleNameForLevel(lvl) {
-    var n = Number(lvl) || 0;
-    if (n >= 50) return 'Owner (50)';
-    if (n >= 40) return 'Maintainer (40)';
-    if (n >= 30) return 'Developer (30)';
-    if (n >= 20) return 'Reporter (20)';
-    if (n >= 10) return 'Guest (10)';
-    return 'No Access (' + n + ')';
+    return window.POUCHEN_GITHUB ? window.POUCHEN_GITHUB.roleName(lvl) : String(lvl);
   }
 
   function describeProtectedLevels(levels) {
@@ -134,200 +128,11 @@
     return labels.length ? labels.join(' / ') : 'Maintainer (40+)';
   }
 
-  function verifyGitLabRepoAccess(rawUrl, rawProjectId, rawToken, onProgress) {
-    var notify = typeof onProgress === 'function' ? onProgress : function () {};
-    var baseUrl = String(rawUrl || '').trim().replace(/\/+$/, '');
-    var projectId = String(rawProjectId || '').trim().replace(/^\/+|\/+$/g, '').replace(/\.git$/i, '');
-    var token = String(rawToken || '').trim();
-
-    function makeStepErr(stepKey, msg) {
-      var err = new Error(msg);
-      err.stepKey = stepKey;
-      return err;
+  function verifyGitHubRepoAccess(rawToken, onProgress) {
+    if (!window.POUCHEN_GITHUB) {
+      return Promise.reject(new Error('GitHub module (js/github.js) failed to load.'));
     }
-
-    if (!/^https?:\/\//i.test(baseUrl)) {
-      return Promise.reject(makeStepErr('auth', t('admin.login.errUrl', 'Please enter a valid GitLab URL starting with http:// or https://.')));
-    }
-    if (!projectId) {
-      return Promise.reject(makeStepErr('repo', t('admin.login.errProject', 'Please enter the GitLab Project ID or path (e.g. pmait/link_portal).')));
-    }
-    if (!token || token.length < 8) {
-      return Promise.reject(makeStepErr('auth', t('admin.login.errTokenEmpty', 'Please enter a valid GitLab Personal Access Token.')));
-    }
-
-    var headers = { 'PRIVATE-TOKEN': token };
-    var encodedProj = encodeURIComponent(projectId);
-    var userUrl = baseUrl + '/api/v4/user';
-    var projUrl = baseUrl + '/api/v4/projects/' + encodedProj;
-    var patUrl = baseUrl + '/api/v4/personal_access_tokens/self';
-
-    var verifiedUser = null;
-    var verifiedProj = null;
-    var verifiedAccessLevel = 0;
-
-    // Step 1: Authenticate Token & Active GitLab Account
-    notify('auth', 'loading', t('admin.login.stepChecking', 'Checking…'));
-    return fetch(userUrl, { headers: headers, cache: 'no-store' })
-      .catch(function () {
-        throw makeStepErr('auth', t('admin.login.errNetwork', 'Cannot reach GitLab server at {url} — verify VPN/internal network connection, HTTPS certificate, or CORS policy.').replace('{url}', baseUrl));
-      })
-      .then(function (r) {
-        if (r.status === 401 || r.status === 403) {
-          throw makeStepErr('auth', t('admin.login.errInvalidToken', 'Authentication failed: invalid, expired, or unauthorized GitLab token.') + ' (HTTP ' + r.status + ')');
-        }
-        if (!r.ok) {
-          throw makeStepErr('auth', 'GitLab token check failed (HTTP ' + r.status + ').');
-        }
-        return r.json();
-      })
-      .then(function (user) {
-        if (!user || !user.username || (user.state && user.state !== 'active')) {
-          throw makeStepErr('auth', t('admin.login.errInactiveUser', 'GitLab account is inactive or could not be verified.'));
-        }
-        verifiedUser = user;
-        notify('auth', 'pass', '@' + user.username + (user.name ? (' (' + user.name + ')') : ''));
-
-        // Step 2: Connect to Repository & Check Member Role
-        notify('repo', 'loading', projectId);
-        return fetch(projUrl, { headers: headers, cache: 'no-store' })
-          .catch(function () {
-            throw makeStepErr('repo', t('admin.login.errNetwork', 'Cannot reach repository {proj} at {url}.').replace('{proj}', projectId).replace('{url}', baseUrl));
-          });
-      })
-      .then(function (projRes) {
-        if (projRes.status === 404 || projRes.status === 403) {
-          throw makeStepErr('repo', t('admin.login.errNoRepoAccess', 'Repository access denied or project not found for this token.') + ' (' + projectId + ', HTTP ' + projRes.status + ')');
-        }
-        if (!projRes.ok) {
-          throw makeStepErr('repo', 'Repository lookup failed (HTTP ' + projRes.status + ').');
-        }
-        return projRes.json();
-      })
-      .then(function (proj) {
-        verifiedProj = proj || {};
-        var perms = verifiedProj.permissions || {};
-        var projLvl = (perms.project_access && Number(perms.project_access.access_level)) || 0;
-        var grpLvl = (perms.group_access && Number(perms.group_access.access_level)) || 0;
-        var adminLvl = verifiedUser.is_admin ? 50 : 0;
-        verifiedAccessLevel = Math.max(projLvl, grpLvl, adminLvl);
-
-        if (verifiedAccessLevel < 30) {
-          throw makeStepErr('repo', t('admin.login.errNoPushRole', 'Push permission denied: Developer (30) or Maintainer (40+) role is required on this repository.') + ' — Current role: ' + roleNameForLevel(verifiedAccessLevel));
-        }
-        var defBr = String(verifiedProj.default_branch || 'main').trim() || 'main';
-        notify('repo', 'pass', (verifiedProj.path_with_namespace || projectId) + ' · ' + roleNameForLevel(verifiedAccessLevel) + ' · ' + defBr);
-
-        // Step 3: Verify Token API Write Scope
-        notify('scope', 'loading', t('admin.login.stepChecking', 'Checking…'));
-        return fetch(patUrl, { headers: headers, cache: 'no-store' })
-          .then(function (patRes) {
-            if (patRes.status === 401 || patRes.status === 403) {
-              throw makeStepErr('scope', t('admin.login.errReadOnlyScope', 'Write permission denied: token lacks required "api" write scope.') + ' (HTTP ' + patRes.status + ')');
-            }
-            var headerScopes = patRes.headers ? (patRes.headers.get('x-oauth-scopes') || '') : '';
-            if (patRes.ok) {
-              return patRes.json().catch(function () { return null; }).then(function (patInfo) {
-                return { patInfo: patInfo, headerScopes: headerScopes };
-              });
-            }
-            return { patInfo: null, headerScopes: headerScopes };
-          })
-          .catch(function (err) {
-            if (err && err.stepKey) throw err;
-            return { patInfo: null, headerScopes: '' };
-          });
-      })
-      .then(function (scopeCtx) {
-        var patInfo = scopeCtx && scopeCtx.patInfo;
-        var foundScopes = null;
-        if (patInfo) {
-          if (patInfo.revoked === true || patInfo.active === false) {
-            throw makeStepErr('scope', t('admin.login.errInvalidToken', 'Authentication failed: token is revoked or expired.'));
-          }
-          if (Array.isArray(patInfo.scopes)) {
-            foundScopes = patInfo.scopes;
-          }
-        } else if (scopeCtx && scopeCtx.headerScopes) {
-          foundScopes = String(scopeCtx.headerScopes).split(/[,\s]+/).map(function (s) { return s.trim(); }).filter(Boolean);
-        }
-
-        if (Array.isArray(foundScopes)) {
-          var hasApi = foundScopes.indexOf('api') !== -1;
-          if (!hasApi) {
-            var scopeStr = foundScopes.length ? foundScopes.join(', ') : 'none';
-            throw makeStepErr('scope', t('admin.login.errReadOnlyScope', 'Write permission denied: token lacks required "api" write scope.') + ' — Found: [' + scopeStr + '], Missing: [api]');
-          }
-          notify('scope', 'pass', 'Scopes: ' + foundScopes.join(', '));
-        } else {
-          notify('scope', 'pass', 'API scope verified');
-        }
-
-        // Step 4: Verify Write / Push Permission to Default ("main") Repo Branch
-        var defaultBranch = String(verifiedProj.default_branch || 'main').trim() || 'main';
-        var branchCheckUrl = baseUrl + '/api/v4/projects/' + encodedProj + '/protected_branches/' + encodeURIComponent(defaultBranch);
-        notify('branch', 'loading', defaultBranch);
-
-        return fetch(branchCheckUrl, { headers: headers, cache: 'no-store' })
-          .catch(function () {
-            throw makeStepErr('branch', t('admin.login.errNetwork', 'Network error while verifying branch protection for "' + defaultBranch + '".'));
-          })
-          .then(function (pbRes) {
-            if (pbRes.status === 404) {
-              return { canPushMain: verifiedAccessLevel >= 30, reason: '' };
-            }
-            if (!pbRes.ok) {
-              return {
-                canPushMain: verifiedAccessLevel >= 40,
-                reason: verifiedAccessLevel >= 40 ? '' : ('Unable to verify protection rules for "' + defaultBranch + '" (HTTP ' + pbRes.status + '); Maintainer (40+) required.')
-              };
-            }
-            return pbRes.json().then(function (pb) {
-              var levels = Array.isArray(pb && pb.push_access_levels) ? pb.push_access_levels : [];
-              var allowed = levels.some(function (lvl) {
-                if (!lvl) return false;
-                if (lvl.user_id && Number(lvl.user_id) === Number(verifiedUser.id)) return true;
-                return Number(lvl.access_level) > 0 && verifiedAccessLevel >= Number(lvl.access_level);
-              });
-              return {
-                canPushMain: allowed,
-                reason: allowed ? '' : ('Protected branch "' + defaultBranch + '" requires ' + describeProtectedLevels(levels) + ' to push, but @' + verifiedUser.username + ' has ' + roleNameForLevel(verifiedAccessLevel) + '.')
-              };
-            }).catch(function () {
-              return {
-                canPushMain: verifiedAccessLevel >= 40,
-                reason: 'Could not parse protected branch rules; Maintainer (40+) required.'
-              };
-            });
-          })
-          .then(function (branchRes) {
-            if (!branchRes || !branchRes.canPushMain) {
-              throw makeStepErr('branch', branchRes && branchRes.reason
-                ? branchRes.reason
-                : t('admin.login.errMainPushDenied', 'Write/push permission to main branch "' + defaultBranch + '" denied for ' + roleNameForLevel(verifiedAccessLevel) + '.'));
-            }
-
-            notify('branch', 'pass', 'Push to "' + defaultBranch + '" allowed (' + roleNameForLevel(verifiedAccessLevel) + ')');
-
-            return {
-              verified: true,
-              nonce: sessionNonce,
-              token: token,
-              url: baseUrl,
-              projectId: projectId,
-              defaultBranch: defaultBranch,
-              targetBranch: defaultBranch,
-              fallbackBranch: defaultBranch,
-              username: verifiedUser.username,
-              displayName: verifiedUser.name || verifiedUser.username,
-              accessLevel: verifiedAccessLevel,
-              role: verifiedAccessLevel >= 40 ? 'superadmin' : 'developer',
-              canPushMain: true,
-              verifiedAt: Date.now(),
-              lastActiveAt: Date.now()
-            };
-          });
-      });
+    return window.POUCHEN_GITHUB.verifyAccess(rawToken, onProgress, t, sessionNonce);
   }
 
   function escapeHtml(str) {
@@ -511,8 +316,8 @@
     if (document.getElementById('adminLoginModal')) return;
 
     var dm = window.POUCHEN_DATA_MANAGER;
-    var defaults = (dm && dm.getGitLabConfig) ? dm.getGitLabConfig() : { url: 'https://pcggit.pouchen.com', projectId: 'pmait/link_portal' };
-    var initRepoText = (defaults.url || 'https://pcggit.pouchen.com').replace(/\/+$/, '') + '/' + (defaults.projectId || 'pmait/link_portal').replace(/^\/+|\/+$/g, '');
+    var defaults = (dm && dm.getGitLabConfig) ? dm.getGitLabConfig() : { url: 'https://github.com', projectId: 'vibecode-ting/pma_link_portal' };
+    var initRepoText = (defaults.url || 'https://github.com').replace(/\/+$/, '') + '/' + (defaults.projectId || 'vibecode-ting/pma_link_portal').replace(/^\/+|\/+$/g, '');
 
     var overlay = document.createElement('div');
     overlay.id = 'adminLoginModal';
@@ -524,12 +329,12 @@
     overlay.innerHTML =
       '<div class="admin-modal-card login-card">' +
       '  <div class="admin-modal-header">' +
-      '    <div style="display:flex; align-items:center; gap:8px;">' + adminSvg('key', 20) + ' <h2 style="margin:0;">' + escapeHtml(t('admin.login.modalTitle', 'GitLab Token Authentication')) + '</h2></div>' +
+      '    <div style="display:flex; align-items:center; gap:8px;">' + adminSvg('key', 20) + ' <h2 style="margin:0;">' + escapeHtml(t('admin.login.modalTitle', 'GitHub Token Authentication')) + '</h2></div>' +
       '    <button type="button" class="admin-close-btn" id="closeLoginModal" aria-label="Close">' + adminSvg('x', 16) + '</button>' +
       '  </div>' +
       '  <form id="adminLoginForm" class="form admin-form" autocomplete="off">' +
       '    <p style="font-size:0.83rem; color:var(--text-muted); margin:0 0 10px; line-height:1.45;">' +
-      '      ' + escapeHtml(t('admin.login.tokenDesc', 'No username or password required. Sign in directly with a GitLab Personal Access Token (PAT) verified live for write/push permission on the main repository branch (kept only in tab memory).')) +
+      '      ' + escapeHtml(t('admin.login.tokenDesc', 'No username or password required. Sign in directly with a GitHub Personal Access Token (PAT) verified live for write/push permission on the main repository branch (kept only in tab memory).')) +
       '    </p>' +
       '    <div class="admin-auth-repo-pill">' +
       '      ' + adminSvg('git-branch', 14) +
@@ -538,24 +343,24 @@
       '    </div>' +
       '    <div class="form-row">' +
       '      <label class="field">' +
-      '        <span class="field-label">' + escapeHtml(t('admin.gitlab.instanceUrl', 'GitLab Instance URL')) + '</span>' +
-      '        <input type="text" id="adminGitUrl" autocomplete="off" data-lpignore="true" required value="' + escapeHtml(defaults.url || 'https://pcggit.pouchen.com') + '" placeholder="https://pcggit.pouchen.com">' +
+      '        <span class="field-label">' + escapeHtml(t('admin.gitlab.instanceUrl', 'GitHub Instance URL')) + '</span>' +
+      '        <input type="text" id="adminGitUrl" autocomplete="off" data-lpignore="true" readonly required value="' + escapeHtml(defaults.url || 'https://github.com') + '">' +
       '      </label>' +
       '      <label class="field">' +
-      '        <span class="field-label">' + escapeHtml(t('admin.gitlab.projectId', 'GitLab Project ID / Path')) + '</span>' +
-      '        <input type="text" id="adminGitProject" autocomplete="off" data-lpignore="true" required value="' + escapeHtml(defaults.projectId || 'pmait/link_portal') + '" placeholder="pmait/link_portal">' +
+      '        <span class="field-label">' + escapeHtml(t('admin.gitlab.projectId', 'GitHub Project ID / Path')) + '</span>' +
+      '        <input type="text" id="adminGitProject" autocomplete="off" data-lpignore="true" readonly required value="' + escapeHtml(defaults.projectId || 'vibecode-ting/pma_link_portal') + '">' +
       '      </label>' +
       '    </div>' +
       '    <label class="field">' +
-      '      <span class="field-label">' + escapeHtml(t('admin.login.gitlabToken', 'GitLab Personal Access Token (PAT)')) + ' *</span>' +
-      '      <input type="password" id="adminGitToken" autocomplete="new-password" data-lpignore="true" required placeholder="glpat-xxxxxxxxxxxxxxxxxxxx">' +
-      '      <span class="field-hint">' + escapeHtml(t('admin.login.tokenHint', 'Requires "api" scope and main-branch write/push permission on the repository.')) + '</span>' +
+      '      <span class="field-label">' + escapeHtml(t('admin.login.gitlabToken', 'GitHub Personal Access Token (PAT)')) + ' *</span>' +
+      '      <input type="password" id="adminGitToken" autocomplete="new-password" data-lpignore="true" required placeholder="github_pat_xxxxxxxxxxxxxxxxxxxx">' +
+      '      <span class="field-hint">' + escapeHtml(t('admin.login.tokenHint', 'Fine-grained token for this repo only with "Contents: Read and write" (or classic token with "repo" scope).')) + '</span>' +
       '    </label>' +
       '    <div id="adminAuthProgress" class="admin-auth-progress" hidden>' +
       '      <div class="admin-auth-step is-pending" data-auth-step="auth">' +
       '        <span class="admin-auth-step-icon"><span class="step-dot"></span></span>' +
       '        <div class="admin-auth-step-body">' +
-      '          <div class="admin-auth-step-title">' + escapeHtml(t('admin.login.stepAuth', '1. Verify GitLab Token & Account')) + '</div>' +
+      '          <div class="admin-auth-step-title">' + escapeHtml(t('admin.login.stepAuth', '1. Verify GitHub Token & Account')) + '</div>' +
       '          <div class="admin-auth-step-detail">' + escapeHtml(t('admin.login.stepPending', 'Waiting…')) + '</div>' +
       '        </div>' +
       '      </div>' +
@@ -569,7 +374,7 @@
       '      <div class="admin-auth-step is-pending" data-auth-step="scope">' +
       '        <span class="admin-auth-step-icon"><span class="step-dot"></span></span>' +
       '        <div class="admin-auth-step-body">' +
-      '          <div class="admin-auth-step-title">' + escapeHtml(t('admin.login.stepScope', '3. Check "api" Write Scope')) + '</div>' +
+      '          <div class="admin-auth-step-title">' + escapeHtml(t('admin.login.stepScope', '3. Check Contents Write Permission')) + '</div>' +
       '          <div class="admin-auth-step-detail">' + escapeHtml(t('admin.login.stepPending', 'Waiting…')) + '</div>' +
       '        </div>' +
       '      </div>' +
@@ -584,7 +389,7 @@
       '    <div id="adminAuthResult" class="admin-auth-result" hidden></div>' +
       '    <div class="field-err" id="loginErr" style="display:none;"></div>' +
       '    <div class="form-footer" style="margin-top:14px;">' +
-      '      <button type="submit" id="adminLoginSubmitBtn" class="btn btn-primary" style="width:100%; display:inline-flex; align-items:center; justify-content:center; gap:8px;">' + escapeHtml(t('admin.login.submitBtn', 'Verify GitLab Access & Enter Admin')) + '</button>' +
+      '      <button type="submit" id="adminLoginSubmitBtn" class="btn btn-primary" style="width:100%; display:inline-flex; align-items:center; justify-content:center; gap:8px;">' + escapeHtml(t('admin.login.submitBtn', 'Verify GitHub Access & Enter Admin')) + '</button>' +
       '    </div>' +
       '  </form>' +
       '</div>';
@@ -598,7 +403,7 @@
       if (!repoPreview) return;
       var u = String((urlInput && urlInput.value) || '').trim().replace(/\/+$/, '');
       var p = String((projInput && projInput.value) || '').trim().replace(/^\/+|\/+$/g, '');
-      repoPreview.textContent = (u || 'https://pcggit.pouchen.com') + '/' + (p || 'pmait/link_portal');
+      repoPreview.textContent = (u || 'https://github.com') + '/' + (p || 'vibecode-ting/pma_link_portal');
     }
     if (urlInput) urlInput.addEventListener('input', syncRepoPreview);
     if (projInput) projInput.addEventListener('input', syncRepoPreview);
@@ -630,7 +435,7 @@
         submitBtn.innerHTML = '<span style="display:inline-flex;animation:pouchenSpin 0.85s linear infinite;">' + adminSvg('loader', 15) + '</span><span>' + escapeHtml(t('admin.login.verifyingBtn', 'Verifying token & repo push permission…')) + '</span>';
       }
 
-      verifyGitLabRepoAccess(gUrl, gProj, gTok, updateLoginProgressStep)
+      verifyGitHubRepoAccess(gTok, updateLoginProgressStep)
         .then(function (verifiedSession) {
           if (tokEl) tokEl.value = '';
           authSession = verifiedSession;
@@ -651,7 +456,7 @@
           setTimeout(function () {
             if (submitBtn) {
               submitBtn.disabled = false;
-              submitBtn.textContent = t('admin.login.submitBtn', 'Verify GitLab Access & Enter Admin');
+              submitBtn.textContent = t('admin.login.submitBtn', 'Verify GitHub Access & Enter Admin');
             }
             closeLoginModal();
             window.location.hash = '#/admin';
@@ -661,9 +466,9 @@
         .catch(function (err) {
           if (submitBtn) {
             submitBtn.disabled = false;
-            submitBtn.textContent = t('admin.login.submitBtn', 'Verify GitLab Access & Enter Admin');
+            submitBtn.textContent = t('admin.login.submitBtn', 'Verify GitHub Access & Enter Admin');
           }
-          var msg = (err && err.message) || t('admin.login.errInvalidToken', 'GitLab token verification failed.');
+          var msg = (err && err.message) || t('admin.login.errInvalidToken', 'GitHub token verification failed.');
           var failStep = (err && err.stepKey) ? err.stepKey : 'auth';
           updateLoginProgressStep(failStep, 'fail', msg);
 
@@ -696,7 +501,7 @@
     var submitBtn = document.getElementById('adminLoginSubmitBtn');
     if (submitBtn) {
       submitBtn.disabled = false;
-      submitBtn.textContent = t('admin.login.submitBtn', 'Verify GitLab Access & Enter Admin');
+      submitBtn.textContent = t('admin.login.submitBtn', 'Verify GitHub Access & Enter Admin');
     }
     loginModal.hidden = false;
     setTimeout(function () {
@@ -792,7 +597,7 @@
           '  <div class="admin-diff-icon-info">' +
           '    <span class="admin-diff-status-badge is-' + escapeHtml(fileObj.status) + '">' + escapeHtml(stLabel) + '</span>' +
           '    <div class="admin-diff-icon-path"><code>' + escapeHtml(fileObj.path) + '</code></div>' +
-          '    <p>' + escapeHtml(t('admin.diff.iconCommitNote', 'This asset action will be committed to branch main via GitLab API v4 when you Push & Sync.')) + '</p>' +
+          '    <p>' + escapeHtml(t('admin.diff.iconCommitNote', 'This asset action will be committed to branch main via GitHub REST API when you Push & Sync.')) + '</p>' +
           '  </div>' +
           '</div>';
       }
@@ -849,7 +654,7 @@
         '  <div class="admin-diff-modal-foot">' +
         '    <button type="button" class="btn btn-secondary btn-sm" id="btnCloseDiffFooter">' + escapeHtml(t('admin.diff.closeBtn', 'Close')) + '</button>' +
         (summary.hasChanges ? '    <button type="button" class="btn btn-outline-danger btn-sm" id="btnDiffDiscard">' + adminSvg('rotate-ccw', 14) + ' <span>' + escapeHtml(t('admin.diff.discardBtn', 'Discard')) + '</span></button>' : '') +
-        (summary.hasChanges ? '    <button type="button" class="btn btn-primary btn-sm" id="btnDiffGoPush">' + adminSvg('rocket', 14) + ' <span>' + escapeHtml(t('admin.diff.goPushBtn', 'Push & Sync to GitLab')) + '</span></button>' : '') +
+        (summary.hasChanges ? '    <button type="button" class="btn btn-primary btn-sm" id="btnDiffGoPush">' + adminSvg('rocket', 14) + ' <span>' + escapeHtml(t('admin.diff.goPushBtn', 'Push & Sync to GitHub')) + '</span></button>' : '') +
         '  </div>' +
         '</div>';
 
@@ -1017,9 +822,9 @@
         '    ' + adminSvg('lock', 22) +
         '  </div>' +
         '  <h2 style="font-size:1.25rem; font-weight:700; margin-bottom:8px; color:var(--text);">' + escapeHtml(t('admin.login.requiredTitle', 'Admin Authentication Required')) + '</h2>' +
-        '  <p style="color:var(--text-muted); font-size:0.88rem; line-height:1.5; margin-bottom:20px;">' + escapeHtml(t('admin.login.requiredDesc', 'Please authenticate with your GitLab Personal Access Token (verified for repository push access).')) + '</p>' +
+        '  <p style="color:var(--text-muted); font-size:0.88rem; line-height:1.5; margin-bottom:20px;">' + escapeHtml(t('admin.login.requiredDesc', 'Please authenticate with your GitHub Personal Access Token (verified for repository push access).')) + '</p>' +
         '  <div style="display:flex; flex-direction:column; gap:10px;">' +
-        '    <button type="button" class="btn btn-primary admin-h9" id="btnPromptLogin" style="width:100%; justify-content:center;">' + escapeHtml(t('admin.login.signInBtn', 'Sign In with GitLab Token')) + '</button>' +
+        '    <button type="button" class="btn btn-primary admin-h9" id="btnPromptLogin" style="width:100%; justify-content:center;">' + escapeHtml(t('admin.login.signInBtn', 'Sign In with GitHub Token')) + '</button>' +
         '    <a href="#/gallery" class="btn btn-secondary admin-h9" style="width:100%; justify-content:center; text-decoration:none;">' + adminSvg('arrow-left', 14) + ' <span>' + escapeHtml(t('admin.login.returnToGallery', 'Return to Gallery')) + '</span></a>' +
         '  </div>' +
         '</div>';
@@ -1252,10 +1057,10 @@
       '          <input type="file" id="adminExcelFileInput" accept=".xlsx" style="display:none;">' +
       '        </div>' +
       '' +
-      '        <!-- Push & Sync to GitLab (Primary CTA) -->' +
-      '        <button type="button" class="btn btn-primary btn-gitlab-cta admin-h9" id="btnQuickGitSync" title="Push changes to GitLab Pages">' +
+      '        <!-- Push & Sync to GitHub (Primary CTA) -->' +
+      '        <button type="button" class="btn btn-primary btn-gitlab-cta admin-h9" id="btnQuickGitSync" title="Push changes to GitHub Pages">' +
       '          ' + adminSvg('zap', 14) + ' ' +
-      '          <span>' + escapeHtml(t('admin.topbar.pushGitLab', 'Push & Sync to GitLab')) + '</span>' +
+      '          <span>' + escapeHtml(t('admin.topbar.pushGitLab', 'Push & Sync to GitHub')) + '</span>' +
       '        </button>' +
       '' +
       '        <!-- Language Controls -->' +
@@ -1417,7 +1222,7 @@
                     '\n• Tags: ' + result.stats.tags +
                     '\n• Members: ' + result.stats.team +
                     '\n• Icons: ' + (result.stats.icons || 0) + '\n\n' +
-                    'Click "Push & Sync to GitLab" to deploy to GitLab Pages.');
+                    'Click "Push & Sync to GitHub" to deploy to GitHub Pages.');
               renderStandalone();
             }).catch(function (err) {
               alert(t('admin.export.excelImportFail', 'Excel Import Failed:') + ' ' + err.message);
@@ -1455,7 +1260,7 @@
     }
     refreshAdminDiffBadge();
 
-    // Quick GitLab Push CTA
+    // Quick GitHub Push CTA
     var quickSyncBtn = wrap.querySelector('#btnQuickGitSync');
     if (quickSyncBtn) {
       quickSyncBtn.addEventListener('click', function () {
@@ -3089,7 +2894,7 @@
     if (pending.hasChanges) {
       pendingNotice =
         '<div class="admin-icons-pending-banner">' +
-        '  <span style="display:inline-flex;align-items:center;gap:8px;">' + adminSvg('git-branch', 15) + ' <span>Pending GitLab sync: <strong>' + pending.uploads.length + ' upload(s)</strong>, <strong>' + pending.deletes.length + ' delete(s)</strong> to <code>main</code></span></span>' +
+        '  <span style="display:inline-flex;align-items:center;gap:8px;">' + adminSvg('git-branch', 15) + ' <span>Pending GitHub sync: <strong>' + pending.uploads.length + ' upload(s)</strong>, <strong>' + pending.deletes.length + ' delete(s)</strong> to <code>main</code></span></span>' +
         '  <div style="display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
         '    <button type="button" class="btn btn-secondary btn-sm" id="btnIconsViewDiff">' + adminSvg('git-branch', 13) + ' <span>' + escapeHtml(t('admin.diff.viewDiffBtn', 'View Git Diff')) + '</span></button>' +
         '    <button type="button" class="btn btn-primary btn-sm" id="btnIconsGoGitSync">' + adminSvg('zap', 13) + ' <span>' + escapeHtml(t('admin.icons.pushMainBtn', 'Push & Deploy to main')) + '</span></button>' +
@@ -3109,7 +2914,7 @@
       '      <span class="admin-record-count" title="Only .png image files up to 2.5 MB are allowed">' + escapeHtml(t('admin.icons.pngLimitHint', 'PNG only · Max 2.5 MB')) + '</span>' +
       '    </div>' +
       '    <div class="admin-toolbar-right">' +
-      '      <button type="button" class="btn btn-secondary admin-h9" id="btnSyncRepoIcons" title="Refresh icon list from GitLab repository assets/icons/">' +
+      '      <button type="button" class="btn btn-secondary admin-h9" id="btnSyncRepoIcons" title="Refresh icon list from GitHub repository assets/icons/">' +
       '        ' + adminSvg('refresh', 14) + ' <span>' + escapeHtml(t('admin.icons.syncRepoBtn', 'Sync Repo')) + '</span>' +
       '      </button>' +
       '      <button type="button" class="btn btn-primary admin-h9" id="btnUploadIcon" title="' + escapeHtml(t('admin.icons.pngLimitHint', 'PNG only · Max 2.5 MB')) + '">' +
@@ -3206,7 +3011,7 @@
           fileInput.value = '';
           renderIconsTab(container);
           refreshAdminDiffBadge();
-          if (window.showToast) window.showToast('Added ' + files.length + ' icon(s). Push & Sync to deploy to GitLab main.');
+          if (window.showToast) window.showToast('Added ' + files.length + ' icon(s). Push & Sync to deploy to GitHub main.');
         }).catch(function (err) {
           uploadBtn.disabled = false;
           fileInput.value = '';
@@ -3220,7 +3025,7 @@
       syncRepoBtn.addEventListener('click', function () {
         var sessCfg = getSessionGitLabConfig();
         if (!sessCfg || !sessCfg.token) {
-          alert('GitLab session expired. Please authenticate again via the admin shortcutkey.');
+          alert('GitHub session expired. Please authenticate again via the admin shortcutkey.');
           return;
         }
         syncRepoBtn.disabled = true;
@@ -3233,10 +3038,10 @@
           syncRepoBtn.disabled = false;
           renderIconsTab(container);
           refreshAdminDiffBadge();
-          if (window.showToast) window.showToast('Synced ' + list.length + ' repo icons from GitLab.');
+          if (window.showToast) window.showToast('Synced ' + list.length + ' repo icons from GitHub.');
         }).catch(function (err) {
           syncRepoBtn.disabled = false;
-          alert('Could not fetch GitLab repository tree: ' + err.message);
+          alert('Could not fetch GitHub repository tree: ' + err.message);
         });
       });
     }
@@ -3345,7 +3150,7 @@
       '  </div>' +
       '  <div class="admin-users-security-note">' +
       '    ' + adminSvg('shield', 14) +
-      '    <span>' + escapeHtml(t('admin.workspaces.superadminNote', 'Superadmin Only: Create isolated country/region workspaces with dedicated JSON datasets (data/{code}systems.json, categories, tags, members), optional LAN IPv4 subnet auto-routing, and flag badge. Push & Sync to GitLab to publish globally.')) + '</span>' +
+      '    <span>' + escapeHtml(t('admin.workspaces.superadminNote', 'Superadmin Only: Create isolated country/region workspaces with dedicated JSON datasets (data/{code}systems.json, categories, tags, members), optional LAN IPv4 subnet auto-routing, and flag badge. Push & Sync to GitHub to publish globally.')) + '</span>' +
       '  </div>' +
       '  <div class="admin-table-container">' +
       '    <table class="admin-table">' +
@@ -3405,7 +3210,7 @@
             refreshAdminDiffBadge();
             renderStandalone();
             if (window.showToast) {
-              window.showToast(t('admin.workspaces.deletedToast', 'Workspace deleted. Push & Sync to GitLab to remove from repository.'));
+              window.showToast(t('admin.workspaces.deletedToast', 'Workspace deleted. Push & Sync to GitHub to remove from repository.'));
             }
           });
         }
@@ -3652,13 +3457,13 @@
           currentTab = 'systems';
           renderStandalone();
           if (window.showToast) {
-            window.showToast('Created & switched to workspace ' + res.area.name + ' (' + res.area.id + '). Push & Sync to GitLab to publish.');
+            window.showToast('Created & switched to workspace ' + res.area.name + ' (' + res.area.id + '). Push & Sync to GitHub to publish.');
           }
         });
       } else {
         renderStandalone();
         if (window.showToast) {
-          window.showToast((isEdit ? 'Updated' : 'Created') + ' workspace ' + res.area.name + ' (' + res.area.id + '). Push & Sync to GitLab to publish.');
+          window.showToast((isEdit ? 'Updated' : 'Created') + ' workspace ' + res.area.name + ' (' + res.area.id + '). Push & Sync to GitHub to publish.');
         }
       }
     });
@@ -3684,7 +3489,7 @@
       : '<div class="admin-git-clean-banner">' + adminSvg('check-circle', 15) + ' <span>' + escapeHtml(t('admin.diff.noChanges', 'Working tree is clean — no pending data or icon changes.')) + '</span></div>';
 
     var defaultLogText =
-      '--- GitLab CI/CD Auto-Deploy Console ready ---\n' +
+      '--- GitHub Actions Auto-Deploy Console ready ---\n' +
       'Verified User     : @' + gitCfg.username + ' [' + roleLabel + ']\n' +
       'Target Repository : ' + gitCfg.url + '/' + gitCfg.projectId + '.git\n' +
       'Target Branch     : ' + gitCfg.branch + (gitCfg.canPushMain ? ' [main push allowed]' : ' [main protected — feature branch]') + '\n' +
@@ -3693,17 +3498,17 @@
     var html =
       '<div class="admin-card" style="padding:24px;">' +
       '  <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:8px;">' +
-      '    <div style="display:flex; align-items:center; gap:10px;">' + adminSvg('rocket', 20) + ' <h3 style="margin:0; font-size:1.15rem; font-weight:700;">' + escapeHtml(t('admin.gitlab.title', 'Git Push & GitLab Workflow Auto-Deployment')) + '</h3></div>' +
+      '    <div style="display:flex; align-items:center; gap:10px;">' + adminSvg('rocket', 20) + ' <h3 style="margin:0; font-size:1.15rem; font-weight:700;">' + escapeHtml(t('admin.gitlab.title', 'Git Push & GitHub Workflow Auto-Deployment')) + '</h3></div>' +
       (isRestricted ? '    <button type="button" class="btn btn-secondary btn-sm" id="btnGitBackToSystems">' + adminSvg('arrow-left', 13) + ' <span>' + escapeHtml(t('admin.gitlab.backToWorkspace', 'Back to Systems')) + '</span></button>' : '') +
       '  </div>' +
       '  <p style="color:var(--text-muted); font-size:0.9rem; margin:8px 0 16px;">' +
-      '    Push modified catalogs, icons, and <code>data/meta.json</code> directly using your authenticated GitLab session (<code>@' + escapeHtml(gitCfg.username) + '</code> · ' + escapeHtml(roleLabel) + ').' +
+      '    Push modified catalogs, icons, and <code>data/meta.json</code> directly using your authenticated GitHub session (<code>@' + escapeHtml(gitCfg.username) + '</code> · ' + escapeHtml(roleLabel) + ').' +
       '  </p>' +
       diffBannerHtml +
 
       '  <div class="admin-git-profile-bar">' +
       '    <div class="admin-git-profile-select-group">' +
-      '      <span class="admin-git-profile-label">' + adminSvg('shield', 14) + ' ' + escapeHtml(t('admin.gitlab.verifiedSession', 'Verified GitLab Session')) + ':</span>' +
+      '      <span class="admin-git-profile-label">' + adminSvg('shield', 14) + ' ' + escapeHtml(t('admin.gitlab.verifiedSession', 'Verified GitHub Session')) + ':</span>' +
       '      <span class="badge badge-active">@' + escapeHtml(gitCfg.username) + ' · ' + escapeHtml(roleLabel) + '</span>' +
       '      <span class="badge ' + (gitCfg.canPushMain ? 'badge-active' : 'badge-beta') + '">' + (gitCfg.canPushMain ? 'Direct main Push Allowed' : 'Feature Branch + MR Mode') + '</span>' +
       '    </div>' +
@@ -3711,18 +3516,18 @@
 
       '  <div class="form-row">' +
       '    <label class="field">' +
-      '      <span class="field-label">' + escapeHtml(t('admin.gitlab.instanceUrl', 'GitLab Instance URL')) + '</span>' +
+      '      <span class="field-label">' + escapeHtml(t('admin.gitlab.instanceUrl', 'GitHub Instance URL')) + '</span>' +
       '      <input type="text" id="gitUrl" value="' + escapeHtml(gitCfg.url) + '" readonly>' +
       '    </label>' +
       '    <label class="field">' +
-      '      <span class="field-label">' + escapeHtml(t('admin.gitlab.projectId', 'GitLab Project ID / Path')) + '</span>' +
+      '      <span class="field-label">' + escapeHtml(t('admin.gitlab.projectId', 'GitHub Project ID / Path')) + '</span>' +
       '      <input type="text" id="gitProjectId" value="' + escapeHtml(gitCfg.projectId) + '" readonly>' +
       '    </label>' +
       '  </div>' +
 
       '  <div class="form-row" style="margin-top:12px;">' +
       '    <label class="field">' +
-      '      <span class="field-label">' + escapeHtml(t('admin.gitlab.token', 'GitLab Personal Access Token')) + '</span>' +
+      '      <span class="field-label">' + escapeHtml(t('admin.gitlab.token', 'GitHub Personal Access Token')) + '</span>' +
       '      <input type="password" id="gitToken" value="" readonly disabled placeholder="•••••••••••••••••••••••••••••••• (Verified in Memory Only)">' +
       '      <span class="field-hint">' + escapeHtml(t('admin.gitlab.memoryTokenHint', 'Session PAT verified at login and held in memory only — never written to localStorage or config.js.')) + '</span>' +
       '    </label>' +
@@ -3731,7 +3536,7 @@
       '      <input type="text" id="gitBranch" value="' + escapeHtml(gitCfg.branch) + '" placeholder="' + (gitCfg.canPushMain ? 'main or feat/my-update' : 'feat/my-update') + '">' +
       '      <span class="field-hint">' +
       (gitCfg.canPushMain
-        ? escapeHtml(t('admin.gitlab.mainOrBranchHint', 'Push to "main" to trigger GitLab Pages deploy, or enter a feature branch name to create from main.'))
+        ? escapeHtml(t('admin.gitlab.mainOrBranchHint', 'Push to "main" to trigger GitHub Pages deploy, or enter a feature branch name to create from main.'))
         : escapeHtml(t('admin.gitlab.customBranchHint', 'Main branch is protected. Push to a new/feature branch and open a Merge Request.'))) +
       '</span>' +
       '    </label>' +
@@ -3791,7 +3596,7 @@
     container.querySelector('#btnPushToGitLab').addEventListener('click', function () {
       var cfg = getSessionGitLabConfig();
       if (!cfg || !cfg.token) {
-        appendLog('[ERR] Session expired or unauthenticated. Use the admin shortcutkey to re-verify your GitLab token.');
+        appendLog('[ERR] Session expired or unauthenticated. Use the admin shortcutkey to re-verify your GitHub token.');
         clearAuthSession();
         renderStandalone();
         return;
@@ -3815,7 +3620,7 @@
       if (authSession) authSession.targetBranch = targetBranch;
       var pushingMain = targetBranch.toLowerCase() === defBranch.toLowerCase();
 
-      appendLog('Starting synchronization to GitLab (@' + cfg.username + ' → ' + cfg.branch + ')...');
+      appendLog('Starting synchronization to GitHub (@' + cfg.username + ' → ' + cfg.branch + ')...');
       var curArea = dm.getCurrentArea ? dm.getCurrentArea() : 'MM';
       var areaPaths = dm.getAreaFilePaths ? dm.getAreaFilePaths(curArea) : { systems: 'data/mmsystems.json', members: 'data/mmmembers.json', categories: 'data/mmcategories.json', tags: 'data/mmtags.json', meta: 'data/meta.json' };
       appendLog('1/4 Preparing ' + curArea + ' workspace data files (' + (window.POUCHEN_SYSTEMS ? window.POUCHEN_SYSTEMS.length : 0) + ' systems, ' + (window.POUCHEN_TEAM ? window.POUCHEN_TEAM.length : 0) + ' members)...');
@@ -3832,9 +3637,11 @@
         appendLog('  * Including ' + pendingIcons.uploads.length + ' icon upload(s) and ' + pendingIcons.deletes.length + ' icon deletion(s) in assets/icons/ + data/icons.json...');
       }
 
-      var baseUrl = cfg.url.replace(/\/+$/, '');
-      var encodedProj = encodeURIComponent(cfg.projectId);
-      var commitUrl = baseUrl + '/api/v4/projects/' + encodedProj + '/repository/commits';
+      var gh = window.POUCHEN_GITHUB;
+      if (!gh) {
+        appendLog('[ERR] GitHub module (js/github.js) is not loaded. Hard-refresh the page.');
+        return;
+      }
       appendLog('2/4 Checking target branch "' + cfg.branch + '" & pending changes...');
 
       var diffNow = dm.getGitDiffSummary ? dm.getGitDiffSummary() : null;
@@ -3906,11 +3713,8 @@
 
       var checkBranchPromise = pushingMain
         ? Promise.resolve(false)
-        : fetch(baseUrl + '/api/v4/projects/' + encodedProj + '/repository/branches/' + encodeURIComponent(cfg.branch), {
-            headers: { 'PRIVATE-TOKEN': cfg.token },
-            cache: 'no-store'
-          }).then(function (r) {
-            if (r.status === 404) {
+        : gh.branchExists(cfg.token, cfg.branch).then(function (exists) {
+            if (!exists) {
               appendLog('  * Branch "' + cfg.branch + '" does not exist yet — creating new branch from "' + defBranch + '"...');
               return true;
             }
@@ -3940,18 +3744,11 @@
 
         var repoChecks = commitActions.map(function (actObj) {
           if (!actObj._checkRepo) return Promise.resolve(actObj);
-          var fileCheckUrl = baseUrl +
-            '/api/v4/projects/' + encodedProj +
-            '/repository/files/' + encodeURIComponent(actObj.file_path) +
-            '?ref=' + encodeURIComponent(checkRef);
-          return fetch(fileCheckUrl, {
-            headers: { 'PRIVATE-TOKEN': cfg.token },
-            cache: 'no-store'
-          }).then(function (r) {
+          return gh.fileExists(cfg.token, actObj.file_path, checkRef).then(function (exists) {
             if (actObj.action === 'delete') {
-              return r.ok ? actObj : null;
+              return exists ? actObj : null;
             }
-            actObj.action = r.ok ? 'update' : 'create';
+            actObj.action = exists ? 'update' : 'create';
             return actObj;
           }).catch(function () {
             return actObj;
@@ -3987,7 +3784,7 @@
               { name: 'Systems Count', value: String(window.POUCHEN_SYSTEMS ? window.POUCHEN_SYSTEMS.length : 0) },
               { name: 'Team Members Count', value: String(window.POUCHEN_TEAM ? window.POUCHEN_TEAM.length : 0) },
               { name: 'Icons Synced', value: String(pendingIcons.uploads.length + ' added/updated, ' + pendingIcons.deletes.length + ' deleted') },
-              { name: 'GitLab Repo', value: cfg.url + '/' + cfg.projectId }
+              { name: 'GitHub Repo', value: cfg.url + '/' + cfg.projectId }
             ]
           }).then(function (res) {
             appendLog('[OK] Webhook notification delivered (' + res.mode + ').');
@@ -3998,53 +3795,35 @@
         var commitMsgVer = pushMetaSnapshot ? (pushMetaSnapshot.version + ' — ') : '';
         var commitSummary = pushMetaSnapshot && pushMetaSnapshot.entry ? pushMetaSnapshot.entry.adjusted : ('auto-update ' + curArea + ' area catalog');
         if (commitSummary.length > 140) commitSummary = commitSummary.slice(0, 137) + '...';
-        var commitPayload = {
+        return gh.commitFiles(cfg.token, {
           branch: cfg.branch,
-          commit_message: 'chore(catalog): ' + commitMsgVer + commitSummary,
+          newBranch: isNewBranchFlag && !pushingMain,
+          startBranch: defBranch,
+          message: 'chore(catalog): ' + commitMsgVer + commitSummary,
           actions: commitActions
-        };
-        if (isNewBranchFlag && !pushingMain) {
-          commitPayload.start_branch = defBranch;
-        }
-
-        return fetch(commitUrl, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'PRIVATE-TOKEN': cfg.token
-          },
-          body: JSON.stringify(commitPayload)
         });
       })
-        .then(function (r) {
-          if (!r) return;
-          if (r.ok || r.status === 201 || r.status === 200) {
-            if (dm.applyPushedMeta && pushMetaSnapshot) dm.applyPushedMeta(pushMetaSnapshot);
-            if (dm.markPushed) dm.markPushed();
-            if (pendingIcons.hasChanges && dm.clearPendingIconChanges) {
-              dm.clearPendingIconChanges();
-            }
-            refreshAdminDiffBadge();
-            return r.json().then(function (res) {
-              appendLog('[OK] SUCCESS! Commit ' + (res.short_id || res.id || 'ok') + ' pushed to ' + (isNewBranchFlag ? 'new branch ' : 'branch ') + cfg.branch + (pushMetaSnapshot ? (' (' + pushMetaSnapshot.version + ')') : '') + '.');
-              if (pushingMain) {
-                appendLog('[DEPLOY] GitLab CI/CD Pipeline has started on ' + defBranch + '! Portal will automatically redeploy in 1-2 minutes.');
-              } else {
-                var mrUrl = baseUrl + '/' + cfg.projectId + '/-/merge_requests/new?merge_request%5Bsource_branch%5D=' + encodeURIComponent(cfg.branch);
-                appendLog('[MR] Open Merge Request to ' + defBranch + ': ' + mrUrl);
-              }
-              renderGitLabTab(container, getCurrentLogText());
-            });
-          } else {
-            return r.text().then(function (txt) {
-              appendLog('[WARN] GitLab API returned HTTP ' + r.status + ': ' + txt);
-              appendLog('[INFO] Verify your token has "api" scope and push permissions for branch "' + cfg.branch + '".');
-            });
+        .then(function (res) {
+          if (!res) return;
+          if (dm.applyPushedMeta && pushMetaSnapshot) dm.applyPushedMeta(pushMetaSnapshot);
+          if (dm.markPushed) dm.markPushed();
+          if (pendingIcons.hasChanges && dm.clearPendingIconChanges) {
+            dm.clearPendingIconChanges();
           }
+          refreshAdminDiffBadge();
+          appendLog('[OK] SUCCESS! Commit ' + (res.short_id || res.id || 'ok') + ' pushed to ' + (isNewBranchFlag ? 'new branch ' : 'branch ') + cfg.branch + (pushMetaSnapshot ? (' (' + pushMetaSnapshot.version + ')') : '') + '.');
+          if (pushingMain) {
+            appendLog('[DEPLOY] GitHub Actions "Deploy GitHub Pages" has started on ' + defBranch + ' (' + gh.actionsUrl() + '). The GitHub Pages site and feedback relay refresh in about 1 minute.');
+            appendLog('[SYNC] Internal GitHub main is a separate remote - sync it from GitHub main so the internal portal receives this change.');
+          } else {
+            appendLog('[PR] Open Pull Request to ' + defBranch + ': ' + gh.compareUrl(defBranch, cfg.branch));
+          }
+          renderGitLabTab(container, getCurrentLogText());
         })
         .catch(function (err) {
-          appendLog('[ERR] Network error: ' + err.message);
-          appendLog('[INFO] You can push manually using Git CLI: git add data/ assets/icons/ && git commit -m "sync" && git push origin ' + cfg.branch);
+          appendLog('[ERR] ' + (err && err.message ? err.message : err));
+          appendLog('[INFO] Verify your token has "Contents: Read and write" on ' + cfg.projectId + ' and permission to push to "' + cfg.branch + '".');
+          appendLog('[INFO] You can push manually using Git CLI: git add data/ assets/icons/ && git commit -m "sync" && git push github ' + cfg.branch);
         });
     });
 
@@ -4102,7 +3881,7 @@
     container.querySelector('#btnCopyGitCli').addEventListener('click', function () {
       if (isRestricted) return;
       var branch = document.getElementById('gitBranch') ? document.getElementById('gitBranch').value.trim() : gitCfg.branch;
-      var cmd = 'git add data/ assets/icons/ && git commit -m "chore(catalog): sync data and icons" && git push origin ' + (branch || gitCfg.defaultBranch || 'main');
+      var cmd = 'git add data/ assets/icons/ && git commit -m "chore(catalog): sync data and icons" && git push github ' + (branch || gitCfg.defaultBranch || 'main');
       navigator.clipboard.writeText(cmd).then(function () {
         appendLog('[OK] Copied to clipboard: ' + cmd);
       });
@@ -4150,14 +3929,14 @@
             '</tr>';
         }).join('')
       : '<tr><td colspan="5" style="text-align:center; padding:24px; color:var(--text-muted);">' +
-        escapeHtml(t('admin.meta.logEmpty', 'No push history recorded yet. Every GitLab push will automatically increment the version and log details here.')) +
+        escapeHtml(t('admin.meta.logEmpty', 'No push history recorded yet. Every GitHub push will automatically increment the version and log details here.')) +
         '</td></tr>';
 
     container.innerHTML =
       '<div class="admin-card" style="padding:24px; margin-bottom:18px;">' +
       '  <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">' + adminSvg('settings', 20) + ' <h3 style="margin:0; font-size:1.15rem; font-weight:700;">' + escapeHtml(t('admin.meta.title', 'Meta & Version_Log')) + ' (<code>data/meta.json</code>)</h3></div>' +
       '  <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:16px;">' +
-      '    ' + escapeHtml(t('admin.meta.desc', 'Manage System Version and track update history in data/meta.json. Every GitLab push automatically increments the patch number unless manually overridden here.')) +
+      '    ' + escapeHtml(t('admin.meta.desc', 'Manage System Version and track update history in data/meta.json. Every GitHub push automatically increments the patch number unless manually overridden here.')) +
       '  </p>' +
       '  <div class="admin-meta-fields-grid">' +
       '    <label class="field">' +
@@ -4166,7 +3945,7 @@
       '      <span class="field-hint" id="metaVersionHint">' +
       (raw.manualVersionOverride
         ? escapeHtml(t('admin.meta.manualOverrideHint', 'Manual override active — next push will publish: ')) + '<code>' + escapeHtml(curVer) + '</code>'
-        : escapeHtml(t('admin.meta.autoBumpHint', 'Next GitLab push auto-increments to: ')) + '<code>' + escapeHtml(nextAutoVer) + '</code>') +
+        : escapeHtml(t('admin.meta.autoBumpHint', 'Next GitHub push auto-increments to: ')) + '<code>' + escapeHtml(nextAutoVer) + '</code>') +
       '</span>' +
       '    </label>' +
       '    <label class="field">' +
@@ -4248,7 +4027,7 @@
         var nextVer = (dm.incrementVersionNumber && !d.manualVersionOverride) ? dm.incrementVersionNumber(ver) : ver;
         hintEl.innerHTML = d.manualVersionOverride
           ? escapeHtml(t('admin.meta.manualOverrideHint', 'Manual override active — next push will publish: ')) + '<code>' + escapeHtml(ver) + '</code>'
-          : escapeHtml(t('admin.meta.autoBumpHint', 'Next GitLab push auto-increments to: ')) + '<code>' + escapeHtml(nextVer) + '</code>';
+          : escapeHtml(t('admin.meta.autoBumpHint', 'Next GitHub push auto-increments to: ')) + '<code>' + escapeHtml(nextVer) + '</code>';
       }
       var res = container.querySelector('#metaSaveResult');
       if (res) {
@@ -4346,7 +4125,7 @@
         '    </div>' +
         '    <div class="admin-guide-step">' +
         '      <span class="guide-step-num">04</span>' +
-        '      <div><strong>' + escapeHtml(t('admin.export.excelStep4Title', 'Commit & Push to GitLab main')) + '</strong><p>' + escapeHtml(t('admin.export.excelStep4Desc', 'Inspect the pending diff badge in the topbar, then click Push & Sync to deploy via GitLab CI/CD.')) + '</p></div>' +
+        '      <div><strong>' + escapeHtml(t('admin.export.excelStep4Title', 'Commit & Push to GitHub main')) + '</strong><p>' + escapeHtml(t('admin.export.excelStep4Desc', 'Inspect the pending diff badge in the topbar, then click Push & Sync to deploy via GitHub Actions.')) + '</p></div>' +
         '    </div>' +
         '  </div>' +
 
@@ -4377,7 +4156,7 @@
         '    <div class="admin-guide-icon">' + adminSvg('code', 22) + '</div>' +
         '    <div>' +
         '      <h3>' + escapeHtml(t('admin.export.jsonTitle', 'Workspace JSON Files & Git Deployment Guide')) + ' (' + escapeHtml(curArea) + ')</h3>' +
-        '      <p>' + escapeHtml(t('admin.export.jsonDesc', 'Inspect, copy, or download live workspace JSON files under data/, or reload clean server snapshots before committing to GitLab main.')) + '</p>' +
+        '      <p>' + escapeHtml(t('admin.export.jsonDesc', 'Inspect, copy, or download live workspace JSON files under data/, or reload clean server snapshots before committing to GitHub main.')) + '</p>' +
         '    </div>' +
         '  </div>' +
 
@@ -4392,7 +4171,7 @@
         '    </div>' +
         '    <div class="admin-guide-step">' +
         '      <span class="guide-step-num">03</span>' +
-        '      <div><strong>' + escapeHtml(t('admin.export.jsonStep3Title', 'Deploy via GitLab CI/CD')) + '</strong><p>' + escapeHtml(t('admin.export.jsonStep3Desc', 'Use Git Push & Deploy to commit modified JSONs directly to main, or copy files into data/ and push via CLI.')) + '</p></div>' +
+        '      <div><strong>' + escapeHtml(t('admin.export.jsonStep3Title', 'Deploy via GitHub Actions')) + '</strong><p>' + escapeHtml(t('admin.export.jsonStep3Desc', 'Use Git Push & Deploy to commit modified JSONs directly to main, or copy files into data/ and push via CLI.')) + '</p></div>' +
         '    </div>' +
         '  </div>' +
 

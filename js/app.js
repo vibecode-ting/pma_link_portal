@@ -710,7 +710,7 @@
       hasCustomBorder = true;
       var labelEn = ((tg.label && tg.label.en) || tg.id || '').toUpperCase();
       var swWidth = Math.min(4, Math.max(1, cfg.px));
-      var text = labelEn + ' (' + cfg.px + 'px)';
+      var text = labelEn;
       itemsHtml += '<span class="border-legend-item" title="' + escapeHtml(labelEn + ' border: ' + cfg.px + 'px ' + cfg.color) + '">' +
         '<span class="legend-swatch" style="border-color:' + escapeHtml(cfg.color) + ';border-width:' + swWidth + 'px;background:' + escapeHtml(hexToRgba(cfg.color, 0.14)) + ';" aria-hidden="true"></span>' +
         '<span>' + escapeHtml(text) + '</span>' +
@@ -722,12 +722,6 @@
       return;
     }
     wrap.hidden = false;
-    var normTxt = t('gallery.legend.normal');
-    if (!normTxt || normTxt === 'gallery.legend.normal') normTxt = 'Normal';
-    itemsHtml += '<span class="border-legend-item" title="Standard / Other systems display a neutral border">' +
-      '<span class="legend-swatch is-normal" aria-hidden="true"></span>' +
-      '<span>' + escapeHtml(normTxt) + '</span>' +
-      '</span>';
     wrap.innerHTML = itemsHtml;
   }
 
@@ -4081,14 +4075,14 @@
         desc: 'Loads serial-sorted {mm,tw,vn}systems.json, categories.json, tags.json, and members.json alongside common meta.json and data/icons.json (assets/icons/*) with parallel cross-region lookup cache.'
       },
       devops: {
-        badge: 'GitLab CI/CD Automation',
+        badge: 'GitLab CI/CD + GitHub Actions',
         title: 'Single-Branch Static Deployment via .gitlab-ci.yml -> Pages',
-        desc: 'Commits pushed to main trigger GitLab Runner to publish static assets, JSON catalogs, locales, and runtime config.js directly onto internal GitLab Pages with zero backend servers.'
+        desc: 'Commits pushed to GitLab main trigger GitLab Runner to publish the portal on internal GitLab Pages; GitLab main is synced to GitHub main, where GitHub Actions publishes the public feedback relay (GitHub Pages).'
       },
       admin: {
         badge: 'Admin Hub & Sync Engine',
-        title: 'GitLab PAT Auth (shortcutkey) + Pure JS XLSX + Git Diff',
-        desc: 'Includes GitLab PAT push-verified access, serial-sorted CRUD catalogs, ICONS usage manager, Git Diff inspector, 5-sheet .xlsx sync, and GitLab API v4 multi-file commits.'
+        title: 'GitHub PAT Auth (shortcutkey) + Pure JS XLSX + Git Diff',
+        desc: 'Includes GitHub PAT push-verified access, serial-sorted CRUD catalogs, ICONS usage manager, Git Diff inspector, 5-sheet .xlsx sync, and GitHub REST API multi-file commits.'
       }
     };
 
@@ -4100,10 +4094,10 @@
         { step: '04', title: 'Deep-Link Ready', sub: 'Syncs #/gallery?cat=..., #/team?member=mm/..., & locale' }
       ],
       deploy: [
-        { step: '01', title: 'Admin Workspace', sub: 'Press the admin shortcutkey & authenticate with GitLab PAT' },
+        { step: '01', title: 'Admin Workspace', sub: 'Press the admin shortcutkey & authenticate with GitHub PAT' },
         { step: '02', title: 'Excel / ICONS Stage', sub: 'Import/export 4-sheet .xlsx or upload base64 icons to manifest' },
-        { step: '03', title: 'GitLab API Commit', sub: 'Batches JSON + data/icons.json + binary assets to branch main' },
-        { step: '04', title: 'Pages Live Deploy', sub: '.gitlab-ci.yml copies static SPA & config.js to internal Pages' }
+        { step: '03', title: 'GitHub API Commit', sub: 'Batches JSON + data/icons.json + binary assets to branch main' },
+        { step: '04', title: 'Pages Live Deploy', sub: 'GitHub Actions publishes Pages; GitLab CI publishes internal Pages' }
       ],
       support: [
         { step: '01', title: '3D IT Card Flip', sub: 'Click System IT button to flip card for Main/Backup IT + Ext' },
@@ -4124,12 +4118,12 @@
         '}'
       ].join('\n'),
       git: [
-        '// js/admin.js — Zero-Backend GitLab API v4 Multi-File Commit',
-        'commitBatchToGitLab({',
+        '// js/admin.js — Zero-Backend GitHub REST API Multi-File Commit',
+        'commitBatchToGitHub({',
         '  branch: "main",',
         '  commit_message: "chore(icons): sync workspace assets + icons.json",',
         '  actions: stageIconActions(pending).concat(areaCatalogActions)',
-        '}); // Triggers internal .gitlab-ci.yml static Pages publish'
+        '}); // Triggers GitHub Actions Pages publish'
       ].join('\n'),
       xlsx: [
         '// js/excel.js — Pure Vanilla JS OpenXML (.xlsx) Builder',
@@ -4148,7 +4142,7 @@
         .replace(/(\/\/[^\n]*)/g, '<span class="tok-cmt">$1</span>')
         .replace(/(&quot;[^&]*?&quot;)/g, '<span class="tok-str">$1</span>')
         .replace(/\b(function|return|var|if|new|true|false)\b/g, '<span class="tok-kw">$1</span>')
-        .replace(/\b(detectAreaFromIPv4|getStoredArea|commitBatchToGitLab|stageIconActions|buildZipArchive|buildSheetXml|test|concat)\b/g, '<span class="tok-fn">$1</span>')
+        .replace(/\b(detectAreaFromIPv4|getStoredArea|commitBatchToGitHub|stageIconActions|buildZipArchive|buildSheetXml|test|concat)\b/g, '<span class="tok-fn">$1</span>')
         .replace(/\b(172|23|17|22)\b/g, '<span class="tok-num">$1</span>');
     }
 
