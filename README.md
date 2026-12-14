@@ -170,3 +170,38 @@ Contributions follow a standard **feature-branch → Merge Request → `main`** 
 
 - [DESIGN.md](DESIGN.md) — Detailed architectural specs, design tokens, and UI rules.
 - [CLAUDE.md](CLAUDE.md) / [GEMINI.md](GEMINI.md) — Agent coding standards and session rules.
+
+
+---
+
+## 📜 License & Copyright
+
+**Copyright © 2026 POUCHEN MYANMAR ADIDAS**
+
+This project is licensed under the **[PolyForm Noncommercial License 1.0.0](LICENSE)**.
+
+### ✅ Permitted
+- Personal learning and educational purposes.
+- Research, experimentation and testing.
+- Modifying and customizing the source code.
+- Forking and sharing for non-commercial purposes.
+- Creating personal and academic projects.
+
+### ❌ Not Permitted
+- Commercial use without written permission.
+- Selling or commercially redistributing this software.
+- Integrating this software into commercial products or paid services.
+- Offering this software as a commercial SaaS solution.
+- Removing or altering the original copyright and attribution notices.
+
+### Attribution Requirements
+If you copy, modify, fork, or redistribute this project, you must retain:
+
+- Original copyright notice.
+- Original author attribution.
+- License text or official license URL.
+
+### Commercial Licensing
+For commercial use, business integration, or commercial distribution, please contact the original copyright owner (**POUCHEN MYANMAR ADIDAS**) to obtain separate written permission.
+
+**All rights reserved except for the permissions expressly granted under this license.**
