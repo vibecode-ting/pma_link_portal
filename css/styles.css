@@ -4,10 +4,8 @@
  */
 
 /* ==========================================================================
-   0. FONT IMPORTS (GOOGLE FONTS WITH INTRANET / LOCAL FALLBACKS)
+   0. SYSTEM FONTS (PURE LOCAL / INTRANET — ZERO EXTERNAL CDN DEPENDENCIES)
    ========================================================================== */
-
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&family=Padauk:wght@400;700&display=swap');
 
 /* ==========================================================================
    1. DESIGN TOKENS (LIGHT & DARK THEMES)

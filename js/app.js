@@ -2465,7 +2465,14 @@
       var qs = (build && build !== 'dev') ? ('?v=' + encodeURIComponent(build)) : ('?_ts=' + Date.now());
       script.src = 'js/tutorial.js' + qs;
       script.async = true;
-      script.onload = function () { resolve(window.POUCHEN_TUTORIAL); };
+      script.onload = function () {
+        if (window.POUCHEN_TUTORIAL && typeof window.POUCHEN_TUTORIAL.render === 'function') {
+          resolve(window.POUCHEN_TUTORIAL);
+        } else {
+          tutorialModulePromise = null;
+          reject(new Error('POUCHEN_TUTORIAL did not initialize'));
+        }
+      };
       script.onerror = function (err) {
         tutorialModulePromise = null;
         reject(err);
@@ -2631,9 +2638,9 @@
       var tutParams = tutQIdx !== -1 ? new URLSearchParams(tutHash.slice(tutQIdx)) : null;
       var tutTab = tutParams ? (tutParams.get('tab') || '').toLowerCase() : '';
       var tutView = document.getElementById('view-tutorial');
-      if (tutView && !tutView.querySelector('.tutorial-page-shell')) {
+      if (tutView && !tutView.querySelector('.tutorial-hero-banner')) {
         tutView.innerHTML =
-          '<div class="tutorial-page-shell" style="padding:48px 16px;text-align:center;color:var(--text-muted);">' +
+          '<div class="tutorial-loading-shell" style="padding:48px 16px;text-align:center;color:var(--text-muted);">' +
           '  <div class="loading-spinner" style="margin:0 auto 12px;"></div>' +
           '  <p style="margin:0;font-size:0.92rem;">Loading tutorial guide…</p>' +
           '</div>';
@@ -2945,7 +2952,7 @@
       applyViewMode(currentViewMode);
       updateGallery();
       populateFormSelects();
-      if (getActiveRoute() !== 'tutorial' || !document.querySelector('#view-tutorial .tutorial-page-shell')) {
+      if (getActiveRoute() !== 'tutorial' || !document.querySelector('#view-tutorial .tutorial-hero-banner')) {
         handleRoute();
       }
       startQuoteTypingAnimation();
