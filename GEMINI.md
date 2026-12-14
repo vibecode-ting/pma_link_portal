@@ -41,4 +41,6 @@
 ## Git Workflow (Mandatory)
 
 - **Commit after every completed change** using imperative scoped messages (e.g., `feat(gallery): ...`, `fix(admin): ...`).
-- **NEVER `git push`** — the owner pushes manually on the internal network.
+- **`origin` (internal GitLab, `pcggit.pouchen.com`):** **NEVER `git push`** — the owner pushes manually on the internal network; agents cannot reach it.
+- **`github` (`https://github.com/vibecode-ting/pma_link_portal.git`):** agents **may** commit and push directly to `main` via `gh`/`git push github main`. GitHub Pages (workflow `.github/workflows/pages.yml`) auto-deploys on every push to `main` and hosts the public **feedback relay** at `https://vibecode-ting.github.io/pma_link_portal/relay.html`.
+- **Relay architecture:** the main app runs on internal GitLab Pages. When the client has internet it posts feedback/proposals through the GitHub-hosted `relay.html` iframe (`postMessage`) to Teams webhook + Telegram Bot API; if offline or no relay ACK within 3 s it falls back to `mailto:`. Webhook/Telegram secrets live only in internal GitLab CI variables and are passed in the message payload — **never** store them in GitHub secrets, workflows, or committed files.
