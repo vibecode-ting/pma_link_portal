@@ -183,7 +183,7 @@
       fv.title = oneLineTip;
     }
     if (avVal) avVal.textContent = displayVer;
-    if (av) av.title = oneLineTip + ' · Click for Admin Portal (Ctrl+Alt+L)';
+    if (av) av.title = oneLineTip;
   }
 
   /* Render Category Dropdown (Live from categories.json, EN label + counts) */
@@ -2639,8 +2639,8 @@
       });
     }
 
-    if (route === 'admin' && window.POUCHEN_ADMIN && window.POUCHEN_ADMIN.renderStandalone) {
-      window.POUCHEN_ADMIN.renderStandalone();
+    if (route === 'admin' && window.POUCHEN_ADMIN && window.POUCHEN_ADMIN.onRouteEnter) {
+      window.POUCHEN_ADMIN.onRouteEnter();
     }
 
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -4049,8 +4049,8 @@
       },
       admin: {
         badge: 'Admin Hub & Sync Engine',
-        title: 'Ctrl+Alt+L Workspace + Pure JS XLSX + Git Diff / Discard',
-        desc: 'Includes serial-sorted CRUD catalogs, ICONS usage manager (across systems & members JSONs), Git Diff inspector, Discard Changes (reload server JSON), 4-sheet .xlsx sync, and GitLab API v4 multi-file commits.'
+        title: 'Ctrl+Alt+T GitLab Auth + Pure JS XLSX + Git Diff',
+        desc: 'Includes GitLab PAT push-verified access, serial-sorted CRUD catalogs, ICONS usage manager, Git Diff inspector, 5-sheet .xlsx sync, and GitLab API v4 multi-file commits.'
       }
     };
 
@@ -4062,7 +4062,7 @@
         { step: '04', title: 'Deep-Link Ready', sub: 'Syncs #/gallery?cat=..., #/team?member=mm/..., & locale' }
       ],
       deploy: [
-        { step: '01', title: 'Admin Workspace', sub: 'Open Ctrl+Alt+L -> edit Systems, Tags, Members, or ICONS' },
+        { step: '01', title: 'Admin Workspace', sub: 'Press Ctrl+Alt+T & authenticate with GitLab PAT' },
         { step: '02', title: 'Excel / ICONS Stage', sub: 'Import/export 4-sheet .xlsx or upload base64 icons to manifest' },
         { step: '03', title: 'GitLab API Commit', sub: 'Batches JSON + data/icons.json + binary assets to branch main' },
         { step: '04', title: 'Pages Live Deploy', sub: '.gitlab-ci.yml copies static SPA & config.js to internal Pages' }

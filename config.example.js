@@ -12,11 +12,10 @@ window.POUCHEN_CONFIG = {
     chatId: ''
   },
 
-  // Optional: Default GitLab project push profile (injected via CI/CD variables or local config.js)
+  // Optional: Default GitLab repository target (PAT is entered at Admin login Ctrl+Alt+T and kept in memory only)
   gitlab: {
     url: 'https://pcggit.pouchen.com',
     projectId: 'pmait/link_portal',
-    token: '',
     branch: 'main'
   },
 

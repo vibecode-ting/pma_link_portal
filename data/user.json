@@ -1,32 +1,6 @@
 {
-  "version": "1.0.2",
-  "updatedAt": "2026-12-02T12:42:00.000Z",
-  "hashAlgorithm": "PBKDF2-SHA256",
-  "iterations": 10000,
-  "users": [
-    {
-      "serial": 1,
-      "id": "admin",
-      "username": "admin",
-      "displayName": "System Administrator",
-      "role": "superadmin",
-      "active": true,
-      "salt": "7e45ba28f84af0a66bc0a94045198b7b",
-      "passwordHash": "acfc6277c21b406ae1ee326eb50e2a02fc8d0ee246d80bbb74a3738722ff0cea",
-      "createdAt": "2026-12-02T11:17:00.000Z",
-      "updatedAt": "2026-12-02T11:17:00.000Z"
-    },
-    {
-      "serial": 2,
-      "id": "test",
-      "username": "test",
-      "displayName": "Regional Factory Test",
-      "role": "editor",
-      "active": true,
-      "salt": "29efd903b6fa419708725673f4e2e517",
-      "passwordHash": "f6f1294cdba7fbaa61cdef2b614c37bb02ede37a3663966bd98c62bb9bb2ab2b",
-      "createdAt": "2026-12-02T12:42:00.000Z",
-      "updatedAt": "2026-12-02T12:42:00.000Z"
-    }
-  ]
+  "version": "2.0.0",
+  "updatedAt": "2026-12-14T07:00:00.000Z",
+  "authMode": "gitlab_pat",
+  "users": []
 }

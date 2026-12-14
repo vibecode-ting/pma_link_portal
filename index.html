@@ -107,21 +107,6 @@
           <a href="#/feedback" class="nav-link" data-nav="feedback" data-i18n="nav.feedback">Feedback</a>
           <a href="#/about" class="nav-link" data-nav="about" data-i18n="nav.about">About</a>
         </nav>
-
-        <!-- Header Admin Login Button (Ctrl+Alt+L) -->
-        <div class="header-admin-wrap">
-          <button type="button" id="headerAdminBtn" class="header-admin-pill"
-                  data-i18n-attr="aria-label:header.adminAria"
-                  aria-label="Admin Panel Login (Ctrl+Alt+L)">
-            <svg class="header-admin-icon" viewBox="0 0 24 24" width="14" height="14" fill="none"
-                 stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
-              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-            </svg>
-            <span class="header-admin-label">ADMIN</span>
-            <span class="header-ver-tooltip" id="headerAdminTooltip" role="tooltip" data-i18n="header.adminTooltip">Admin Login (Ctrl+Alt+L)</span>
-          </button>
-        </div>
       </div>
 
       <!-- RIGHT: Tools -->
@@ -621,10 +606,10 @@
         <div class="designer-hero-content">
           <div class="about-banner-badges">
             <div class="designer-badge" data-i18n="about.badge">MULTI-REGION ENTERPRISE PORTAL · MM / TW / VN</div>
-            <button type="button" id="aboutVersionBadge" class="version-badge about-released-badge" title="Admin Portal (Ctrl+Alt+L)">
+            <div id="aboutVersionBadge" class="version-badge about-released-badge">
               <span data-i18n="about.releasedVersion">Released Version :</span>
               <strong id="aboutVersionValue">Beta - TEST</strong>
-            </button>
+            </div>
           </div>
           <div class="about-title-row">
             <h1 class="designer-hero-title" data-i18n="about.heroTitle">About Pouchen Link Portal</h1>
@@ -740,7 +725,7 @@
               </li>
               <li>
                 <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" x2="6" y1="3" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
-                <span data-i18n="about.card3.f6">Client-side Admin Hub (Ctrl+Alt+L) with PBKDF2-SHA256 hashed user.json accounts, Git Diff inspector, Discard Changes, and GitLab API v4 push</span>
+                <span data-i18n="about.card3.f6">Client-side Admin Hub (Ctrl+Alt+T) with live GitLab PAT push authentication, Git Diff inspector, Discard Changes, and GitLab API v4 push</span>
               </li>
             </ul>
           </div>
@@ -852,7 +837,7 @@
               <!-- Bottom Auxiliary Bar -->
               <g class="arch-node" data-arch-node="admin" transform="translate(730, 134)">
                 <rect width="174" height="68" rx="8" class="arch-box arch-box-alt" />
-                <text x="14" y="24" class="arch-node-tag">ADMIN HUB · Ctrl+Alt+L</text>
+                <text x="14" y="24" class="arch-node-tag">ADMIN HUB · Ctrl+Alt+T</text>
                 <text x="14" y="44" class="arch-node-title">admin.js + excel.js</text>
                 <text x="14" y="60" class="arch-node-sub">OpenXML · Icon Uploader</text>
               </g>
